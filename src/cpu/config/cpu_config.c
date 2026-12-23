@@ -10,7 +10,7 @@
 #include "device_access.h"
 #include "a64_exec.h"
 #include "armv8a_system.h"
-#include "arm_common/a64_pseudo_exception.h"
+#include "arm_common/a64_pseudo_interrupt.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,11 +31,9 @@ static std_bool armv8a_branch_to_self(CoreIdType core_id, AthrillAddrType pc)
 	return insn == A64_INSN_BRANCH_TO_SELF;
 }
 
-/* Nothing can interrupt the core yet. */
 static std_bool armv8a_halt_ready(CoreIdType core_id)
 {
-	(void)core_id;
-	return TRUE;
+	return !a64_interrupt_pending(&virtual_cpu.cores[core_id].core);
 }
 
 static const AthrillIdleSpinHaltTargetOps armv8a_idle_spin_halt_ops = {
@@ -129,6 +127,16 @@ static void report_stop(const TargetCoreType *core, uint32 insn)
 		core->reg.system[el2 ? A64_SYSREG_FAR_EL2 : A64_SYSREG_FAR_EL1]);
 }
 
+/* An interrupt before the next instruction; its handler starts with this clock. */
+static void take_interrupt(TargetCoreType *core)
+{
+	if (a64_take_interrupt(core)) {
+		core->vector = core->next_pc;
+		core->reg.pc = core->next_pc;
+		armv8a_interrupts_changed(core);
+	}
+}
+
 /* One instruction, one clock; an instruction that takes an exception too */
 static inline Std_ReturnType execute_one(TargetCoreType *core)
 {
@@ -160,9 +168,20 @@ static inline Std_ReturnType execute_one(TargetCoreType *core)
 Std_ReturnType cpu_supply_clock(CoreIdType id)
 {
 	TargetCoreType *core = &virtual_cpu.cores[id].core;
-	uint64 pc = core->reg.pc;
+	uint64 pc;
 	Std_ReturnType err;
 
+	if (core->interrupts) {
+		if (core->is_halt && a64_interrupt_pending(core)) {
+			core->is_halt = FALSE;
+		}
+		take_interrupt(core);
+	}
+	if (core->is_halt) {
+		virtual_cpu.cores[id].elaps++;
+		return STD_E_OK;
+	}
+	pc = core->reg.pc;
 	if (athrill_idle_spin_halt_before_execute(id)) {
 		virtual_cpu.cores[id].elaps++;
 		return STD_E_OK;

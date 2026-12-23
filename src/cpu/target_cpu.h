@@ -114,6 +114,9 @@ typedef struct TargetCoreTypeTag {
 	uint64 instructions;	/* since reset, the ones that took an exception included */
 	uint64 vector;		/* the handler's address of the last exception */
 	std_bool event;		/* the event register of WFE */
+	uint32 interrupt_lines;	/* the physical interrupts, as bits of PSTATE.<A,I,F> */
+	std_bool interrupts;	/* any interrupt, physical or virtual, may be pending */
+	uint32 timer_lines;	/* the timers' interrupts, a bit for each A64TimerType */
 	std_bool is_halt;
 	const char *fault;	/* why the simulator stopped the core; NULL: running */
 	uint64 fault_address;

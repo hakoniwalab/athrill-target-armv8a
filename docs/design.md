@@ -29,8 +29,7 @@ pc and state already (`arm_common/a64_pseudo_exception.h`) and returns
   allowed access does.
 - An access to an address without memory is a synchronous External abort. If
   the exception's handler has no memory either, the run stops and says so.
-- What is not there yet stops the run with its reason: the timer's registers,
-  stage 2 of the translation, a warm reset, and floating point.
+- What is not there yet stops the run with its reason: stage 2 of the translation, a warm reset, and floating point.
 
 What this processor does not have, though a Cortex-A72 does:
 
@@ -66,6 +65,33 @@ TLBI is what it does and whom it reaches, and an Inner Shareable one is
 applied to every core at once, as the cores run one after the other. Still
 missing for that: a store has to clear the other cores' exclusive monitors.
 
+## Interrupts and timers
+
+- `arm_common/a64_pseudo_interrupt.h` says which interrupt is taken and where
+  to: HCR_EL2.<AMO,IMO,FMO,TGE>, PSTATE.DAIF, and the virtual interrupts of
+  HCR_EL2. The loop asks before an instruction, and only when a line or a
+  virtual interrupt is set: programs without interrupts lose no speed.
+- `arm_common/arm_gicv2.h` is the interrupt controller, a GIC-400 with 256
+  interrupts and 16 priorities. `src/device/gic.c` puts it on the bus and
+  drives the cores' IRQ lines after every change. Its registers are kept for
+  each core, so an access carries the core's number
+  (`src/device/mmio_region.h`).
+- `arm_common/a64_pseudo_timer.h` has the registers of the physical, the
+  virtual and the EL2 timer. `src/cpu/exec/armv8a_timer.c` derives the counter
+  from Athrill's clock: 54 MHz, as on the Raspberry Pi 4, for a CPU of
+  `DEVICE_CPU_FREQ` MHz. It tells the core's loop the clock of the next
+  interrupt, so that one comes at its count and every run is the same.
+- WFI halts the core until an interrupt is pending, masked or not.
+  `DEBUG_FUNC_ENABLE_SKIP_CLOCK` lets the clock jump to the next one.
+- `src/device/device_tree.c` builds the board: the addresses of the GIC and
+  the timers' interrupts from the nodes `arm,gic-400` and `arm,armv8-timer`,
+  the devices with athrill-device's models, their interrupts at the GIC.
+
+The GIC is what Non-secure software sees after the Raspberry Pi 4's firmware
+has put every interrupt into Group 1: the registers of Group 0 read as zero,
+and all interrupts are IRQs. Left out are the GIC's part for virtual machines
+(GICH and GICV) and the physical SError and FIQ, which nothing raises.
+
 ## Generated files
 
 The decoder comes from Arm's open-source package
@@ -86,8 +112,11 @@ python3 tools/generate_glue.py
 - Unaligned loads and stores work; the exclusive and ordered ones need
   alignment. SCTLR_ELx.A makes all of them need it, SCTLR_ELx.SA and SA0 an
   aligned SP as the base of an access.
-- WFI and WFE complete at once where they are not trapped, as long as there
-  are no interrupts.
+- WFE completes at once where it is not trapped.
+- Of several pending interrupts the processor takes physical ones before
+  virtual ones, then FIQ, IRQ and SError in this order.
+- CNTx_CTL.ISTATUS reads as 0 while a timer is disabled.
+- GICC_HPPIR leaves out interrupts that GICC_PMR masks, as QEMU does.
 - With translation off, unaligned data accesses and DC ZVA work, though the
   memory counts as Device memory; with it on, Device memory needs alignment.
 - A TnSZ outside 16 to 39 is a Translation fault at level 0; a granule of
@@ -98,5 +127,5 @@ python3 tools/generate_glue.py
 
 ## The console
 
-The only device is the UART of QEMU's `virt` machine reduced to output, at
+Apart from the Devicetree's devices there is the UART of QEMU's `virt` machine reduced to output, at
 0x09000000, so that one program file runs on both.

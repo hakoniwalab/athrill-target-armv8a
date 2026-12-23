@@ -21,6 +21,16 @@ if(NOT EXISTS "${ATHRILL_ARM_COMMON_DIR}/include/arm_common/a64_profile.h")
 endif()
 set(ATHRILL_ADDRESS_WIDTH 64 CACHE STRING "Athrill bus address width" FORCE)
 include("${ATHRILL_SOURCE_DIR}/cmake/AthrillCore.cmake")
+# The Devicetree runtime and the device models, without their own tests.
+set(ATHRILL_DEVICE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../athrill-device" CACHE PATH "athrill-device checkout")
+get_filename_component(ATHRILL_DEVICE_DIR "${ATHRILL_DEVICE_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+if(NOT EXISTS "${ATHRILL_DEVICE_DIR}/include/athrill_device_if.h")
+  message(FATAL_ERROR "athrill-device is required: set ATHRILL_DEVICE_DIR (${ATHRILL_DEVICE_DIR})")
+endif()
+set(_build_testing "${BUILD_TESTING}")
+set(BUILD_TESTING OFF)
+add_subdirectory("${ATHRILL_DEVICE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/athrill-device" EXCLUDE_FROM_ALL)
+set(BUILD_TESTING "${_build_testing}")
 set(ATHRILL_TARGET_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # Up to this many clocks without a device tick while no device event is due.
 add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=1024U)
@@ -63,20 +73,29 @@ add_library(athrill_armv8a_cpu STATIC
   src/cpu/exec/a64_gen.c
   src/cpu/exec/armv8a_memory.c
   src/cpu/exec/armv8a_system.c
+  src/cpu/exec/armv8a_timer.c
   src/cpu/exec/armv8a_tlb.c
   "${ATHRILL_SRC_DIR}/lib/dbg_log.c")
 armv8a_target(athrill_armv8a_cpu)
 set_source_files_properties(src/cpu/config/cpu_config.c src/cpu/decoder/a64_decode.c src/cpu/decoder/a64_sysreg.c
-  src/cpu/exec/a64_exec.c src/cpu/exec/a64_gen.c src/cpu/exec/armv8a_memory.c src/cpu/exec/armv8a_system.c src/cpu/exec/armv8a_tlb.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+  src/cpu/exec/a64_exec.c src/cpu/exec/a64_gen.c src/cpu/exec/armv8a_memory.c src/cpu/exec/armv8a_system.c src/cpu/exec/armv8a_timer.c src/cpu/exec/armv8a_tlb.c
+  PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 
 add_library(athrill_armv8a_device STATIC ${ATHRILL_DEVICE_COMMON_SOURCES} ${ATHRILL_DEVICE_THREAD_SOURCES}
   src/device/device.c
+  src/device/device_host.c
+  src/device/device_tree.c
+  src/device/gic.c
+  src/device/mmio_region.c
   src/debugger/executor/concrete_executor/dbg_target_cpu.c
   src/debugger/executor/concrete_executor/dbg_target_serial.c)
 target_include_directories(athrill_armv8a_device PRIVATE
   "${ATHRILL_SRC_DIR}/device/peripheral/target" "${ATHRILL_SRC_DIR}/device/peripheral/serial/fifo"
   "${ATHRILL_APL_DIR}/include")
 armv8a_target(athrill_armv8a_device)
+target_link_libraries(athrill_armv8a_device PRIVATE athrill_device)
+set_source_files_properties(src/device/device.c src/device/device_host.c src/device/device_tree.c src/device/gic.c
+  src/device/mmio_region.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 
 add_library(athrill_bus STATIC ${ATHRILL_BUS_SOURCES})
 armv8a_target(athrill_bus)
@@ -99,11 +118,11 @@ install(TARGETS athrill3 RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  foreach(generator generate_glue generate_insn_tests generate_exception_tests)
+  foreach(generator generate_glue generate_insn_tests generate_exception_tests generate_test_dtb)
     add_test(NAME ${generator}-up-to-date
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/${generator}.py" --check)
   endforeach()
-  foreach(program hello insn exception mmu)
+  foreach(program hello insn exception mmu interrupt)
     add_test(NAME ${program} COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()

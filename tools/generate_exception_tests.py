@@ -47,6 +47,7 @@ NOT_COMPARED_BITS = {
 }
 NOT_COMPARED_BITS.update({"DBGBCR%d_EL1" % n: 0x140 for n in range(6)})    # QEMU copies BAS[0], BAS[2] into them
 
+# The counters go on; test/interrupt has the timers.
 TIMER = re.compile(r"CNT(P|V|HP)_(TVAL|CTL|CVAL)_EL|CNT[PV]CT_EL0")
 IMPLEMENTATION_DEFINED = re.compile(r"(L2|CPU)\w+R_EL1|CBAR_EL1")
 
@@ -75,11 +76,9 @@ def main():
         kind = "NORMAL"
         if name in NOT_IN_QEMU:
             kind = "SKIPPED"
-        elif TIMER.match(name):
-            kind = "TIMER"
         elif group == "OP":
             kind = "OPERATION"
-        elif name in NOT_COMPARED or IMPLEMENTATION_DEFINED.fullmatch(name):
+        elif name in NOT_COMPARED or TIMER.match(name) or IMPLEMENTATION_DEFINED.fullmatch(name):
             kind = "ACCESS_ONLY"
         compared = int(defined, 16) & ~int(ones, 16) & ~NOT_COMPARED_BITS.get(name, 0)
         out.append("\t{ 0x%s, \"%s\", %d, %d, %s, 0x%xU }," % (

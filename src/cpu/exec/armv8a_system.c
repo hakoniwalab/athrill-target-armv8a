@@ -3,9 +3,11 @@
  * before, by the generated access rules (src/cpu/decoder/a64_sysreg.c).
  */
 #include "armv8a_system.h"
+#include "armv8a_timer.h"
 #include "armv8a_tlb.h"
 #include "arm_common/a64_pseudo_mmu.h"
 #include "arm_common/a64_pseudo_system.h"
+#include "arm_common/a64_pseudo_timer.h"
 
 #define PMCR_IDENTIFICATION 0x41023000U	/* IMP, IDCODE, N = 6 */
 #define PMCR_WRITABLE 0x59U		/* LC, X, D, E */
@@ -96,6 +98,13 @@ void armv8a_system_reset(TargetCoreType *core)
 	armv8a_tlb_flush(core);
 }
 
+void armv8a_interrupts_changed(TargetCoreType *core)
+{
+	uint64 virtual_interrupts = core->reg.system[A64_SYSREG_HCR_EL2] & (A64_HCR_VSE | A64_HCR_VI | A64_HCR_VF);
+
+	core->interrupts = (core->interrupt_lines != 0U) || (virtual_interrupts != 0U);
+}
+
 /* The access is allowed, but this simulator does not have what it is for. */
 static Std_ReturnType not_supported(TargetCoreType *core, const char *what, uint64 value)
 {
@@ -146,6 +155,8 @@ static uint64 dc_zva_prohibited(const TargetCoreType *core)
 Std_ReturnType A64SystemRead(TargetCoreType *core, uint32 id, uint64 *value)
 {
 	const uint64 *system = core->reg.system;
+	A64TimerRegisterType reg;
+	A64TimerType timer;
 
 	switch (id) {
 	case A64_SYSREG_CCSIDR_EL1:
@@ -175,8 +186,15 @@ Std_ReturnType A64SystemRead(TargetCoreType *core, uint32 id, uint64 *value)
 	case A64_SYSREG_DBGCLAIMSET_EL1:
 		*value = DBG_CLAIM_TAGS;
 		return STD_E_OK;
+	case A64_SYSREG_ISR_EL1:
+		*value = a64_isr_el1(core);
+		return STD_E_OK;
 	case A64_SYSREG_CNTPCT_EL0:
+		*value = A64PhysicalCounter(core);
+		return STD_E_OK;
 	case A64_SYSREG_CNTVCT_EL0:
+		*value = a64_virtual_counter(core);
+		return STD_E_OK;
 	case A64_SYSREG_CNTP_TVAL_EL0:
 	case A64_SYSREG_CNTP_CTL_EL0:
 	case A64_SYSREG_CNTP_CVAL_EL0:
@@ -186,7 +204,9 @@ Std_ReturnType A64SystemRead(TargetCoreType *core, uint32 id, uint64 *value)
 	case A64_SYSREG_CNTHP_TVAL_EL2:
 	case A64_SYSREG_CNTHP_CTL_EL2:
 	case A64_SYSREG_CNTHP_CVAL_EL2:
-		return not_supported(core, "the timer is not supported yet", id);
+		reg = a64_timer_register(id, &timer);
+		*value = a64_timer_read(core, timer, reg);
+		return STD_E_OK;
 	default:
 		*value = system[id] | a64_system_entry(id)->ones;
 		return STD_E_OK;
@@ -264,6 +284,8 @@ static void write_translation_control(TargetCoreType *core, uint32 id, uint64 va
 Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 {
 	uint64 *system = core->reg.system;
+	A64TimerRegisterType reg;
+	A64TimerType timer;
 
 	if (id >= A64_SYSREG_NUM) {
 		return operation(core, id, value);
@@ -292,6 +314,7 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 			return not_supported(core, "the MMU's stage 2 is not supported yet", value);
 		}
 		write_translation_control(core, id, value);
+		armv8a_interrupts_changed(core);
 		return STD_E_OK;
 	case A64_SYSREG_RMR_EL2:
 		if ((value & RMR_RR) != 0U) {
@@ -340,7 +363,14 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 	case A64_SYSREG_CNTHP_TVAL_EL2:
 	case A64_SYSREG_CNTHP_CTL_EL2:
 	case A64_SYSREG_CNTHP_CVAL_EL2:
-		return not_supported(core, "the timer is not supported yet", id);
+		reg = a64_timer_register(id, &timer);
+		a64_timer_write(core, timer, reg, value);
+		armv8a_timer_changed(core);
+		return STD_E_OK;
+	case A64_SYSREG_CNTVOFF_EL2:
+		system[id] = value;
+		armv8a_timer_changed(core);
+		return STD_E_OK;
 	default:
 		system[id] = value;
 		return STD_E_OK;
