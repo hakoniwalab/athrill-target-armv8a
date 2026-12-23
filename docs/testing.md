@@ -210,6 +210,23 @@ test/run.sh build/athrill3 uart
 QEMU receives without a time and without overruns: the trigger levels, the
 receive timeout and the overrun are in athrill-device's `tests/test_pl011_uart.c`.
 
+## GPIO (`test/gpio`)
+
+`gpio.elf` sets the functions of the pins that the Raspberry Pi Mouse uses and
+switches its outputs, at the addresses of a Raspberry Pi 3, because the
+toolchain image's QEMU has that one (`raspi3b`). The controller is the same in
+the Raspberry Pi 4 but for its last pins and the pull resistors.
+
+```bash
+test/gpio/build.sh
+test/run.sh build/athrill3 gpio
+```
+
+The levels of inputs and the Raspberry Pi 4's registers are in athrill-device's
+`tests/test_bcm2835_gpio.c`. The model has no events (interrupts) and the pull
+resistors have no effect: the mouse's driver does not use the former, and an
+input that nothing drives is low.
+
 ## Linux (`test/linux`)
 
 Raspberry Pi's Linux 6.12.123, small (`linux.config` has what it has beyond
@@ -252,15 +269,16 @@ checks that
 `linux-raspi4.elf` has the same kernel and root file system with the Devicetree
 that Linux has for the Raspberry Pi 4 Model B. `raspi4.dts` adds what the
 firmware adds on the board (256 MB of memory, the kernel's arguments, the root
-file system's place, the PL011 as the console) and differs in two things:
+file system's place, the PL011 as the console) and differs in these things:
 
 - one core (`nr_cpus=1`);
 - the clock driver reads the registers instead of asking the firmware, which
-  runs on a processor that Athrill does not have.
+  runs on a processor that Athrill does not have. The red LED is off for the
+  same reason.
 
 Athrill's own board is `test/raspi4/board.dtb` (`tools/generate_test_dtb.py`):
-the GIC, the timer and the PL011 at the Raspberry Pi 4's addresses, and as
-registers without a function the clocks (CPRMAN), GPIO and AUX. The clocks have
+the GIC, the timer, the PL011 and GPIO at the Raspberry Pi 4's addresses, and as
+registers without a function the clocks (CPRMAN) and AUX. The clocks have
 the values that give the UART 48 MHz and the VPU 500 MHz. Devices that Linux
 has no driver for in this configuration are not there.
 
@@ -269,6 +287,12 @@ are not compared for this board. From the shell's first prompt on, the output
 is compared with that of QEMU's `virt`: only the model's name, the size of the
 memory, and the two lines of the processor explained above differ
 (`differences-raspi4.txt`).
+
+`commands-raspi4.txt` follows on this board: Linux's own drivers have set the
+functions of the UART's pins and of the green LED's, the LED is switched with
+`/sys/class/leds`, and an LED of the Raspberry Pi Mouse with the registers that
+the mouse's driver uses. The expected values (`raspi4.expected`) are worked out
+by hand.
 
 ## The decoder
 

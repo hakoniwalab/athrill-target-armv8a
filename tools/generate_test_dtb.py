@@ -99,9 +99,11 @@ def raspi4_board():
             "athrill,read-clear": [0x008, 0xFF000000, 0x0F0, 0xFF000000],	# the password
             "athrill,read-follow": [0x008, 0x008, 0x10, 3, 0x0F0, 0x0F0, 0x10, 3],	# BUSY is ENAB
         },
-        "gpio@fe200000": {		# registers only, no pins yet
-            "compatible": ("athrill,register-block", "brcm,bcm2711-gpio"),
+        "gpio@fe200000": {
+            "compatible": ("brcm,bcm2711-gpio",),
             "reg": [0, 0xFE200000, 0, 0xF4],
+            "gpio-controller": [],
+            "#gpio-cells": [2],
         },
         "aux@fe215000": {		# which of the mini UART and the SPI 1 and 2 are on: none
             "compatible": ("athrill,register-block", "brcm,bcm2835-aux"),
@@ -130,6 +132,20 @@ CPRMAN_VALUES = [
     0x1440, 6,		# PLLD_CORE
     0x1540, 4,		# PLLD_PER
 ]
+
+
+def gpio_board():
+    """GPIO and the UART of a Raspberry Pi 3, which QEMU has. The GIC is there because Athrill needs one."""
+    return board("athrill,armv8a-test", {
+        "clock": UART_CLOCK,
+        "gpio@3f200000": {
+            "compatible": ("brcm,bcm2835-gpio",),
+            "reg": [0, 0x3F200000, 0, 0xB4],
+            "gpio-controller": [],
+            "#gpio-cells": [2],
+        },
+        "serial@3f201000": {**PL011, "reg": [0, 0x3F201000, 0, 0x1000]},
+    })
 
 
 def linux_board(rootfs_size):
@@ -186,7 +202,7 @@ def main():
         with open(sys.argv[3], "wb") as f:
             f.write(blob(linux_board(int(sys.argv[2]))))
         return
-    for name, content in {**BOARDS, "raspi4": raspi4_board()}.items():
+    for name, content in {**BOARDS, "gpio": gpio_board(), "raspi4": raspi4_board()}.items():
         path = os.path.join(ROOT, "test", name, "board.dtb")
         data = blob(content)
         if "--check" in sys.argv[1:]:

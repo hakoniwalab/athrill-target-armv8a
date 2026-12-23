@@ -19,7 +19,7 @@ a shell on the board of a Raspberry Pi 4 and on one with the addresses of QEMU's
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
 | 2 | Exceptions, system registers, virtual memory, interrupts and timers, a small operating system with two tasks | done |
 | 3 | Linux on one core | boots to a shell on the Raspberry Pi 4's board |
-| 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
+| 4 | The Raspberry Pi 4's devices for the mouse's driver | GPIO; SPI, I2C and PWM not yet |
 | 5 | Hakoniwa and MuJoCo | not started |
 | 6 | ROS 2 | not started |
 
@@ -58,7 +58,7 @@ starts in). Without one there is no interrupt controller. An example is
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources
-- [docs/testing.md](docs/testing.md): how the instructions, floating point and SIMD, exceptions, address translation, interrupts, the UART, a small operating system and Linux are checked
+- [docs/testing.md](docs/testing.md): how the instructions, floating point and SIMD, exceptions, address translation, interrupts, the UART, GPIO, a small operating system and Linux are checked
 
 ## Licence
 

@@ -38,6 +38,11 @@
 	status = "okay";
 };
 
+/* The red LED is behind the firmware too; the green one is on GPIO 42. */
+&led_pwr {
+	status = "disabled";
+};
+
 &uart1 {
 	status = "disabled";
 };
