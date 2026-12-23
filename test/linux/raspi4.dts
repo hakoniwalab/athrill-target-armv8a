@@ -46,3 +46,19 @@
 &uart1 {
 	status = "disabled";
 };
+
+/*
+ * The A/D converter of the Raspberry Pi Mouse, as with dtoverlay=mcp3204, at
+ * the speed that the mouse's driver uses.
+ */
+&spi {
+	status = "okay";
+
+	adc@0 {
+		compatible = "microchip,mcp3204";
+		reg = <0>;
+		spi-max-frequency = <100000>;
+	};
+};
+
+/delete-node/ &spidev0;

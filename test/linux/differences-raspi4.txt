@@ -4,5 +4,5 @@
 > Features	: fp asimd crc32 cpuid
 < Model		: Athrill, as QEMU's virt
 > Model		: Raspberry Pi 4 Model B
-< MemTotal:         253064 kB
-> MemTotal:         252780 kB
+< MemTotal:         252872 kB
+> MemTotal:         252588 kB
