@@ -1,0 +1,15 @@
+/*
+ * The system registers of the Cortex-A72 and the system instructions.
+ */
+#ifndef ATHRILL_ARMV8A_SYSTEM_H
+#define ATHRILL_ARMV8A_SYSTEM_H
+
+#include "target_cpu.h"
+
+/*
+ * The state after reset. The core starts at EL2, as the Raspberry Pi 4's
+ * firmware hands it to the kernel.
+ */
+void armv8a_system_reset(TargetCoreType *core);
+
+#endif

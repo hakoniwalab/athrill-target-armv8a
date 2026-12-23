@@ -1,0 +1,307 @@
+/*
+ * What an allowed MRS, MSR or SYS does. Whether it is allowed is decided
+ * before, by the generated access rules (src/cpu/decoder/a64_sysreg.c).
+ */
+#include "armv8a_system.h"
+#include "arm_common/a64_pseudo_system.h"
+
+#define PMCR_IDENTIFICATION 0x41023000U	/* IMP, IDCODE, N = 6 */
+#define PMCR_WRITABLE 0x59U		/* LC, X, D, E */
+#define PMCR_C 0x4U
+#define PMCR_P 0x2U
+#define EVENT_COUNTERS 6U
+#define PMU_COUNTER_BITS 0x8000003FU	/* the cycle counter and the event counters */
+#define PMSELR_CYCLE_COUNTER 31U
+#define OSLSR_OSLM 0x8U			/* the OS lock is implemented */
+#define OSLSR_OSLK 0x2U
+#define DBG_CLAIM_TAGS 0xFFU
+#define DCZID_DZP 0x10U
+#define ZVA_SIZE 64U
+#define HCR_VM_DC 0x1001U		/* stage 2 translation, and default cacheable */
+#define RMR_RR 0x2U
+
+typedef struct {
+	uint32 id;
+	uint64 value;
+} RegisterValueType;
+
+/*
+ * The registers that are not zero after reset. The identification registers
+ * have the Cortex-A72's values (Technical Reference Manual, and what the
+ * Raspberry Pi 4's lacks), but tell what this simulator does not have: no
+ * AArch32 (ID_AA64PFR0_EL1: EL0 to EL2 are 1), no EL3, no big-endian data
+ * (ID_AA64MMFR0_EL1.BigEnd is 0), no counted events (PMCEID).
+ */
+static const RegisterValueType reset_values[] = {
+	{ A64_SYSREG_MIDR_EL1, 0x410FD083U },		/* Cortex-A72 r0p3 */
+	{ A64_SYSREG_MPIDR_EL1, 0x80000000U },
+	{ A64_SYSREG_ID_PFR0_EL1, 0x00000131U },
+	{ A64_SYSREG_ID_PFR1_EL1, 0x00011001U },
+	{ A64_SYSREG_ID_DFR0_EL1, 0x03000006U },
+	{ A64_SYSREG_ID_MMFR0_EL1, 0x10201105U },
+	{ A64_SYSREG_ID_MMFR1_EL1, 0x40000000U },
+	{ A64_SYSREG_ID_MMFR2_EL1, 0x01260000U },
+	{ A64_SYSREG_ID_MMFR3_EL1, 0x02102211U },
+	{ A64_SYSREG_ID_ISAR0_EL1, 0x02101110U },
+	{ A64_SYSREG_ID_ISAR1_EL1, 0x13112111U },
+	{ A64_SYSREG_ID_ISAR2_EL1, 0x21232042U },
+	{ A64_SYSREG_ID_ISAR3_EL1, 0x01112131U },
+	{ A64_SYSREG_ID_ISAR4_EL1, 0x00011142U },
+	{ A64_SYSREG_ID_ISAR5_EL1, 0x00010001U },	/* no Cryptographic Extension */
+	{ A64_SYSREG_MVFR0_EL1, 0x10110222U },
+	{ A64_SYSREG_MVFR1_EL1, 0x12111111U },
+	{ A64_SYSREG_MVFR2_EL1, 0x00000043U },
+	{ A64_SYSREG_ID_AA64PFR0_EL1, 0x00000111U },
+	{ A64_SYSREG_ID_AA64DFR0_EL1, 0x10305106U },
+	{ A64_SYSREG_ID_AA64ISAR0_EL1, 0x00010000U },	/* CRC32, no Cryptographic Extension */
+	{ A64_SYSREG_ID_AA64MMFR0_EL1, 0x00001024U },
+	{ A64_SYSREG_CLIDR_EL1, 0x0A200023U },
+	{ A64_SYSREG_CTR_EL0, 0x8444C004U },
+	{ A64_SYSREG_DCZID_EL0, 0x4U },			/* DC ZVA: 64 bytes */
+	{ A64_SYSREG_OSLSR_EL1, OSLSR_OSLM | OSLSR_OSLK },
+	{ A64_SYSREG_CNTFRQ_EL0, 54000000U },		/* written by the firmware */
+	{ A64_SYSREG_VPIDR_EL2, 0x410FD083U },
+	{ A64_SYSREG_VMPIDR_EL2, 0x80000000U },
+	{ A64_SYSREG_MDCR_EL2, EVENT_COUNTERS },	/* HPMN */
+	{ A64_SYSREG_CNTHCTL_EL2, 0x3U },
+	{ A64_SYSREG_RMR_EL2, 0x1U },			/* AArch64 */
+};
+
+void armv8a_system_reset(TargetCoreType *core)
+{
+	uint32 i;
+
+	for (i = 0U; i < (sizeof(reset_values) / sizeof(reset_values[0])); i++) {
+		core->reg.system[reset_values[i].id] = reset_values[i].value;
+	}
+	core->reg.pstate.el = 2U;
+	core->reg.pstate.sp = 1U;
+	core->reg.pstate.daif = 0xFU;
+}
+
+/* The access is allowed, but this simulator does not have what it is for. */
+static Std_ReturnType not_supported(TargetCoreType *core, const char *what, uint64 value)
+{
+	core->fault = what;
+	core->fault_address = value;
+	return STD_E_EXEC;
+}
+
+/* CCSIDR_EL1: the cache CSSELR_EL1 selects */
+static uint64 cache_size(const TargetCoreType *core)
+{
+	switch (core->reg.system[A64_SYSREG_CSSELR_EL1]) {
+	case 0U:
+		return 0x701FE00AU;	/* L1 data: 32 KiB, 2 ways */
+	case 1U:
+		return 0x201FE012U;	/* L1 instruction: 48 KiB, 3 ways */
+	case 2U:
+		return 0x707FE07AU;	/* L2: 1 MiB, 16 ways */
+	default:
+		return 0U;
+	}
+}
+
+/* The register behind PMXEVTYPER_EL0 or PMXEVCNTR_EL0; the access rule has checked PMSELR_EL0. */
+static uint32 selected_event_type(const TargetCoreType *core)
+{
+	uint32 selected = (uint32)core->reg.system[A64_SYSREG_PMSELR_EL0];
+
+	if (selected == PMSELR_CYCLE_COUNTER) {
+		return A64_SYSREG_PMCCFILTR_EL0;
+	}
+	return A64_SYSREG_PMEVTYPER0_EL0 + selected;
+}
+
+static uint32 selected_event_counter(const TargetCoreType *core)
+{
+	return A64_SYSREG_PMEVCNTR0_EL0 + (uint32)core->reg.system[A64_SYSREG_PMSELR_EL0];
+}
+
+/* DCZID_EL0.DZP: DC ZVA is prohibited where it does not go through */
+static uint64 dc_zva_prohibited(const TargetCoreType *core)
+{
+	uint32 access = a64_system_entry(A64_SYSOP_DC_ZVA)->write(core, core->reg.pstate.el);
+
+	return (access == A64_ACCESS_SELF) ? 0U : DCZID_DZP;
+}
+
+Std_ReturnType A64SystemRead(TargetCoreType *core, uint32 id, uint64 *value)
+{
+	const uint64 *system = core->reg.system;
+
+	switch (id) {
+	case A64_SYSREG_CCSIDR_EL1:
+		*value = cache_size(core);
+		return STD_E_OK;
+	case A64_SYSREG_DCZID_EL0:
+		*value = system[id] | dc_zva_prohibited(core);
+		return STD_E_OK;
+	case A64_SYSREG_PMCR_EL0:
+		*value = PMCR_IDENTIFICATION | system[id];
+		return STD_E_OK;
+	case A64_SYSREG_PMCNTENCLR_EL0:
+		*value = system[A64_SYSREG_PMCNTENSET_EL0];
+		return STD_E_OK;
+	case A64_SYSREG_PMOVSCLR_EL0:
+		*value = system[A64_SYSREG_PMOVSSET_EL0];
+		return STD_E_OK;
+	case A64_SYSREG_PMINTENCLR_EL1:
+		*value = system[A64_SYSREG_PMINTENSET_EL1];
+		return STD_E_OK;
+	case A64_SYSREG_PMXEVTYPER_EL0:
+		*value = system[selected_event_type(core)];
+		return STD_E_OK;
+	case A64_SYSREG_PMXEVCNTR_EL0:
+		*value = system[selected_event_counter(core)];
+		return STD_E_OK;
+	case A64_SYSREG_DBGCLAIMSET_EL1:
+		*value = DBG_CLAIM_TAGS;
+		return STD_E_OK;
+	case A64_SYSREG_CNTPCT_EL0:
+	case A64_SYSREG_CNTVCT_EL0:
+	case A64_SYSREG_CNTP_TVAL_EL0:
+	case A64_SYSREG_CNTP_CTL_EL0:
+	case A64_SYSREG_CNTP_CVAL_EL0:
+	case A64_SYSREG_CNTV_TVAL_EL0:
+	case A64_SYSREG_CNTV_CTL_EL0:
+	case A64_SYSREG_CNTV_CVAL_EL0:
+	case A64_SYSREG_CNTHP_TVAL_EL2:
+	case A64_SYSREG_CNTHP_CTL_EL2:
+	case A64_SYSREG_CNTHP_CVAL_EL2:
+		return not_supported(core, "the timer is not supported yet", id);
+	default:
+		*value = system[id] | a64_system_entry(id)->ones;
+		return STD_E_OK;
+	}
+}
+
+/* PMCR_EL0: C and P reset the counters and read as zero. */
+static void write_pmcr(TargetCoreType *core, uint64 value)
+{
+	uint32 i;
+
+	core->reg.system[A64_SYSREG_PMCR_EL0] = value & PMCR_WRITABLE;
+	if ((value & PMCR_C) != 0U) {
+		core->reg.system[A64_SYSREG_PMCCNTR_EL0] = 0U;
+	}
+	if ((value & PMCR_P) != 0U) {
+		for (i = 0U; i < EVENT_COUNTERS; i++) {
+			core->reg.system[A64_SYSREG_PMEVCNTR0_EL0 + i] = 0U;
+		}
+	}
+}
+
+/* DC ZVA: zeros in the block of 64 bytes around the address */
+static Std_ReturnType zero_block(TargetCoreType *core, uint64 address)
+{
+	uint64 block = address & ~(uint64)(ZVA_SIZE - 1U);
+	uint32 offset;
+	Std_ReturnType err;
+
+	for (offset = 0U; offset < ZVA_SIZE; offset += 8U) {
+		err = A64MemWrite(core, block + offset, 8U, A64AccessType_NORMAL, 0U);
+		if (err != STD_E_OK) {
+			return err;
+		}
+	}
+	return STD_E_OK;
+}
+
+/* A SYS instruction. Caches and TLBs are not modelled, so their maintenance has nothing to do. */
+static Std_ReturnType operation(TargetCoreType *core, uint32 id, uint64 value)
+{
+	switch (id) {
+	case A64_SYSOP_DC_ZVA:
+		return zero_block(core, value);
+	case A64_SYSOP_AT_S1E1R:
+	case A64_SYSOP_AT_S1E1W:
+	case A64_SYSOP_AT_S1E0R:
+	case A64_SYSOP_AT_S1E0W:
+	case A64_SYSOP_AT_S1E2R:
+	case A64_SYSOP_AT_S1E2W:
+	case A64_SYSOP_AT_S12E1R:
+	case A64_SYSOP_AT_S12E1W:
+	case A64_SYSOP_AT_S12E0R:
+	case A64_SYSOP_AT_S12E0W:
+		return not_supported(core, "address translation is not supported yet", id);
+	default:
+		return STD_E_OK;
+	}
+}
+
+Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
+{
+	uint64 *system = core->reg.system;
+
+	if (id >= A64_SYSREG_NUM) {
+		return operation(core, id, value);
+	}
+	value &= a64_system_entry(id)->defined;
+	switch (id) {
+	case A64_SYSREG_SCTLR_EL1:
+	case A64_SYSREG_SCTLR_EL2:
+		if ((value & ARMV8A_SCTLR_M) != 0U) {
+			return not_supported(core, "the MMU is not supported yet", value);
+		}
+		system[id] = value;
+		return STD_E_OK;
+	case A64_SYSREG_HCR_EL2:
+		if ((value & HCR_VM_DC) != 0U) {
+			return not_supported(core, "the MMU's stage 2 is not supported yet", value);
+		}
+		system[id] = value;
+		return STD_E_OK;
+	case A64_SYSREG_RMR_EL2:
+		if ((value & RMR_RR) != 0U) {
+			return not_supported(core, "a warm reset is not supported yet", value);
+		}
+		return STD_E_OK;
+	case A64_SYSREG_OSLAR_EL1:
+		system[A64_SYSREG_OSLSR_EL1] = OSLSR_OSLM | (((value & 1U) != 0U) ? OSLSR_OSLK : 0U);
+		return STD_E_OK;
+	case A64_SYSREG_DBGCLAIMSET_EL1:
+		system[A64_SYSREG_DBGCLAIMCLR_EL1] |= value;
+		return STD_E_OK;
+	case A64_SYSREG_DBGCLAIMCLR_EL1:
+		system[A64_SYSREG_DBGCLAIMCLR_EL1] &= ~value;
+		return STD_E_OK;
+	case A64_SYSREG_PMCR_EL0:
+		write_pmcr(core, value);
+		return STD_E_OK;
+	case A64_SYSREG_PMCNTENSET_EL0:
+	case A64_SYSREG_PMOVSSET_EL0:
+	case A64_SYSREG_PMINTENSET_EL1:
+		system[id] |= value & PMU_COUNTER_BITS;
+		return STD_E_OK;
+	case A64_SYSREG_PMCNTENCLR_EL0:
+		system[A64_SYSREG_PMCNTENSET_EL0] &= ~value;
+		return STD_E_OK;
+	case A64_SYSREG_PMOVSCLR_EL0:
+		system[A64_SYSREG_PMOVSSET_EL0] &= ~value;
+		return STD_E_OK;
+	case A64_SYSREG_PMINTENCLR_EL1:
+		system[A64_SYSREG_PMINTENSET_EL1] &= ~value;
+		return STD_E_OK;
+	case A64_SYSREG_PMXEVTYPER_EL0:
+		id = selected_event_type(core);
+		system[id] = value & a64_system_entry(id)->defined;
+		return STD_E_OK;
+	case A64_SYSREG_PMXEVCNTR_EL0:
+		system[selected_event_counter(core)] = value;
+		return STD_E_OK;
+	case A64_SYSREG_CNTP_TVAL_EL0:
+	case A64_SYSREG_CNTP_CTL_EL0:
+	case A64_SYSREG_CNTP_CVAL_EL0:
+	case A64_SYSREG_CNTV_TVAL_EL0:
+	case A64_SYSREG_CNTV_CTL_EL0:
+	case A64_SYSREG_CNTV_CVAL_EL0:
+	case A64_SYSREG_CNTHP_TVAL_EL2:
+	case A64_SYSREG_CNTHP_CTL_EL2:
+	case A64_SYSREG_CNTHP_CVAL_EL2:
+		return not_supported(core, "the timer is not supported yet", id);
+	default:
+		system[id] = value;
+		return STD_E_OK;
+	}
+}

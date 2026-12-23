@@ -6,6 +6,7 @@
 
 #include "std_types.h"
 #include "arm_common/a64_types.h"
+#include "a64_sysreg.h"
 
 #define ATHRILL_TARGET_ARCH "Armv8-A (AArch64)"
 #define ATHRILL_TARGET_VERSION "0.1.0"
@@ -70,18 +71,23 @@ typedef struct {
 
 typedef struct {
 	uint64 x[31];
-	uint64 sp;
+	uint64 sp;		/* the current one of the stack pointers */
 	uint64 pc;
 	A64FlagsType flags;
+	A64PstateType pstate;
+	uint64 sp_el2;		/* while it is not the current one; the others are system registers */
+	uint64 system[A64_SYSREG_NUM];
 } CpuRegisterType;
 
 typedef struct TargetCoreTypeTag {
 	CoreIdType core_id;
 	CpuRegisterType reg;
 	uint64 next_pc;		/* where execution goes on after this instruction */
-	uint64 instructions;	/* executed since reset */
+	uint64 instructions;	/* since reset, the ones that took an exception included */
+	uint64 vector;		/* the handler's address of the last exception */
+	std_bool event;		/* the event register of WFE */
 	std_bool is_halt;
-	const char *fault;	/* why the core stopped; NULL: running */
+	const char *fault;	/* why the simulator stopped the core; NULL: running */
 	uint64 fault_address;
 	Armv8aMemoryWindow memory_window;
 	Armv8aExclusiveMonitor exclusive;

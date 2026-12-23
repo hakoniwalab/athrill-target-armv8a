@@ -9,7 +9,8 @@
 #include "athrill_idle_spin_halt.h"
 #include "device_access.h"
 #include "a64_exec.h"
-#include "armv8a_memory.h"
+#include "armv8a_system.h"
+#include "arm_common/a64_pseudo_exception.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -71,6 +72,7 @@ void cpu_reset(CoreIdType id)
 	clear_decode_cache(core);
 	memset(core, 0, sizeof(*core));
 	core->core_id = id;
+	armv8a_system_reset(core);
 }
 
 /* The decode cache's page for the pc; NULL when the pc is not in memory. */
@@ -106,6 +108,21 @@ static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 pc)
 	return page;
 }
 
+/*
+ * No memory at the pc: an Instruction Abort, unless the pc is the handler of
+ * an exception. The processor would take that same exception for ever, so the
+ * simulator stops the core.
+ */
+static Std_ReturnType fetch_abort(TargetCoreType *core)
+{
+	if (core->reg.pc == core->vector) {
+		core->fault = "exception with no memory at its handler";
+		core->fault_address = core->reg.pc;
+		return STD_E_SEGV;
+	}
+	return a64_instruction_abort(core, A64_FSC_EXTERNAL);
+}
+
 /* Fetch and decode the instruction at the pc. */
 static Std_ReturnType fetch(TargetCoreType *core, uint32 *insn, A64Executor *execute)
 {
@@ -115,12 +132,12 @@ static Std_ReturnType fetch(TargetCoreType *core, uint32 *insn, A64Executor *exe
 	uint8 *code;
 
 	if ((pc & 3U) != 0U) {
-		return armv8a_fault(core, "PC alignment fault", pc);
+		return a64_pc_alignment_fault(core);
 	}
 	page = decode_page(core, pc);
 	if (page == NULL) {
 		if (bus_get_pointer(core->core_id, pc, &code) != STD_E_OK) {
-			return armv8a_fault(core, "instruction fetch from an address with no memory", pc);
+			return fetch_abort(core);
 		}
 		memcpy(insn, code, 4U);
 		*execute = a64_find_executor(*insn);
@@ -136,32 +153,40 @@ static Std_ReturnType fetch(TargetCoreType *core, uint32 *insn, A64Executor *exe
 	return STD_E_OK;
 }
 
-static void report_stop(const TargetCoreType *core, Std_ReturnType err, uint32 insn)
+/* The core cannot go on: something this simulator does not have yet, or no exception handler. */
+static void report_stop(const TargetCoreType *core, uint32 insn)
 {
-	const char *reason = core->fault;
+	std_bool el2 = (core->reg.pstate.el == 2U);
 
-	if (err == STD_E_DECODE) {
-		reason = "undefined instruction";
-	}
-	printf("ARMV8A: %s: pc=0x%016llx insn=0x%08x (%s) value=0x%llx\n", reason, core->reg.pc, insn,
+	printf("ARMV8A: %s: pc=0x%016llx insn=0x%08x (%s) value=0x%llx\n", core->fault, core->reg.pc, insn,
 		a64_decode_names[a64_decode(insn)], core->fault_address);
+	printf("ARMV8A: EL%u, last exception here: ESR=0x%08llx ELR=0x%016llx FAR=0x%016llx\n", core->reg.pstate.el,
+		core->reg.system[el2 ? A64_SYSREG_ESR_EL2 : A64_SYSREG_ESR_EL1],
+		core->reg.system[el2 ? A64_SYSREG_ELR_EL2 : A64_SYSREG_ELR_EL1],
+		core->reg.system[el2 ? A64_SYSREG_FAR_EL2 : A64_SYSREG_FAR_EL1]);
 }
 
-/* One instruction, one clock */
+/* One instruction, one clock; an instruction that takes an exception too */
 static inline Std_ReturnType execute_one(TargetCoreType *core)
 {
 	uint32 insn = 0U;
 	A64Executor execute;
 	Std_ReturnType err;
 
+	core->next_pc = core->reg.pc + 4U;
 	err = fetch(core, &insn, &execute);
 	if (err == STD_E_OK) {
-		core->next_pc = core->reg.pc + 4U;
-		err = execute(core, insn);
+		err = (core->reg.pstate.il == 0U) ? execute(core, insn) : a64_illegal_state(core);
 	}
 	if (err != STD_E_OK) {
-		report_stop(core, err, insn);
-		return err;
+		if (err == STD_E_DECODE) {
+			err = a64_undefined(core);
+		}
+		if (err != A64_E_EXCEPTION) {
+			report_stop(core, insn);
+			return err;
+		}
+		core->vector = core->next_pc;
 	}
 	core->reg.pc = core->next_pc;
 	core->instructions++;

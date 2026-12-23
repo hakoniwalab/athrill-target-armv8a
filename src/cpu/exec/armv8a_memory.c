@@ -1,9 +1,20 @@
 /*
- * Data accesses through the bus.
+ * Data accesses through the bus, and the exceptions of data accesses.
  */
 #include "armv8a_memory.h"
+#include "arm_common/a64_pseudo_exception.h"
 #include "bus.h"
 #include "device_access.h"
+
+Std_ReturnType armv8a_alignment_fault(TargetCoreType *core, uint64 address, std_bool write)
+{
+	return a64_data_abort(core, address, A64_FSC_ALIGNMENT, write);
+}
+
+Std_ReturnType armv8a_sp_alignment_fault(TargetCoreType *core)
+{
+	return a64_sp_alignment_fault(core);
+}
 
 /*
  * The size of the bus accesses an access is made of: the access itself when
@@ -21,6 +32,7 @@ static uint32 bus_unit(uint64 address, uint32 size)
 	return size;
 }
 
+/* Where there is no memory or device, the access is a synchronous External abort. */
 Std_ReturnType armv8a_memory_read_bus(TargetCoreType *core, uint64 address, uint32 size, uint64 *value)
 {
 	uint32 unit = bus_unit(address, size);
@@ -46,7 +58,7 @@ Std_ReturnType armv8a_memory_read_bus(TargetCoreType *core, uint64 address, uint
 			err = bus_get_data32(core->core_id, address + offset, &data32);
 		}
 		if (err != STD_E_OK) {
-			return armv8a_fault(core, "read of an address with no memory or device", address + offset);
+			return a64_data_abort(core, address + offset, A64_FSC_EXTERNAL, FALSE);
 		}
 		result |= (uint64)data32 << (8U * offset);
 	}
@@ -74,7 +86,7 @@ Std_ReturnType armv8a_memory_write_bus(TargetCoreType *core, uint64 address, uin
 			err = bus_put_data32(core->core_id, address + offset, (uint32)data);
 		}
 		if (err != STD_E_OK) {
-			return armv8a_fault(core, "write to an address with no writable memory or device", address + offset);
+			return a64_data_abort(core, address + offset, A64_FSC_EXTERNAL, TRUE);
 		}
 	}
 	return STD_E_OK;

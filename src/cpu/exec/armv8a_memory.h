@@ -10,13 +10,9 @@
 #include "mpu_ops.h"
 #include <string.h>
 
-/* Record why the core stops; returns the error to hand on. */
-static inline Std_ReturnType armv8a_fault(TargetCoreType *core, const char *reason, uint64 address)
-{
-	core->fault = reason;
-	core->fault_address = address;
-	return STD_E_SEGV;
-}
+/* The exceptions of a data access (armv8a_memory.c) */
+Std_ReturnType armv8a_alignment_fault(TargetCoreType *core, uint64 address, std_bool write);
+Std_ReturnType armv8a_sp_alignment_fault(TargetCoreType *core);
 
 /* Through the bus (armv8a_memory.c): devices, and accesses that leave a region. */
 Std_ReturnType armv8a_memory_read_bus(TargetCoreType *core, uint64 address, uint32 size, uint64 *value);
