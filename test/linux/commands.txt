@@ -1,0 +1,14 @@
+uname -srm
+id
+ls /
+cat /proc/cpuinfo
+grep MemTotal /proc/meminfo
+echo "2^100 + 1" | bc
+awk 'BEGIN { for (i = 1; i <= 10; i++) s += sqrt(i); printf "%.12f\n", s }'
+seq 1 20000 | sort -r | md5sum
+dd if=/dev/zero bs=64k count=64 2>/dev/null | sha256sum
+seq 1 5000 > /tmp/a; gzip -c /tmp/a | gunzip | cmp - /tmp/a && echo same
+for i in 1 2 3; do (sleep $i; echo task $i) & done; wait
+sleep 100 & sleep 1; kill $!; wait; echo stopped
+sh -c 'kill -SEGV $$'; echo $?
+ls /no/such/file; echo $?

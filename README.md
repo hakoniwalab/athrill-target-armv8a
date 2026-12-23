@@ -17,7 +17,7 @@ instruction of the Raspberry Pi 4's processor runs.
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
 | 2 | Exceptions, system registers, virtual memory, interrupts and timers, a small operating system with two tasks | done |
-| 3 | Linux on one core | floating point and SIMD done |
+| 3 | Linux on one core | floating point and SIMD done; Linux boots to a shell on QEMU, not yet here |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
 | 5 | Hakoniwa and MuJoCo | not started |
 | 6 | ROS 2 | not started |

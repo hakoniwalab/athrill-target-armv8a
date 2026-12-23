@@ -70,5 +70,6 @@ Testing/
 # instruction test work files
 /test/insn/build/
 /test/fpsimd/build/
+/test/linux/build/
 __pycache__/
 log.txt

@@ -193,6 +193,30 @@ What Athrill does not show: a kernel that gives both tasks the same ASID runs
 here, but not on QEMU. Athrill's TLB forgets the task's translations at each
 write of TTBR0_EL1, whatever the ASID.
 
+## Linux (`test/linux`)
+
+So far this makes what Athrill has to run, and QEMU's output of it. The kernel
+is Raspberry Pi's 6.12.123, small: `linux.config` has what it has beyond
+`allnoconfig`. The root file system is BusyBox 1.36.1 in memory.
+
+```bash
+docker build -t athrill-armv8a-toolchain docker/
+test/linux/fetch.sh ../linux-src
+test/linux/build.sh ../linux-src
+test/linux/run_qemu.sh
+```
+
+`fetch.sh` downloads about 280 MB. Linux and BusyBox are GPL: their sources
+and the built files (`test/linux/build/`) are not part of this repository.
+`build.sh` makes the same `Image` and `rootfs.cpio` every time.
+
+`run_qemu.sh` boots them on QEMU's `virt` machine, because QEMU 8.2 has no
+Raspberry Pi 4. `console.py` types the 14 lines of `commands.txt` into the
+shell, each when the prompt is there: files, pipes, signals, sleeping
+processes, a calculation with floating-point numbers, sums of files.
+`qemu.expected` is the output without the times at the start of the kernel's
+lines; it is the same in every run.
+
 ## The decoder
 
 athrill-arm-common's `tools/crosscheck_a64_decoder.py` compares the decoder
