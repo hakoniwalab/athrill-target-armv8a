@@ -66,3 +66,8 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# instruction test work files
+/test/insn/build/
+__pycache__/
+log.txt
