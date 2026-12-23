@@ -217,6 +217,25 @@ The order in which cores are chosen has a unit test in Athrill's core
 
 Not tested: a write of a device into code that another core has run.
 
+## Cores in threads of their own (`test/parallel`)
+
+`parallel.elf` lets four cores add to the same numbers 20000 times each, with
+load- and store-exclusives of 8 to 128 bits. An addition that got lost changes a
+sum. It runs in turn (CTest `parallel`), and 20 times with a thread for each core
+(`parallel-threads`), as no two of these runs are the same:
+
+```bash
+test/parallel/build.sh
+ATHRILL_TEST_PARALLEL=20 test/run.sh build/athrill3 parallel
+```
+
+The threads themselves have a unit test in Athrill's core (`test/core_parallel`).
+To look for data races, build with `-DCMAKE_C_FLAGS=-fsanitize=thread` (and the
+same for C++ and the linker, `-DATHRILL_ENABLE_LTO=OFF`). Reports in
+`armv8a_host_read`, `armv8a_host_write`, `fetch` and `a64_parallel.c` are the
+program's own shared memory. One in `search_region` is a hint of which each value
+leads to a right region.
+
 ## A small operating system (`test/tasks`)
 
 `tasks.elf` uses all of the above together, laid out as Linux is: the kernel

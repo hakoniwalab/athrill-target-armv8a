@@ -371,11 +371,24 @@ static struct Armv8aJitCoreTag *core_part(TargetCoreType *core)
 	return core->jit;
 }
 
+static Mapping *existing_mapping(const Armv8aDecodePage *page, uint64 address, uint32 el)
+{
+	Mapping *mapping = (page->jit != NULL) ? page->jit->mappings : NULL;
+
+	while ((mapping != NULL) && ((mapping->address != address) || (mapping->el != el))) {
+		mapping = mapping->next;
+	}
+	return mapping;
+}
+
 /* The page's mapping for the virtual address and the level, made when it is not there; NULL: no memory */
 static Mapping *find_mapping(TargetCoreType *core, Armv8aDecodePage *page, uint64 address, uint32 el)
 {
 	Mapping *mapping;
 
+	if (armv8a_is_parallel(core)) {		/* only one that is there: see must_be_alone() */
+		return existing_mapping(page, address, el);
+	}
 	if ((page->jit != NULL) && (page->jit->mapping_num >= MAPPINGS_MAX)) {
 		for (mapping = page->jit->mappings; mapping != NULL; mapping = mapping->next) {
 			if ((mapping->address == address) && (mapping->el == el)) {
@@ -862,6 +875,29 @@ static uint64 run_block(TargetCoreType *core, const Block *block, uint64 max_clo
 	return count;
 }
 
+/*
+ * Other cores look into a page's JIT part when they write to memory, and a new
+ * block changes their TLBs: while they run in other threads, no part, mapping or
+ * block is made, and none goes. The core stops before the instruction then.
+ */
+static uint64 must_be_alone(uint64 *clock, Std_ReturnType *err)
+{
+	(*clock)++;
+	*err = ARMV8A_E_ORDER;
+	return 1U;
+}
+
+static std_bool will_translate(const Mapping *mapping, uint32 index)
+{
+	uint32 insn;
+
+	if (mapping->visits[index] == REFUSED) {
+		memcpy(&insn, &mapping->page->code[4U * index], 4U);
+		return (mapping->refused[index] != insn) && (threshold == 0U);
+	}
+	return mapping->visits[index] >= threshold;
+}
+
 uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_bool *start, Std_ReturnType *err)
 {
 	struct Armv8aJitCoreTag *jit = core_part(core);
@@ -876,6 +912,9 @@ uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_b
 		return 0U;
 	}
 	if (core->jit_code_written) {
+		if (armv8a_is_parallel(core)) {
+			return must_be_alone(clock, err);
+		}
 		forget_written_pages(core);
 	}
 	if ((core->interrupts && interrupt_taken(core)) || (core->reg.pstate.il != 0U) || ((pc & 3U) != 0U)) {
@@ -883,10 +922,16 @@ uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_b
 	}
 	mapping = mapping_of_pc(core, pc);
 	if (mapping == NULL) {
+		if (armv8a_is_parallel(core) && (core->code_page != NULL) && (core->code_address == (pc & ~(uint64)ARMV8A_PAGE_MASK))) {
+			return must_be_alone(clock, err);
+		}
 		return 0U;
 	}
 	block = mapping->blocks[index];
 	if ((block == NULL) && may_start) {
+		if (armv8a_is_parallel(core) && will_translate(mapping, index)) {
+			return must_be_alone(clock, err);
+		}
 		block = visit(core, mapping, pc, index, start);
 	}
 	if (block == NULL) {

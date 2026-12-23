@@ -154,6 +154,27 @@ without.
 - SEV reaches every core. A WFE without an event ends the core's turn, and it
   goes on when others have run.
 
+### Cores in threads of their own (experimental)
+
+With `DEBUG_FUNC_PARALLEL_CORES 1` each core has a thread of the host
+(`src/main/athrill_core_parallel.h` in Athrill's core). It is there to meet what
+really happens at the same time, as on the real chip; two runs are not the same.
+Without the line nothing changes, and `-DATHRILL_ENABLE_PARALLEL_CORES=OFF`
+leaves the code out.
+
+- Only computing and accesses to memory run at the same time. Before anything
+  that others could notice in Athrill's own data the core stops
+  (`armv8a_is_parallel()`), and does it when all the others stand still: an
+  access to a device or the timer, a TLBI, a new page of the decode cache, a new
+  block of the JIT, a write to a page that has blocks.
+- The load- and store-exclusives are other ones (`src/cpu/exec/a64_parallel.c`):
+  the store is a compare-and-swap of the host. The executors are chosen when an
+  instruction is decoded, so the usual ones have no additional check.
+- **Not done yet: the order in which a core sees the writes of another one.**
+  The barriers, LDAR and STLR do not reach the host. Numbers that are changed
+  with exclusives alone are right; a program that hands over other data with
+  them, as every lock does, may fail. So Linux is not for this mode yet.
+
 ## Interrupts and timers
 
 - `arm_common/a64_pseudo_interrupt.h` says which interrupt is taken and where

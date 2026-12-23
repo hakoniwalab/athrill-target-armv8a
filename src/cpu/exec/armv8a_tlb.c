@@ -156,9 +156,9 @@ static void maintain_one(TargetCoreType *core, uint32 id, MaintenanceType mainte
 }
 
 /*
- * The cores run one after the other in one thread, so the others' TLBs can be
- * changed at once; the DSB that follows has nothing to wait for. Cores in
- * threads of their own would need a request to each here.
+ * No other core runs at this moment, so the others' TLBs can be changed at
+ * once; the DSB that follows has nothing to wait for. Cores in threads of
+ * their own stand still for it (armv8a_is_parallel()).
  */
 void armv8a_tlb_maintain(TargetCoreType *core, uint32 id, uint64 value)
 {

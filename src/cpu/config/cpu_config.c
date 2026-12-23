@@ -88,6 +88,9 @@ static Std_ReturnType fetch_from_bus(TargetCoreType *core, uint32 *insn, A64Exec
 {
 	uint8 *code;
 
+	if (armv8a_is_parallel(core)) {
+		return ARMV8A_E_ORDER;
+	}
 	if (bus_get_pointer(core->core_id, core->code_physical + (core->reg.pc & ARMV8A_PAGE_MASK), &code) != STD_E_OK) {
 		return armv8a_fetch_abort(core, A64_FSC_EXTERNAL);
 	}
@@ -303,24 +306,18 @@ Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *
 	return err;
 }
 
-/* The same for one of several cores (ATHRILL_TARGET_MULTI_CORE_BATCH) */
-Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks, uint64 order_limit, uint64 *clock,
-	uint64 *executed, CpuBatchEndType *end)
+/* One of several cores up to a clock, an access to a device or an instruction that has to wait */
+static inline Std_ReturnType supply_clocks_of_one(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed,
+	CpuBatchEndType *end)
 {
 	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
 	Std_ReturnType err;
 
-	if (armv8a_tick_asked) {
-		armv8a_tick_asked = FALSE;
-		max_clocks = 1U;
-	}
 	if (cpu_is_woken(core_id)) {
 		core->is_halt = FALSE;
 	}
 	core->waits = FALSE;
-	core->order_limit = order_limit;
 	err = supply_clocks(core_id, max_clocks, clock, executed);
-	core->order_limit = ARMV8A_ORDER_FREE;
 	*end = CpuBatchEnd_CLOCKS;
 	if (err == ARMV8A_E_ORDER) {
 		(*clock)--;
@@ -335,9 +332,49 @@ Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks,
 		*end = CpuBatchEnd_DEVICE;
 	}
 	core->device_accessed = FALSE;
+	return err;
+}
+
+/* cpu_supply_clocks() for one of several cores (ATHRILL_TARGET_MULTI_CORE_BATCH) */
+Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks, uint64 order_limit, uint64 *clock,
+	uint64 *executed, CpuBatchEndType *end)
+{
+	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	Std_ReturnType err;
+
+	if (armv8a_tick_asked) {
+		armv8a_tick_asked = FALSE;
+		max_clocks = 1U;
+	}
+	core->order_limit = order_limit;
+	err = supply_clocks_of_one(core_id, max_clocks, clock, executed, end);
+	core->order_limit = ARMV8A_ORDER_FREE;
 	armv8a_tick_asked = FALSE;
 	return err;
 }
+
+#ifdef ATHRILL_ENABLE_PARALLEL_CORES
+/* The same while the others run in their threads */
+Std_ReturnType cpu_supply_clocks_in_parallel(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed,
+	CpuBatchEndType *end)
+{
+	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	Std_ReturnType err;
+
+	core->parallel = TRUE;
+	err = supply_clocks_of_one(core_id, max_clocks, clock, executed, end);
+	core->parallel = FALSE;
+	return err;
+}
+
+void cpu_prepare_parallel(void)
+{
+	a64_use_parallel_executors();
+#ifdef ATHRILL_ENABLE_JIT
+	(void)a64_jit_enabled();	/* reads the configuration, before there are threads that ask for it */
+#endif
+}
+#endif
 
 void cpu_set_current_core(CoreIdType id)
 {

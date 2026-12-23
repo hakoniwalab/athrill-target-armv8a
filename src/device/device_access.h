@@ -15,7 +15,7 @@ extern std_bool armv8a_tick_asked;
 /* FALSE: the instruction has to wait for cores at an earlier clock (ARMV8A_E_ORDER). */
 static inline std_bool armv8a_in_order(const TargetCoreType *core)
 {
-	return cpuemu_get_clock() <= core->order_limit;
+	return !armv8a_is_parallel(core) && (cpuemu_get_clock() <= core->order_limit);
 }
 
 #endif

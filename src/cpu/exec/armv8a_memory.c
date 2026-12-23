@@ -220,6 +220,9 @@ static Std_ReturnType prepare(TargetCoreType *core, uint64 address, uint32 size,
 		}
 		parts[i].physical = entry->physical + (parts[i].address & ARMV8A_PAGE_MASK);
 		parts[i].data = NULL;
+		if (write && armv8a_is_parallel(core) && a64_jit_has_code(parts[i].physical)) {
+			return ARMV8A_E_ORDER;	/* other cores' blocks may have to go */
+		}
 		if ((entry->page & (write ? ARMV8A_TLB_WRITABLE : ARMV8A_TLB_MEMORY)) != 0U) {
 			parts[i].data = (uint8 *)(uintptr_t)(parts[i].address + entry->host);
 		}
@@ -396,6 +399,13 @@ static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 physical)
 	return page;
 }
 
+static std_bool has_decode_page(const TargetCoreType *core, uint64 physical)
+{
+	const Armv8aDecodePage *page = core->decode_pages[(physical >> ARMV8A_PAGE_SHIFT) % ARMV8A_DECODE_DIRECTORY_SIZE];
+
+	return (page != NULL) && (page->base == physical);
+}
+
 /*
  * An Instruction Abort, unless the pc is the handler of an exception. The
  * processor would take that same exception for ever, so the simulator stops
@@ -423,6 +433,9 @@ Std_ReturnType armv8a_fetch_page(TargetCoreType *core)
 	fault = look_up(core, core->reg.pstate.el, pc, A64Permission_EXECUTE, &entry);
 	if (fault != A64_FSC_NONE) {
 		return armv8a_fetch_abort(core, fault);
+	}
+	if (armv8a_is_parallel(core) && !has_decode_page(core, entry->physical)) {
+		return ARMV8A_E_ORDER;	/* other cores look into the directory when they write to memory */
 	}
 	core->code_physical = entry->physical;
 	core->code_page = decode_page(core, entry->physical);

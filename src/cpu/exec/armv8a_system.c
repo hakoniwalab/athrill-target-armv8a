@@ -111,12 +111,25 @@ void armv8a_interrupts_changed(TargetCoreType *core)
 	core->interrupts = (core->interrupt_lines != 0U) || (virtual_interrupts != 0U);
 }
 
+/* SEV beside cores in other threads: what this core wrote before it is seen with the event. */
+static void send_event_in_parallel(void)
+{
+	uint32 i;
+
+	for (i = 0U; (i < CPU_CONFIG_CORE_NUM) && (i < (uint32)cpu_config_get_core_id_num()); i++) {
+		__atomic_store_n(&virtual_cpu.cores[i].core.event, TRUE, __ATOMIC_RELEASE);
+	}
+}
+
 /* SEV */
 void A64SendEvent(TargetCoreType *core)
 {
 	int i;
 
-	(void)core;
+	if (armv8a_is_parallel(core)) {
+		send_event_in_parallel();
+		return;
+	}
 	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
 		virtual_cpu.cores[i].core.event = TRUE;
 	}
@@ -317,6 +330,9 @@ static Std_ReturnType operation(TargetCoreType *core, uint32 id, uint64 value)
 	case A64_SYSOP_AT_S1E2W:
 		return a64_pseudo_at(core, 2U, TRUE, value);
 	default:
+		if (armv8a_is_parallel(core)) {
+			return ARMV8A_E_ORDER;	/* it may be for the other cores' TLBs */
+		}
 		armv8a_tlb_maintain(core, id, value);
 		return STD_E_OK;
 	}

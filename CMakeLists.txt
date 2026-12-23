@@ -11,6 +11,11 @@ include(GNUInstallDirs)
 include(CTest)
 find_package(Threads REQUIRED)
 
+# The cores in threads of their own, with DEBUG_FUNC_PARALLEL_CORES 1 (docs/design.md)
+set(ATHRILL_TARGET_SUPPORTS_PARALLEL_CORES ON)
+if(NOT WIN32 AND NOT ATHRILL_ENABLE_MULTI_INSTANCE)
+  option(ATHRILL_ENABLE_PARALLEL_CORES "Offer to run the cores of a machine in threads of their own" ON)
+endif()
 # The Athrill core and the Arm pseudo-code, next to this checkout.
 set(ATHRILL_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../athrill" CACHE PATH "Athrill core checkout")
 get_filename_component(ATHRILL_SOURCE_DIR "${ATHRILL_SOURCE_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -75,7 +80,12 @@ if(ATHRILL_ENABLE_JIT)
   set(ARMV8A_JIT_SOURCES src/cpu/jit/a64_jit.c src/cpu/jit/a64_jit_emit.c src/cpu/jit/a64_jit_gen.c)
   set_source_files_properties(${ARMV8A_JIT_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 endif()
-add_library(athrill_armv8a_cpu STATIC ${ARMV8A_JIT_SOURCES} ${ATHRILL_JIT_SOURCES}
+set(ARMV8A_PARALLEL_SOURCES)
+if(ATHRILL_ENABLE_PARALLEL_CORES)
+  set(ARMV8A_PARALLEL_SOURCES src/cpu/exec/a64_parallel.c)
+  set_source_files_properties(${ARMV8A_PARALLEL_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+endif()
+add_library(athrill_armv8a_cpu STATIC ${ARMV8A_JIT_SOURCES} ${ARMV8A_PARALLEL_SOURCES} ${ATHRILL_JIT_SOURCES}
   src/cpu/config/cpu_config.c
   src/cpu/decoder/a64_decode.c
   src/cpu/decoder/a64_sysreg.c
@@ -141,10 +151,19 @@ if(BUILD_TESTING)
       set_tests_properties(${name}-jit PROPERTIES ENVIRONMENT "ATHRILL_TEST_JIT=${threshold}")
     endif()
   endfunction()
-  foreach(program hello insn fpsimd exception fptrap mmu interrupt tasks uart gpio smp)
+  foreach(program hello insn fpsimd exception fptrap mmu interrupt tasks uart gpio smp parallel)
     add_athrill_test(${program} 0 "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()
+  if(ATHRILL_ENABLE_PARALLEL_CORES)
+    # A thread for each core: no two runs are the same, so there are many.
+    add_athrill_test(parallel-threads 0 "${CMAKE_COMMAND}" -E env ATHRILL_TEST_PARALLEL=20
+      "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> parallel)
+    set_tests_properties(parallel-threads PROPERTIES PROCESSORS 4)
+    if(ATHRILL_ENABLE_JIT)
+      set_tests_properties(parallel-threads-jit PROPERTIES PROCESSORS 4)
+    endif()
+  endif()
   if(ATHRILL_ENABLE_JIT)
     # The JIT against the interpreter: random programs, instruction by instruction.
     add_executable(armv8a-jit-diff-test test/jit/jit_diff_test.c "${ATHRILL_SRC_DIR}/main/athrill_idle_spin_halt.c")

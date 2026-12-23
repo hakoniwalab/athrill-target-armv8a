@@ -47,10 +47,26 @@ static const A64Executor a64_hand_executors[A64_ID_NUM] = {
 	[A64_PRFM_P_ldst_pos] = exec_no_operation,
 };
 
+#ifdef ATHRILL_ENABLE_PARALLEL_CORES
+static std_bool parallel_executors = FALSE;
+
+void a64_use_parallel_executors(void)
+{
+	parallel_executors = TRUE;
+}
+#endif
+
 /* Every instruction of the decoder is in one of the two tables: tools/generate_glue.py checks it. */
 A64Executor a64_find_executor(uint32 insn)
 {
 	uint32 id = (uint32)a64_decode(insn);
+#ifdef ATHRILL_ENABLE_PARALLEL_CORES
+	A64Executor execute = parallel_executors ? a64_find_parallel_executor((A64DecodeId)id) : NULL;
+
+	if (execute != NULL) {
+		return execute;
+	}
+#endif
 
 	if (a64_generated_executors[id] != NULL) {
 		return a64_generated_executors[id];
