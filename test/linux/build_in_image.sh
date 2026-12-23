@@ -5,7 +5,7 @@ CROSS=aarch64-linux-gnu-
 JOBS=$(nproc)
 # The same files at each build, and nobody's name in them
 export KBUILD_BUILD_TIMESTAMP="2026-01-01 00:00:00 UTC" KBUILD_BUILD_USER=athrill KBUILD_BUILD_HOST=athrill
-export SOURCE_DATE_EPOCH=1767225600
+export KBUILD_BUILD_VERSION=1 SOURCE_DATE_EPOCH=1767225600
 
 [ -d /b/linux ] || { mkdir -p /b/new && tar -xf /sources/linux.tar -C /b/new && mv /b/new/linux /b/linux; }
 [ -d /b/busybox ] || { mkdir -p /b/new && python3 -I -c '
@@ -49,5 +49,24 @@ cp /b/o/vmlinux /out/
 cp /b/o/.config /out/linux.full.config
 (cd /test && /b/o/usr/gen_init_cpio -t "$SOURCE_DATE_EPOCH" root.list) > /out/rootfs.cpio
 python3 -I /tools/generate_test_dtb.py --linux "$(stat -c %s /out/rootfs.cpio)" /out/board.dtb
-(cd /out && ${CROSS}gcc -nostdlib -static -Wl,--build-id=none -T /test/boot.ld -o linux.elf /test/boot.S)
+
+# The Raspberry Pi 4's Devicetree is Linux's own, with raspi4.dts for what the firmware adds.
+raspi4_devicetree() {
+  make -C /b/linux O=/b/o ARCH=arm64 CROSS_COMPILE=$CROSS HOSTCC=${CROSS}gcc scripts_dtc >/dev/null
+  size=$(stat -c %s /out/rootfs.cpio)
+  ${CROSS}gcc -E -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I /b/linux/scripts/dtc/include-prefixes \
+    -DROOTFS_START=0x8000000 -DROOTFS_END="$(printf "0x%x" $((0x8000000 + size)))" \
+    /test/raspi4.dts > /tmp/raspi4.dts
+  /b/o/scripts/dtc/dtc -q -I dts -O dtb -o /out/raspi4-linux.dtb /tmp/raspi4.dts
+}
+
+# one_file <output> <Devicetree> <start of the memory> <address of the UART>
+one_file() {
+  (cd /out && ${CROSS}gcc -nostdlib -static -Wl,--build-id=none -Wl,--defsym=RAM=$3 -DDEVICETREE="\"$2\"" -DUART=$4 \
+    -T /test/boot.ld -o "$1" /test/boot.S)
+}
+
+raspi4_devicetree
+one_file linux.elf board.dtb 0x40000000 0x09000000
+one_file linux-raspi4.elf raspi4-linux.dtb 0 0xfe201000
 grep -h "warning:" /b/busybox.log /b/linux.log | sort | uniq -c || true

@@ -11,13 +11,14 @@ Hakoniwa simulation.
 Stage 2 of 6 is done: exceptions, system registers, virtual memory, interrupts
 and the timers work, and a small operating system runs two tasks with them. Of
 stage 3 floating point and SIMD are there, and Raspberry Pi's Linux 6.12 boots to
-a shell on a board with the addresses of QEMU's `virt` machine.
+a shell on the board of a Raspberry Pi 4 and on one with the addresses of QEMU's
+`virt` machine.
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
 | 2 | Exceptions, system registers, virtual memory, interrupts and timers, a small operating system with two tasks | done |
-| 3 | Linux on one core | boots to a shell on a board like QEMU's `virt`; not yet on the Raspberry Pi 4's |
+| 3 | Linux on one core | boots to a shell on the Raspberry Pi 4's board |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
 | 5 | Hakoniwa and MuJoCo | not started |
 | 6 | ROS 2 | not started |

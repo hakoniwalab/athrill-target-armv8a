@@ -75,6 +75,63 @@ BOARDS = {
 }
 
 
+UART_BAUD_CLOCK = {**UART_CLOCK, "clock-frequency": [48000000]}
+
+
+def raspi4_board():
+    """The parts of a Raspberry Pi 4 that are there so far, by their physical addresses (BCM2711)."""
+    return {
+        "#address-cells": [2],
+        "#size-cells": [2],
+        "compatible": ("raspberrypi,4-model-b", "brcm,bcm2711"),
+        "athrill,structural": [],
+        "interrupt-parent": [GIC],
+        "cpus": CPUS,
+        "interrupt-controller@ff841000": {
+            **INTERRUPT_CONTROLLER,
+            "reg": [0, 0xFF841000, 0, 0x1000, 0, 0xFF842000, 0, 0x2000],
+        },
+        "cprman@fe101000": {		# the clocks, as the firmware leaves them
+            "compatible": ("athrill,register-block", "brcm,bcm2711-cprman"),
+            "reg": [0, 0xFE101000, 0, 0x2000],
+            "athrill,reset-values": CPRMAN_VALUES,
+            "athrill,read-set": [0x114, 0x1F00],		# LOCK: the PLLs run
+            "athrill,read-clear": [0x008, 0xFF000000, 0x0F0, 0xFF000000],	# the password
+            "athrill,read-follow": [0x008, 0x008, 0x10, 3, 0x0F0, 0x0F0, 0x10, 3],	# BUSY is ENAB
+        },
+        "gpio@fe200000": {		# registers only, no pins yet
+            "compatible": ("athrill,register-block", "brcm,bcm2711-gpio"),
+            "reg": [0, 0xFE200000, 0, 0xF4],
+        },
+        "aux@fe215000": {		# which of the mini UART and the SPI 1 and 2 are on: none
+            "compatible": ("athrill,register-block", "brcm,bcm2835-aux"),
+            "reg": [0, 0xFE215000, 0, 0x8],
+        },
+        "clock": UART_BAUD_CLOCK,
+        "serial@fe201000": {
+            **PL011,
+            "reg": [0, 0xFE201000, 0, 0x200],
+            "interrupts": [SPI, 121, LEVEL_HIGH],
+            "arm,primecell-periphid": [0x00341011],
+        },
+        "timer": TIMER,
+    }
+
+
+# PLLD is 54 MHz * (55 + 0x8E38E / 2^20) = 3000 MHz. Divided by 6 it is the
+# VPU's clock of 500 MHz, and by 4 and then by 15.625 the UART's of 48 MHz.
+CPRMAN_VALUES = [
+    0x008, 0x00000056,	# VPUCTL: on, from PLLD_CORE
+    0x00C, 0x00001000,	# VPUDIV: 1
+    0x0F0, 0x00000216,	# UARTCTL: on, from PLLD_PER, with a fraction
+    0x0F4, 0x0000FA00,	# UARTDIV: 15.625
+    0x1140, 0x00021037,	# PLLD_CTRL: runs, 54 MHz / 1 * 55
+    0x1240, 0x0008E38E,	# PLLD_FRAC
+    0x1440, 6,		# PLLD_CORE
+    0x1540, 4,		# PLLD_PER
+]
+
+
 def linux_board(rootfs_size):
     start = 0x48000000
     return board("linux,dummy-virt", {
@@ -129,7 +186,7 @@ def main():
         with open(sys.argv[3], "wb") as f:
             f.write(blob(linux_board(int(sys.argv[2]))))
         return
-    for name, content in BOARDS.items():
+    for name, content in {**BOARDS, "raspi4": raspi4_board()}.items():
         path = os.path.join(ROOT, "test", name, "board.dtb")
         data = blob(content)
         if "--check" in sys.argv[1:]:

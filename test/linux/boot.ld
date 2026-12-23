@@ -1,4 +1,4 @@
-/* RAM of QEMU's `virt` machine; the kernel starts at a multiple of 2 MiB. */
+/* RAM: where the board's memory starts (build_in_image.sh). The kernel is at a multiple of 2 MiB. */
 ENTRY(_start)
 PHDRS
 {
@@ -8,11 +8,11 @@ PHDRS
 }
 SECTIONS
 {
-	. = 0x40080000;
+	. = RAM + 0x80000;
 	.boot : { *(.boot) } :boot
 	.devicetree : ALIGN(8) { *(.devicetree) } :boot
-	. = 0x40200000;
+	. = RAM + 0x200000;
 	.kernel : { *(.kernel) } :kernel
-	. = 0x48000000;
+	. = RAM + 0x8000000;
 	.rootfs : { *(.rootfs) } :rootfs
 }

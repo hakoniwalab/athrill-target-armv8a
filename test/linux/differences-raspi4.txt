@@ -1,0 +1,8 @@
+< BogoMIPS	: 125.00
+< Features	: fp asimd aes pmull sha1 sha2 crc32 cpuid
+> BogoMIPS	: 108.00
+> Features	: fp asimd crc32 cpuid
+< Model		: Athrill, as QEMU's virt
+> Model		: Raspberry Pi 4 Model B
+< MemTotal:         253064 kB
+> MemTotal:         252780 kB

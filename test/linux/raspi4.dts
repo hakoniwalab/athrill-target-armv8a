@@ -1,0 +1,43 @@
+/*
+ * What the Raspberry Pi 4's firmware adds to Linux's own Devicetree of the
+ * board, when config.txt has dtoverlay=disable-bt: the PL011 is on the pins
+ * 14 and 15 and is the console. ROOTFS_START and ROOTFS_END come from
+ * build_in_image.sh.
+ */
+#include "arm/broadcom/bcm2711-rpi-4-b.dts"
+
+/ {
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+	};
+
+	chosen {
+		bootargs = "console=ttyAMA0,115200 earlycon=pl011,mmio32,0xfe201000 rdinit=/init initramfs_async=0 nr_cpus=1";
+		stdout-path = "serial0:115200n8";
+		linux,initrd-start = <ROOTFS_START>;
+		linux,initrd-end = <ROOTFS_END>;
+	};
+};
+
+&{/memory@0} {
+	reg = <0x0 0x00000000 0x10000000>;
+};
+
+/*
+ * The clocks from their registers: without this Linux asks the firmware, which
+ * runs on a processor that is not there, for the rate of the VPU's clock.
+ */
+&clocks {
+	/delete-property/ firmware;
+};
+
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_gpio14>;
+	status = "okay";
+};
+
+&uart1 {
+	status = "disabled";
+};

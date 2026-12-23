@@ -7,7 +7,7 @@
 	.section .boot, "ax"
 	.globl _start
 _start:
-	ldr	x1, =0x09000000
+	ldr	x1, =UART
 	mov	w2, #0x70			/* 8 bits, FIFO */
 	str	w2, [x1, #0x2c]
 	mov	w2, #0x301			/* the UART, its transmitter and receiver */
@@ -21,7 +21,7 @@ _start:
 
 	.section .devicetree, "a"
 devicetree:
-	.incbin "board.dtb"
+	.incbin DEVICETREE
 
 	.section .kernel, "a"
 kernel:
