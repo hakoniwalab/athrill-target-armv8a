@@ -363,21 +363,34 @@ device, the mouse's body, a plugin of athrill-device (`docs/raspimouse.md` there
 says how to build it and what the model's manifest needs):
 
 ```bash
-test/raspimouse/run.sh build/athrill3 athrill_raspimouse.so asset-manifest.json
+test/raspimouse/run.sh motors build/athrill3 athrill_raspimouse.so asset-manifest.json
+test/raspimouse/run.sh odometry build/athrill3 athrill_raspimouse.so asset-manifest.json
 ```
 
 A model with sensors also needs the library with their implementation and the
-name of the function that registers it, as two more arguments. CTest has the test
-`raspimouse-world` when `ATHRILL_RASPIMOUSE_PLUGIN`, `ATHRILL_RASPIMOUSE_MANIFEST`
-and, for sensors, `ATHRILL_RASPIMOUSE_SENSORS` (`<library>;<function>`) are given
-to CMake.
+name of the function that registers it, as two more arguments. CTest has the tests
+`raspimouse-motors` and `raspimouse-odometry` when `ATHRILL_RASPIMOUSE_PLUGIN`,
+`ATHRILL_RASPIMOUSE_MANIFEST` and, for sensors, `ATHRILL_RASPIMOUSE_SENSORS`
+(`<library>;<function>`) are given to CMake. Three runs have to give the same
+output and the same trace of the world, with all digits.
 
-The mouse drives forward and back, in a curve and turns on the spot, by
-`/dev/rtmotor0`; then the motors have no power. Three runs have to give the same
-output and the same trace of the world, 8000 steps of 1 ms with all digits.
-`check.py` compares the trace with the commands: the motors make exactly the
-steps that the pulse counters count, at an even speed, and none without power.
-How closely the wheels follow the motors is up to the model.
+`motors` tests the way from the driver to the wheels' motors. The mouse drives
+forward and back, in a curve and turns on the spot, by `/dev/rtmotor0`; then the
+motors have no power. The motors have to make exactly the steps that the pulse
+counters count, at an even speed, and none without power. How closely the wheels
+follow the motors is up to the model.
+
+`odometry` tests the model too. `drive.c`, a program on Linux, drives by
+`/dev/rtmotor_raw_l0` and `/dev/rtmotor_raw_r0` and works out from
+`/dev/rtcounter_l1` and `/dev/rtcounter_r1` where the mouse is: with wheels of
+48 mm, 92.5 mm apart, and 400 pulses a turn, as RT Corporation's
+[ROS 2 driver](https://github.com/rt-net/raspimouse2) has them. The place and the
+direction may be 3 % off those in the world. The program speeds up and slows down
+in 200 ms. When the motors start and stop at once, the mouse skids by 1 to 3 mm,
+which is up to 5 % of a movement of half a second. Two things in a model matter
+most: its motors have to hold the angle as stepper motors do, not only the speed,
+and the body's underside has to slide easily (RT Corporation's model has friction
+0.1 there and 2 at the wheels).
 
 ## The decoder
 

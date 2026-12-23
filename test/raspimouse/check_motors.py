@@ -1,6 +1,6 @@
-"""Compares the trace of the mouse's world with the commands to its driver (commands.txt):
+"""Compares the trace of the mouse's world with the commands to its driver (motors.txt):
 
-    python3 check.py <Athrill's output> <trace.csv>
+    python3 check_motors.py <Athrill's output> <trace.csv>
 
 Each command is one movement in the trace. The motors make the steps that the
 pulse counters count, at the commanded rate, 400 steps a turn. One of them may

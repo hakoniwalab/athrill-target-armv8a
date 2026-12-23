@@ -1,0 +1,11 @@
+dmesg -n 4; insmod rtmouse.ko; echo 1 > /dev/rtmotoren0
+go() { ./drive $1 $2 $3; usleep 300000; }
+go 400 400 1800
+go -200 -200 2300
+go 200 -200 1000
+go -200 200 1000
+go 400 -400 300
+go -400 400 300
+go 500 400 300
+go 400 500 300
+go -400 -400 500
