@@ -19,7 +19,7 @@ stage 5 the mouse finds its way through a maze in a physics simulation.
 | 3 | Linux on one core | boots to a shell on the Raspberry Pi 4's board |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | GPIO, SPI with the distance sensors, I2C with the pulse counters, PWM for the motors: the mouse's own driver runs unmodified |
 | 5 | Hakoniwa and MuJoCo | the motors turn the wheels of a mouse in a physics simulation, its distance sensors see the walls there, and a program on Linux finds the way through a maze |
-| 6 | ROS 2 | not started |
+| 6 | ROS 2 | Linux has a network with other machines, such as a container with ROS 2 |
 
 Not there yet: more than one core.
 

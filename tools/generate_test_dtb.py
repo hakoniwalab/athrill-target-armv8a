@@ -117,6 +117,12 @@ def raspi4_board():
             "#gpio-cells": [2],
             "phandle": [PWM],
         },
+        # In the place of the Raspberry Pi 4's own Ethernet, which is not there
+        "ethernet@fd580000": {
+            "compatible": ("virtio,mmio",),
+            "reg": [0, 0xFD580000, 0, 0x200],
+            "interrupts": [SPI, 157, LEVEL_HIGH],
+        },
         "spi@fe204000": {
             "compatible": ("brcm,bcm2835-spi",),
             "reg": [0, 0xFE204000, 0, 0x200],
