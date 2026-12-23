@@ -279,8 +279,7 @@ file system's place, the PL011 as the console) and differs in these things:
 Athrill's own board is `test/raspi4/board.dtb` (`tools/generate_test_dtb.py`):
 the GIC, the timer, the PL011, GPIO, SPI 0, I2C 1 and PWM 0 at the Raspberry Pi 4's
 addresses, the Raspberry Pi Mouse's A/D converter, distance sensors and pulse
-counters, and as
-registers without a function the clocks (CPRMAN) and AUX. The clocks have
+counters, and as registers without a function the clocks (CPRMAN) and AUX. The clocks have
 the values that give the UART 48 MHz and the VPU 500 MHz. Devices that Linux
 has no driver for in this configuration are not there.
 
@@ -320,6 +319,40 @@ PWM is switched off. The commands themselves take time too, so the counts are
 divided by a tenth of what one second gives: 10 is from 400 to 439 steps on the
 left and from 200 to 219 on the right. QEMU has no PWM of the Raspberry Pi. The
 exact times of the edges are in athrill-device's `tests/test_bcm2835_pwm.c`.
+
+### The Raspberry Pi Mouse's driver
+
+RT Corporation's kernel module `rtmouse` runs on this board. It is GPL and not
+part of this repository; `build.sh` takes the directory with its sources
+(`src/drivers` of <https://github.com/rt-net/RaspberryPiMouse>, tested at commit
+2671fd0) as a second argument:
+
+```bash
+test/linux/build.sh ../linux-src ../RaspberryPiMouse/src/drivers
+test/linux/run_athrill.sh build/athrill3 rtmouse
+```
+
+The sources are used as they are but for `RASPBERRYPI`, the board's number,
+which users of the driver set too: 4 for the Raspberry Pi 4. The driver needs a
+driver for every device on the SPI bus, so the kernel has `spidev`, as Raspberry
+Pi OS has. CTest has the test `linux-rtmouse` where the driver has been built.
+
+`commands-rtmouse.txt` uses the driver's files in `/dev` only, and `devmem` to
+look at the pins. The expected values (`rtmouse.expected`) are worked out by hand:
+
+- `rtlightsensor0` gives the voltages with the LED on less those with it off, in
+  the order right front, right, left, left front: 1638 - 148 = 1490 is the first.
+- `400 -400 1000 > rtmotor0` turns the motors for 1000 ms with 400 steps a
+  second. The driver sleeps in between, and Linux rounds such a sleep up by at
+  most 32 ms and a tick of 4 ms: 400 to 416 steps. `rtcounter_l1` and
+  `rtcounter_r1` have a sign, so the right one goes down; the counts at 200 steps
+  a second follow in the same way.
+- the LEDs, the motors' enable signal and the buzzer change their pins; the
+  buzzer at 1000 Hz sets 27 MHz / 1000 = 27000 = 0x6978.
+- the module is removed again with all its files.
+
+The three switches read 0, which is pressed: nothing drives their pins, and the
+GPIO model has no pull-up resistors.
 
 ## The decoder
 
