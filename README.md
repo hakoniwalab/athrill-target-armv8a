@@ -8,13 +8,13 @@ Hakoniwa simulation.
 
 ## Status
 
-Stage 2 of 6: exceptions, system registers, virtual memory, interrupts and the
-timers work; a small operating system with two tasks is next.
+Stage 2 of 6 is done: exceptions, system registers, virtual memory, interrupts
+and the timers work, and a small operating system runs two tasks with them.
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
-| 2 | Exceptions, system registers, virtual memory, interrupts and timers (done), two tasks | in progress |
+| 2 | Exceptions, system registers, virtual memory, interrupts and timers, a small operating system with two tasks | done |
 | 3 | Linux on one core | not started |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
 | 5 | Hakoniwa and MuJoCo | not started |
@@ -56,7 +56,7 @@ starts in). Without one there is no interrupt controller. An example is
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources
-- [docs/testing.md](docs/testing.md): how the instructions, exceptions, address translation and interrupts are checked
+- [docs/testing.md](docs/testing.md): how the instructions, exceptions, address translation, interrupts and a small operating system are checked
 
 ## Licence
 

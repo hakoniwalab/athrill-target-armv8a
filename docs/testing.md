@@ -133,6 +133,33 @@ of a device of the Devicetree, a serial port model of athrill-device.
 Not tested: a second core and SGIs to it (athrill-arm-common's
 `test/test_gicv2.c` has them with four CPUs).
 
+## A small operating system (`test/tasks`)
+
+`tasks.elf` uses all of the above together, laid out as Linux is: the kernel
+runs at EL1 in the upper half of the addresses, two programs at EL0 in the
+lower half, at the same addresses with their own memory and ASID. The timer's
+interrupt changes the task about 1,240 times.
+
+| Part | What |
+|---|---|
+| Both programs | a calculation; then, until 1,200 changes of the task, a check that all registers, the flags, TPIDR_EL0 and a page at the same address keep their values |
+| Forbidden | program B starts ten times more: it reads the kernel, an unmapped address or a device, writes its code, runs its data, uses up its stack, reads a register of the kernel, masks the interrupts, jumps to an odd address, and gives the kernel wrong arguments. The kernel stops only that program. |
+| Waiting | both programs sleep, and the kernel waits in WFI |
+
+```bash
+test/tasks/build.sh
+test/run.sh build/athrill3 tasks
+```
+
+The 34 lines have to be the same as QEMU's: each program's results and how each
+run ended. When the tasks change is up to the time, which is real time on QEMU;
+the line that starts with "# " (the number of ticks and a hash of every change)
+is not compared. On Athrill it is the same in every run.
+
+What Athrill does not show: a kernel that gives both tasks the same ASID runs
+here, but not on QEMU. Athrill's TLB forgets the task's translations at each
+write of TTBR0_EL1, whatever the ASID.
+
 ## The decoder
 
 athrill-arm-common's `tools/crosscheck_a64_decoder.py` compares the decoder

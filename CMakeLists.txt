@@ -122,7 +122,7 @@ if(BUILD_TESTING)
     add_test(NAME ${generator}-up-to-date
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/${generator}.py" --check)
   endforeach()
-  foreach(program hello insn exception mmu interrupt)
+  foreach(program hello insn exception mmu interrupt tasks)
     add_test(NAME ${program} COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()
