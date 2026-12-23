@@ -105,14 +105,22 @@ static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64Trans
 	uint32 allowed = (el == 0U) ? translation->allowed_el0 : translation->allowed_high;
 	uint64 page = address & ~(uint64)ARMV8A_PAGE_MASK;
 	std_bool writable = FALSE;
+	const uint8 *data;
 
 	entry->read_tag = tag_when(allowed, A64Permission_READ, page);
 	entry->write_tag = tag_when(allowed, A64Permission_WRITE, page);
 	entry->execute_tag = tag_when(allowed, A64Permission_EXECUTE, page);
 	entry->physical = translation->address & ~(uint64)ARMV8A_PAGE_MASK;
 	entry->mask = translation->mask;
-	entry->read_data = host_memory(core, entry->physical, ARMV8A_PAGE_SIZE, &writable);
-	entry->write_data = writable ? entry->read_data : NULL;
+	data = host_memory(core, entry->physical, ARMV8A_PAGE_SIZE, &writable);
+	if (data == NULL) {
+		entry->read_tag |= ARMV8A_TLB_SLOW;
+	}
+	if ((data == NULL) || !writable) {	/* ROM too */
+		entry->write_tag |= ARMV8A_TLB_SLOW;
+	}
+	entry->read_host = (uint64)(uintptr_t)data - page;
+	entry->write_host = entry->read_host;
 	entry->page = page | ARMV8A_TLB_VALID;
 	if (!translation->global) {
 		entry->page |= ARMV8A_TLB_NOT_GLOBAL;
@@ -123,13 +131,14 @@ static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64Trans
 	}
 }
 
+/* The page that the entry allows to access this way */
 static uint64 tag_of(const Armv8aTlbEntry *entry, A64PermissionType permission)
 {
 	switch (permission) {
 	case A64Permission_READ:
-		return entry->read_tag;
+		return entry->read_tag & ~ARMV8A_TLB_SLOW;
 	case A64Permission_WRITE:
-		return entry->write_tag;
+		return entry->write_tag & ~ARMV8A_TLB_SLOW;
 	default:
 		return entry->execute_tag;
 	}
@@ -200,9 +209,9 @@ static Std_ReturnType prepare(TargetCoreType *core, uint64 address, uint32 size,
 			return a64_data_abort(core, parts[i].address, A64_FSC_ALIGNMENT, write);
 		}
 		parts[i].physical = entry->physical + (parts[i].address & ARMV8A_PAGE_MASK);
-		parts[i].data = write ? entry->write_data : entry->read_data;
-		if (parts[i].data != NULL) {
-			parts[i].data += parts[i].address & ARMV8A_PAGE_MASK;
+		parts[i].data = NULL;
+		if (((write ? entry->write_tag : entry->read_tag) & ARMV8A_TLB_SLOW) == 0U) {
+			parts[i].data = (uint8 *)(uintptr_t)(parts[i].address + (write ? entry->write_host : entry->read_host));
 		}
 	}
 	return STD_E_OK;

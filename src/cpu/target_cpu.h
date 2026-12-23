@@ -68,13 +68,14 @@ typedef struct {
 #define ARMV8A_LEVELS 3U
 #define ARMV8A_TLB_ENTRIES 256U
 #define ARMV8A_TLB_NONE 0x800ULL	/* no page address, whatever an access adds below its alignment */
+#define ARMV8A_TLB_SLOW 0x400ULL	/* in a tag: the level may access the page, but it is no memory of the host */
 
 typedef struct {
 	uint64 read_tag;
 	uint64 write_tag;
 	uint64 execute_tag;
-	uint8 *read_data;	/* the page in the host; NULL: a device, or no memory */
-	uint8 *write_data;	/* NULL for ROM too */
+	uint64 read_host;	/* the host's address of the page minus the virtual one; not with TLB_SLOW */
+	uint64 write_host;
 	uint64 physical;
 	uint64 mask;		/* the size of the page or block in the table, minus 1 */
 	uint64 page;		/* the virtual address, and the flags below */

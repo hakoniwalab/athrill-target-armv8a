@@ -1434,6 +1434,1767 @@ static A64JitResult translate_RET_64R_branch_reg(A64JitEmitter *e, uint32 insn)
 	return a64_jit_br(e, &in);
 }
 
+/* STRB_32_ldst_pos: STRB <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STRB_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRB_32_ldst_pos_Rt(insn);
+	in.n = a64_STRB_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STRB_32_ldst_pos_imm12(insn) << 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STRB_32_ldst_immpre: STRB <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STRB_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRB_32_ldst_immpre_Rt(insn);
+	in.n = a64_STRB_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STRB_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STRB_32_ldst_immpost: STRB <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STRB_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRB_32_ldst_immpost_Rt(insn);
+	in.n = a64_STRB_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STRB_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STURB_32_ldst_unscaled: STURB <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STURB_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STURB_32_ldst_unscaled_Rt(insn);
+	in.n = a64_STURB_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STURB_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STTRB_32_ldst_unpriv: STTRB <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STTRB_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STTRB_32_ldst_unpriv_Rt(insn);
+	in.n = a64_STTRB_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_STTRB_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STRB_32B_ldst_regoff: STRB <Wt>, [<Xn|SP>, (<Wm>|<Xm>), <extend> {<amount>}] */
+static A64JitResult translate_STRB_32B_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRB_32B_ldst_regoff_Rt(insn);
+	in.n = a64_STRB_32B_ldst_regoff_Rn(insn);
+	in.m = a64_STRB_32B_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STRB_32B_ldst_regoff_option(insn);
+	in.shift = 0U;
+	return a64_jit_str_reg(e, &in);
+}
+
+/* STRB_32BL_ldst_regoff: STRB <Wt>, [<Xn|SP>, <Xm>{, LSL <amount>}] */
+static A64JitResult translate_STRB_32BL_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRB_32BL_ldst_regoff_Rt(insn);
+	in.n = a64_STRB_32BL_ldst_regoff_Rn(insn);
+	in.m = a64_STRB_32BL_ldst_regoff_Rm(insn);
+	in.extend_type = A64ExtendType_UXTX;
+	in.shift = 0U;
+	return a64_jit_str_reg(e, &in);
+}
+
+/* LDRB_32_ldst_pos: LDRB <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRB_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRB_32_ldst_pos_Rt(insn);
+	in.n = a64_LDRB_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRB_32_ldst_pos_imm12(insn) << 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRB_32_ldst_immpre: LDRB <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRB_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRB_32_ldst_immpre_Rt(insn);
+	in.n = a64_LDRB_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRB_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRB_32_ldst_immpost: LDRB <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRB_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRB_32_ldst_immpost_Rt(insn);
+	in.n = a64_LDRB_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRB_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURB_32_ldst_unscaled: LDURB <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURB_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDURB_32_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURB_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURB_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRB_32_ldst_unpriv: LDTRB <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRB_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDTRB_32_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRB_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRB_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRB_32B_ldst_regoff: LDRB <Wt>, [<Xn|SP>, (<Wm>|<Xm>), <extend> {<amount>}] */
+static A64JitResult translate_LDRB_32B_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRB_32B_ldst_regoff_Rt(insn);
+	in.n = a64_LDRB_32B_ldst_regoff_Rn(insn);
+	in.m = a64_LDRB_32B_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRB_32B_ldst_regoff_option(insn);
+	in.shift = 0U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRB_32BL_ldst_regoff: LDRB <Wt>, [<Xn|SP>, <Xm>{, LSL <amount>}] */
+static A64JitResult translate_LDRB_32BL_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRB_32BL_ldst_regoff_Rt(insn);
+	in.n = a64_LDRB_32BL_ldst_regoff_Rn(insn);
+	in.m = a64_LDRB_32BL_ldst_regoff_Rm(insn);
+	in.extend_type = A64ExtendType_UXTX;
+	in.shift = 0U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSB_64_ldst_pos: LDRSB <Xt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRSB_64_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_64_ldst_pos_Rt(insn);
+	in.n = a64_LDRSB_64_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRSB_64_ldst_pos_imm12(insn) << 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSB_64_ldst_immpre: LDRSB <Xt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRSB_64_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_64_ldst_immpre_Rt(insn);
+	in.n = a64_LDRSB_64_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSB_64_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSB_64_ldst_immpost: LDRSB <Xt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRSB_64_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_64_ldst_immpost_Rt(insn);
+	in.n = a64_LDRSB_64_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSB_64_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURSB_64_ldst_unscaled: LDURSB <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURSB_64_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDURSB_64_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURSB_64_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURSB_64_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRSB_64_ldst_unpriv: LDTRSB <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRSB_64_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDTRSB_64_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRSB_64_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRSB_64_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSB_64B_ldst_regoff: LDRSB <Xt>, [<Xn|SP>, (<Wm>|<Xm>), <extend> {<amount>}] */
+static A64JitResult translate_LDRSB_64B_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_64B_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSB_64B_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSB_64B_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRSB_64B_ldst_regoff_option(insn);
+	in.shift = 0U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSB_64BL_ldst_regoff: LDRSB <Xt>, [<Xn|SP>, <Xm>{, LSL <amount>}] */
+static A64JitResult translate_LDRSB_64BL_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_64BL_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSB_64BL_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSB_64BL_ldst_regoff_Rm(insn);
+	in.extend_type = A64ExtendType_UXTX;
+	in.shift = 0U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSB_32_ldst_pos: LDRSB <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRSB_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_32_ldst_pos_Rt(insn);
+	in.n = a64_LDRSB_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRSB_32_ldst_pos_imm12(insn) << 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSB_32_ldst_immpre: LDRSB <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRSB_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_32_ldst_immpre_Rt(insn);
+	in.n = a64_LDRSB_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSB_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSB_32_ldst_immpost: LDRSB <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRSB_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_32_ldst_immpost_Rt(insn);
+	in.n = a64_LDRSB_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSB_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURSB_32_ldst_unscaled: LDURSB <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURSB_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDURSB_32_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURSB_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURSB_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRSB_32_ldst_unpriv: LDTRSB <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRSB_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDTRSB_32_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRSB_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRSB_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSB_32B_ldst_regoff: LDRSB <Wt>, [<Xn|SP>, (<Wm>|<Xm>), <extend> {<amount>}] */
+static A64JitResult translate_LDRSB_32B_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_32B_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSB_32B_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSB_32B_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRSB_32B_ldst_regoff_option(insn);
+	in.shift = 0U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSB_32BL_ldst_regoff: LDRSB <Wt>, [<Xn|SP>, <Xm>{, LSL <amount>}] */
+static A64JitResult translate_LDRSB_32BL_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSB_32BL_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSB_32BL_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSB_32BL_ldst_regoff_Rm(insn);
+	in.extend_type = A64ExtendType_UXTX;
+	in.shift = 0U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* STRH_32_ldst_pos: STRH <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STRH_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRH_32_ldst_pos_Rt(insn);
+	in.n = a64_STRH_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STRH_32_ldst_pos_imm12(insn) << 1U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STRH_32_ldst_immpre: STRH <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STRH_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRH_32_ldst_immpre_Rt(insn);
+	in.n = a64_STRH_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STRH_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STRH_32_ldst_immpost: STRH <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STRH_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRH_32_ldst_immpost_Rt(insn);
+	in.n = a64_STRH_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STRH_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STURH_32_ldst_unscaled: STURH <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STURH_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STURH_32_ldst_unscaled_Rt(insn);
+	in.n = a64_STURH_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STURH_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STTRH_32_ldst_unpriv: STTRH <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STTRH_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STTRH_32_ldst_unpriv_Rt(insn);
+	in.n = a64_STTRH_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_STTRH_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STRH_32_ldst_regoff: STRH <Wt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STRH_32_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STRH_32_ldst_regoff_Rt(insn);
+	in.n = a64_STRH_32_ldst_regoff_Rn(insn);
+	in.m = a64_STRH_32_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STRH_32_ldst_regoff_option(insn);
+	in.shift = a64_STRH_32_ldst_regoff_S(insn) * 1U;
+	return a64_jit_str_reg(e, &in);
+}
+
+/* LDRH_32_ldst_pos: LDRH <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRH_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRH_32_ldst_pos_Rt(insn);
+	in.n = a64_LDRH_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRH_32_ldst_pos_imm12(insn) << 1U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRH_32_ldst_immpre: LDRH <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRH_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRH_32_ldst_immpre_Rt(insn);
+	in.n = a64_LDRH_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRH_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRH_32_ldst_immpost: LDRH <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRH_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRH_32_ldst_immpost_Rt(insn);
+	in.n = a64_LDRH_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRH_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURH_32_ldst_unscaled: LDURH <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURH_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDURH_32_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURH_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURH_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRH_32_ldst_unpriv: LDTRH <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRH_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDTRH_32_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRH_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRH_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRH_32_ldst_regoff: LDRH <Wt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDRH_32_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDRH_32_ldst_regoff_Rt(insn);
+	in.n = a64_LDRH_32_ldst_regoff_Rn(insn);
+	in.m = a64_LDRH_32_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRH_32_ldst_regoff_option(insn);
+	in.shift = a64_LDRH_32_ldst_regoff_S(insn) * 1U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSH_64_ldst_pos: LDRSH <Xt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRSH_64_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_64_ldst_pos_Rt(insn);
+	in.n = a64_LDRSH_64_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRSH_64_ldst_pos_imm12(insn) << 1U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSH_64_ldst_immpre: LDRSH <Xt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRSH_64_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_64_ldst_immpre_Rt(insn);
+	in.n = a64_LDRSH_64_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSH_64_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSH_64_ldst_immpost: LDRSH <Xt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRSH_64_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_64_ldst_immpost_Rt(insn);
+	in.n = a64_LDRSH_64_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSH_64_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURSH_64_ldst_unscaled: LDURSH <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURSH_64_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDURSH_64_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURSH_64_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURSH_64_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRSH_64_ldst_unpriv: LDTRSH <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRSH_64_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDTRSH_64_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRSH_64_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRSH_64_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSH_64_ldst_regoff: LDRSH <Xt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDRSH_64_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_64_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSH_64_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSH_64_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRSH_64_ldst_regoff_option(insn);
+	in.shift = a64_LDRSH_64_ldst_regoff_S(insn) * 1U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSH_32_ldst_pos: LDRSH <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRSH_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_32_ldst_pos_Rt(insn);
+	in.n = a64_LDRSH_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRSH_32_ldst_pos_imm12(insn) << 1U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSH_32_ldst_immpre: LDRSH <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRSH_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_32_ldst_immpre_Rt(insn);
+	in.n = a64_LDRSH_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSH_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSH_32_ldst_immpost: LDRSH <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRSH_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_32_ldst_immpost_Rt(insn);
+	in.n = a64_LDRSH_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSH_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURSH_32_ldst_unscaled: LDURSH <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURSH_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDURSH_32_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURSH_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURSH_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRSH_32_ldst_unpriv: LDTRSH <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRSH_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDTRSH_32_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRSH_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRSH_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSH_32_ldst_regoff: LDRSH <Wt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDRSH_32_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSH_32_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSH_32_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSH_32_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRSH_32_ldst_regoff_option(insn);
+	in.shift = a64_LDRSH_32_ldst_regoff_S(insn) * 1U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* STR_32_ldst_pos: STR <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_32_ldst_pos_Rt(insn);
+	in.n = a64_STR_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_32_ldst_pos_imm12(insn) << 2U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STR_32_ldst_immpre: STR <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_32_ldst_immpre_Rt(insn);
+	in.n = a64_STR_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STR_32_ldst_immpost: STR <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_32_ldst_immpost_Rt(insn);
+	in.n = a64_STR_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STUR_32_ldst_unscaled: STUR <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STUR_32_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STTR_32_ldst_unpriv: STTR <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STTR_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STTR_32_ldst_unpriv_Rt(insn);
+	in.n = a64_STTR_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_STTR_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STR_32_ldst_regoff: STR <Wt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_32_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_32_ldst_regoff_Rt(insn);
+	in.n = a64_STR_32_ldst_regoff_Rn(insn);
+	in.m = a64_STR_32_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_32_ldst_regoff_option(insn);
+	in.shift = a64_STR_32_ldst_regoff_S(insn) * 2U;
+	return a64_jit_str_reg(e, &in);
+}
+
+/* LDR_32_ldst_pos: LDR <Wt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_32_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_32_ldst_pos_Rt(insn);
+	in.n = a64_LDR_32_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_32_ldst_pos_imm12(insn) << 2U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDR_32_ldst_immpre: LDR <Wt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_32_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_32_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_32_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_32_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDR_32_ldst_immpost: LDR <Wt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_32_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_32_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_32_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_32_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDUR_32_ldst_unscaled: LDUR <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_32_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDUR_32_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_32_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_32_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTR_32_ldst_unpriv: LDTR <Wt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTR_32_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDTR_32_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTR_32_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTR_32_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDR_32_ldst_regoff: LDR <Wt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_32_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_32_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_32_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_32_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_32_ldst_regoff_option(insn);
+	in.shift = a64_LDR_32_ldst_regoff_S(insn) * 2U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDRSW_64_ldst_pos: LDRSW <Xt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDRSW_64_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSW_64_ldst_pos_Rt(insn);
+	in.n = a64_LDRSW_64_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDRSW_64_ldst_pos_imm12(insn) << 2U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSW_64_ldst_immpre: LDRSW <Xt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDRSW_64_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSW_64_ldst_immpre_Rt(insn);
+	in.n = a64_LDRSW_64_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSW_64_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSW_64_ldst_immpost: LDRSW <Xt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDRSW_64_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSW_64_ldst_immpost_Rt(insn);
+	in.n = a64_LDRSW_64_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDRSW_64_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDURSW_64_ldst_unscaled: LDURSW <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDURSW_64_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDURSW_64_ldst_unscaled_Rt(insn);
+	in.n = a64_LDURSW_64_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDURSW_64_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTRSW_64_ldst_unpriv: LDTRSW <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTRSW_64_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDTRSW_64_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTRSW_64_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTRSW_64_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDRSW_64_ldst_regoff: LDRSW <Xt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDRSW_64_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 64U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSW_64_ldst_regoff_Rt(insn);
+	in.n = a64_LDRSW_64_ldst_regoff_Rn(insn);
+	in.m = a64_LDRSW_64_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDRSW_64_ldst_regoff_option(insn);
+	in.shift = a64_LDRSW_64_ldst_regoff_S(insn) * 2U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* STR_64_ldst_pos: STR <Xt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_64_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_64_ldst_pos_Rt(insn);
+	in.n = a64_STR_64_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_64_ldst_pos_imm12(insn) << 3U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STR_64_ldst_immpre: STR <Xt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_64_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_64_ldst_immpre_Rt(insn);
+	in.n = a64_STR_64_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_64_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STR_64_ldst_immpost: STR <Xt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_64_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_64_ldst_immpost_Rt(insn);
+	in.n = a64_STR_64_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_64_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STUR_64_ldst_unscaled: STUR <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_64_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STUR_64_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_64_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_64_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STTR_64_ldst_unpriv: STTR <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STTR_64_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STTR_64_ldst_unpriv_Rt(insn);
+	in.n = a64_STTR_64_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_STTR_64_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* STR_64_ldst_regoff: STR <Xt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_64_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STR_64_ldst_regoff_Rt(insn);
+	in.n = a64_STR_64_ldst_regoff_Rn(insn);
+	in.m = a64_STR_64_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_64_ldst_regoff_option(insn);
+	in.shift = a64_STR_64_ldst_regoff_S(insn) * 3U;
+	return a64_jit_str_reg(e, &in);
+}
+
+/* LDR_64_ldst_pos: LDR <Xt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_64_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_64_ldst_pos_Rt(insn);
+	in.n = a64_LDR_64_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_64_ldst_pos_imm12(insn) << 3U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDR_64_ldst_immpre: LDR <Xt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_64_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_64_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_64_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_64_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDR_64_ldst_immpost: LDR <Xt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_64_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_64_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_64_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_64_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDUR_64_ldst_unscaled: LDUR <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_64_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDUR_64_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_64_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_64_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_NORMAL;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDTR_64_ldst_unpriv: LDTR <Xt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDTR_64_ldst_unpriv(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDTR_64_ldst_unpriv_Rt(insn);
+	in.n = a64_LDTR_64_ldst_unpriv_Rn(insn);
+	in.offset = A64SignExtend(a64_LDTR_64_ldst_unpriv_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_UNPRIV;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* LDR_64_ldst_regoff: LDR <Xt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_64_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_reg_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_64_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_64_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_64_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_64_ldst_regoff_option(insn);
+	in.shift = a64_LDR_64_ldst_regoff_S(insn) * 3U;
+	return a64_jit_ldr_reg(e, &in);
+}
+
+/* LDR_32_loadlit: LDR <Wt>, <label> */
+static A64JitResult translate_LDR_32_loadlit(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_lit_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_32_loadlit_Rt(insn);
+	in.offset = A64SignExtend(a64_LDR_32_loadlit_imm19(insn), 19U, 62U) << 2U;
+	return a64_jit_ldr_lit(e, &in);
+}
+
+/* LDR_64_loadlit: LDR <Xt>, <label> */
+static A64JitResult translate_LDR_64_loadlit(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_lit_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDR_64_loadlit_Rt(insn);
+	in.offset = A64SignExtend(a64_LDR_64_loadlit_imm19(insn), 19U, 62U) << 2U;
+	return a64_jit_ldr_lit(e, &in);
+}
+
+/* LDRSW_64_loadlit: LDRSW <Xt>, <label> */
+static A64JitResult translate_LDRSW_64_loadlit(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_lit_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDRSW_64_loadlit_Rt(insn);
+	in.offset = A64SignExtend(a64_LDRSW_64_loadlit_imm19(insn), 19U, 62U) << 2U;
+	return a64_jit_ldr_lit(e, &in);
+}
+
+/* STP_32_ldstpair_off: STP <Wt1>, <Wt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STP_32_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STP_32_ldstpair_off_Rt(insn);
+	in.t2 = a64_STP_32_ldstpair_off_Rt2(insn);
+	in.n = a64_STP_32_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_32_ldstpair_off_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_stp(e, &in);
+}
+
+/* STP_32_ldstpair_pre: STP <Wt1>, <Wt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_STP_32_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STP_32_ldstpair_pre_Rt(insn);
+	in.t2 = a64_STP_32_ldstpair_pre_Rt2(insn);
+	in.n = a64_STP_32_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_32_ldstpair_pre_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_PRE;
+	return a64_jit_stp(e, &in);
+}
+
+/* STP_32_ldstpair_post: STP <Wt1>, <Wt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_STP_32_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STP_32_ldstpair_post_Rt(insn);
+	in.t2 = a64_STP_32_ldstpair_post_Rt2(insn);
+	in.n = a64_STP_32_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_32_ldstpair_post_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_POST;
+	return a64_jit_stp(e, &in);
+}
+
+/* STNP_32_ldstnapair_offs: STNP <Wt1>, <Wt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STNP_32_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STNP_32_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_STNP_32_ldstnapair_offs_Rt2(insn);
+	in.n = a64_STNP_32_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_STNP_32_ldstnapair_offs_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_stp(e, &in);
+}
+
+/* LDP_32_ldstpair_off: LDP <Wt1>, <Wt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDP_32_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDP_32_ldstpair_off_Rt(insn);
+	in.t2 = a64_LDP_32_ldstpair_off_Rt2(insn);
+	in.n = a64_LDP_32_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_32_ldstpair_off_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDP_32_ldstpair_pre: LDP <Wt1>, <Wt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_LDP_32_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDP_32_ldstpair_pre_Rt(insn);
+	in.t2 = a64_LDP_32_ldstpair_pre_Rt2(insn);
+	in.n = a64_LDP_32_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_32_ldstpair_pre_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_PRE;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDP_32_ldstpair_post: LDP <Wt1>, <Wt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_LDP_32_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDP_32_ldstpair_post_Rt(insn);
+	in.t2 = a64_LDP_32_ldstpair_post_Rt2(insn);
+	in.n = a64_LDP_32_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_32_ldstpair_post_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_POST;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDNP_32_ldstnapair_offs: LDNP <Wt1>, <Wt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDNP_32_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDNP_32_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_LDNP_32_ldstnapair_offs_Rt2(insn);
+	in.n = a64_LDNP_32_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_LDNP_32_ldstnapair_offs_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDPSW_64_ldstpair_off: LDPSW <Xt1>, <Xt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDPSW_64_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDPSW_64_ldstpair_off_Rt(insn);
+	in.t2 = a64_LDPSW_64_ldstpair_off_Rt2(insn);
+	in.n = a64_LDPSW_64_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_LDPSW_64_ldstpair_off_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDPSW_64_ldstpair_pre: LDPSW <Xt1>, <Xt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_LDPSW_64_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDPSW_64_ldstpair_pre_Rt(insn);
+	in.t2 = a64_LDPSW_64_ldstpair_pre_Rt2(insn);
+	in.n = a64_LDPSW_64_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDPSW_64_ldstpair_pre_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_PRE;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDPSW_64_ldstpair_post: LDPSW <Xt1>, <Xt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_LDPSW_64_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 32U;
+	in.is_signed = TRUE;
+	in.t = a64_LDPSW_64_ldstpair_post_Rt(insn);
+	in.t2 = a64_LDPSW_64_ldstpair_post_Rt2(insn);
+	in.n = a64_LDPSW_64_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_LDPSW_64_ldstpair_post_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_POST;
+	return a64_jit_ldp(e, &in);
+}
+
+/* STP_64_ldstpair_off: STP <Xt1>, <Xt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STP_64_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STP_64_ldstpair_off_Rt(insn);
+	in.t2 = a64_STP_64_ldstpair_off_Rt2(insn);
+	in.n = a64_STP_64_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_64_ldstpair_off_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_stp(e, &in);
+}
+
+/* STP_64_ldstpair_pre: STP <Xt1>, <Xt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_STP_64_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STP_64_ldstpair_pre_Rt(insn);
+	in.t2 = a64_STP_64_ldstpair_pre_Rt2(insn);
+	in.n = a64_STP_64_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_64_ldstpair_pre_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_PRE;
+	return a64_jit_stp(e, &in);
+}
+
+/* STP_64_ldstpair_post: STP <Xt1>, <Xt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_STP_64_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STP_64_ldstpair_post_Rt(insn);
+	in.t2 = a64_STP_64_ldstpair_post_Rt2(insn);
+	in.n = a64_STP_64_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_64_ldstpair_post_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_POST;
+	return a64_jit_stp(e, &in);
+}
+
+/* STNP_64_ldstnapair_offs: STNP <Xt1>, <Xt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STNP_64_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STNP_64_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_STNP_64_ldstnapair_offs_Rt2(insn);
+	in.n = a64_STNP_64_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_STNP_64_ldstnapair_offs_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_stp(e, &in);
+}
+
+/* LDP_64_ldstpair_off: LDP <Xt1>, <Xt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDP_64_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDP_64_ldstpair_off_Rt(insn);
+	in.t2 = a64_LDP_64_ldstpair_off_Rt2(insn);
+	in.n = a64_LDP_64_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_64_ldstpair_off_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDP_64_ldstpair_pre: LDP <Xt1>, <Xt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_LDP_64_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDP_64_ldstpair_pre_Rt(insn);
+	in.t2 = a64_LDP_64_ldstpair_pre_Rt2(insn);
+	in.n = a64_LDP_64_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_64_ldstpair_pre_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_PRE;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDP_64_ldstpair_post: LDP <Xt1>, <Xt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_LDP_64_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDP_64_ldstpair_post_Rt(insn);
+	in.t2 = a64_LDP_64_ldstpair_post_Rt2(insn);
+	in.n = a64_LDP_64_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_64_ldstpair_post_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_POST;
+	return a64_jit_ldp(e, &in);
+}
+
+/* LDNP_64_ldstnapair_offs: LDNP <Xt1>, <Xt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDNP_64_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_pair_input_type in;
+
+	in.datasize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDNP_64_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_LDNP_64_ldstnapair_offs_Rt2(insn);
+	in.n = a64_LDNP_64_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_LDNP_64_ldstnapair_offs_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_ldp(e, &in);
+}
+
+/* STLRB_SL32_ldstord: STLRB <Wt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_STLRB_SL32_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STLRB_SL32_ldstord_Rt(insn);
+	in.n = a64_STLRB_SL32_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* LDARB_LR32_ldstord: LDARB <Wt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_LDARB_LR32_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 8U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDARB_LR32_ldstord_Rt(insn);
+	in.n = a64_LDARB_LR32_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* STLRH_SL32_ldstord: STLRH <Wt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_STLRH_SL32_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STLRH_SL32_ldstord_Rt(insn);
+	in.n = a64_STLRH_SL32_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* LDARH_LR32_ldstord: LDARH <Wt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_LDARH_LR32_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 16U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDARH_LR32_ldstord_Rt(insn);
+	in.n = a64_LDARH_LR32_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* STLR_SL32_ldstord: STLR <Wt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_STLR_SL32_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_STLR_SL32_ldstord_Rt(insn);
+	in.n = a64_STLR_SL32_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* LDAR_LR32_ldstord: LDAR <Wt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_LDAR_LR32_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 32U;
+	in.regsize = 32U;
+	in.is_signed = FALSE;
+	in.t = a64_LDAR_LR32_ldstord_Rt(insn);
+	in.n = a64_LDAR_LR32_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_ldr_imm(e, &in);
+}
+
+/* STLR_SL64_ldstord: STLR <Xt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_STLR_SL64_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_STLR_SL64_ldstord_Rt(insn);
+	in.n = a64_STLR_SL64_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_str_imm(e, &in);
+}
+
+/* LDAR_LR64_ldstord: LDAR <Xt>, [<Xn|SP>{, #0}] */
+static A64JitResult translate_LDAR_LR64_ldstord(A64JitEmitter *e, uint32 insn)
+{
+	a64_ls_imm_input_type in;
+
+	in.datasize = 64U;
+	in.regsize = 64U;
+	in.is_signed = FALSE;
+	in.t = a64_LDAR_LR64_ldstord_Rt(insn);
+	in.n = a64_LDAR_LR64_ldstord_Rn(insn);
+	in.offset = 0U;
+	in.index = A64Index_OFFSET;
+	in.access = A64AccessType_ORDERED;
+	return a64_jit_ldr_imm(e, &in);
+}
+
 const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ADD_32_addsub_imm] = translate_ADD_32_addsub_imm,
 	[A64_ADDS_32S_addsub_imm] = translate_ADDS_32S_addsub_imm,
@@ -1576,135 +3337,135 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_BR_64_branch_reg] = translate_BR_64_branch_reg,
 	[A64_BLR_64_branch_reg] = translate_BLR_64_branch_reg,
 	[A64_RET_64R_branch_reg] = translate_RET_64R_branch_reg,
-	[A64_STRB_32_ldst_pos] = a64_jit_call,
-	[A64_STRB_32_ldst_immpre] = a64_jit_call,
-	[A64_STRB_32_ldst_immpost] = a64_jit_call,
-	[A64_STURB_32_ldst_unscaled] = a64_jit_call,
-	[A64_STTRB_32_ldst_unpriv] = a64_jit_call,
-	[A64_STRB_32B_ldst_regoff] = a64_jit_call,
-	[A64_STRB_32BL_ldst_regoff] = a64_jit_call,
-	[A64_LDRB_32_ldst_pos] = a64_jit_call,
-	[A64_LDRB_32_ldst_immpre] = a64_jit_call,
-	[A64_LDRB_32_ldst_immpost] = a64_jit_call,
-	[A64_LDURB_32_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRB_32_ldst_unpriv] = a64_jit_call,
-	[A64_LDRB_32B_ldst_regoff] = a64_jit_call,
-	[A64_LDRB_32BL_ldst_regoff] = a64_jit_call,
-	[A64_LDRSB_64_ldst_pos] = a64_jit_call,
-	[A64_LDRSB_64_ldst_immpre] = a64_jit_call,
-	[A64_LDRSB_64_ldst_immpost] = a64_jit_call,
-	[A64_LDURSB_64_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRSB_64_ldst_unpriv] = a64_jit_call,
-	[A64_LDRSB_64B_ldst_regoff] = a64_jit_call,
-	[A64_LDRSB_64BL_ldst_regoff] = a64_jit_call,
-	[A64_LDRSB_32_ldst_pos] = a64_jit_call,
-	[A64_LDRSB_32_ldst_immpre] = a64_jit_call,
-	[A64_LDRSB_32_ldst_immpost] = a64_jit_call,
-	[A64_LDURSB_32_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRSB_32_ldst_unpriv] = a64_jit_call,
-	[A64_LDRSB_32B_ldst_regoff] = a64_jit_call,
-	[A64_LDRSB_32BL_ldst_regoff] = a64_jit_call,
-	[A64_STRH_32_ldst_pos] = a64_jit_call,
-	[A64_STRH_32_ldst_immpre] = a64_jit_call,
-	[A64_STRH_32_ldst_immpost] = a64_jit_call,
-	[A64_STURH_32_ldst_unscaled] = a64_jit_call,
-	[A64_STTRH_32_ldst_unpriv] = a64_jit_call,
-	[A64_STRH_32_ldst_regoff] = a64_jit_call,
-	[A64_LDRH_32_ldst_pos] = a64_jit_call,
-	[A64_LDRH_32_ldst_immpre] = a64_jit_call,
-	[A64_LDRH_32_ldst_immpost] = a64_jit_call,
-	[A64_LDURH_32_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRH_32_ldst_unpriv] = a64_jit_call,
-	[A64_LDRH_32_ldst_regoff] = a64_jit_call,
-	[A64_LDRSH_64_ldst_pos] = a64_jit_call,
-	[A64_LDRSH_64_ldst_immpre] = a64_jit_call,
-	[A64_LDRSH_64_ldst_immpost] = a64_jit_call,
-	[A64_LDURSH_64_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRSH_64_ldst_unpriv] = a64_jit_call,
-	[A64_LDRSH_64_ldst_regoff] = a64_jit_call,
-	[A64_LDRSH_32_ldst_pos] = a64_jit_call,
-	[A64_LDRSH_32_ldst_immpre] = a64_jit_call,
-	[A64_LDRSH_32_ldst_immpost] = a64_jit_call,
-	[A64_LDURSH_32_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRSH_32_ldst_unpriv] = a64_jit_call,
-	[A64_LDRSH_32_ldst_regoff] = a64_jit_call,
-	[A64_STR_32_ldst_pos] = a64_jit_call,
-	[A64_STR_32_ldst_immpre] = a64_jit_call,
-	[A64_STR_32_ldst_immpost] = a64_jit_call,
-	[A64_STUR_32_ldst_unscaled] = a64_jit_call,
-	[A64_STTR_32_ldst_unpriv] = a64_jit_call,
-	[A64_STR_32_ldst_regoff] = a64_jit_call,
-	[A64_LDR_32_ldst_pos] = a64_jit_call,
-	[A64_LDR_32_ldst_immpre] = a64_jit_call,
-	[A64_LDR_32_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_32_ldst_unscaled] = a64_jit_call,
-	[A64_LDTR_32_ldst_unpriv] = a64_jit_call,
-	[A64_LDR_32_ldst_regoff] = a64_jit_call,
-	[A64_LDRSW_64_ldst_pos] = a64_jit_call,
-	[A64_LDRSW_64_ldst_immpre] = a64_jit_call,
-	[A64_LDRSW_64_ldst_immpost] = a64_jit_call,
-	[A64_LDURSW_64_ldst_unscaled] = a64_jit_call,
-	[A64_LDTRSW_64_ldst_unpriv] = a64_jit_call,
-	[A64_LDRSW_64_ldst_regoff] = a64_jit_call,
-	[A64_STR_64_ldst_pos] = a64_jit_call,
-	[A64_STR_64_ldst_immpre] = a64_jit_call,
-	[A64_STR_64_ldst_immpost] = a64_jit_call,
-	[A64_STUR_64_ldst_unscaled] = a64_jit_call,
-	[A64_STTR_64_ldst_unpriv] = a64_jit_call,
-	[A64_STR_64_ldst_regoff] = a64_jit_call,
-	[A64_LDR_64_ldst_pos] = a64_jit_call,
-	[A64_LDR_64_ldst_immpre] = a64_jit_call,
-	[A64_LDR_64_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_64_ldst_unscaled] = a64_jit_call,
-	[A64_LDTR_64_ldst_unpriv] = a64_jit_call,
-	[A64_LDR_64_ldst_regoff] = a64_jit_call,
+	[A64_STRB_32_ldst_pos] = translate_STRB_32_ldst_pos,
+	[A64_STRB_32_ldst_immpre] = translate_STRB_32_ldst_immpre,
+	[A64_STRB_32_ldst_immpost] = translate_STRB_32_ldst_immpost,
+	[A64_STURB_32_ldst_unscaled] = translate_STURB_32_ldst_unscaled,
+	[A64_STTRB_32_ldst_unpriv] = translate_STTRB_32_ldst_unpriv,
+	[A64_STRB_32B_ldst_regoff] = translate_STRB_32B_ldst_regoff,
+	[A64_STRB_32BL_ldst_regoff] = translate_STRB_32BL_ldst_regoff,
+	[A64_LDRB_32_ldst_pos] = translate_LDRB_32_ldst_pos,
+	[A64_LDRB_32_ldst_immpre] = translate_LDRB_32_ldst_immpre,
+	[A64_LDRB_32_ldst_immpost] = translate_LDRB_32_ldst_immpost,
+	[A64_LDURB_32_ldst_unscaled] = translate_LDURB_32_ldst_unscaled,
+	[A64_LDTRB_32_ldst_unpriv] = translate_LDTRB_32_ldst_unpriv,
+	[A64_LDRB_32B_ldst_regoff] = translate_LDRB_32B_ldst_regoff,
+	[A64_LDRB_32BL_ldst_regoff] = translate_LDRB_32BL_ldst_regoff,
+	[A64_LDRSB_64_ldst_pos] = translate_LDRSB_64_ldst_pos,
+	[A64_LDRSB_64_ldst_immpre] = translate_LDRSB_64_ldst_immpre,
+	[A64_LDRSB_64_ldst_immpost] = translate_LDRSB_64_ldst_immpost,
+	[A64_LDURSB_64_ldst_unscaled] = translate_LDURSB_64_ldst_unscaled,
+	[A64_LDTRSB_64_ldst_unpriv] = translate_LDTRSB_64_ldst_unpriv,
+	[A64_LDRSB_64B_ldst_regoff] = translate_LDRSB_64B_ldst_regoff,
+	[A64_LDRSB_64BL_ldst_regoff] = translate_LDRSB_64BL_ldst_regoff,
+	[A64_LDRSB_32_ldst_pos] = translate_LDRSB_32_ldst_pos,
+	[A64_LDRSB_32_ldst_immpre] = translate_LDRSB_32_ldst_immpre,
+	[A64_LDRSB_32_ldst_immpost] = translate_LDRSB_32_ldst_immpost,
+	[A64_LDURSB_32_ldst_unscaled] = translate_LDURSB_32_ldst_unscaled,
+	[A64_LDTRSB_32_ldst_unpriv] = translate_LDTRSB_32_ldst_unpriv,
+	[A64_LDRSB_32B_ldst_regoff] = translate_LDRSB_32B_ldst_regoff,
+	[A64_LDRSB_32BL_ldst_regoff] = translate_LDRSB_32BL_ldst_regoff,
+	[A64_STRH_32_ldst_pos] = translate_STRH_32_ldst_pos,
+	[A64_STRH_32_ldst_immpre] = translate_STRH_32_ldst_immpre,
+	[A64_STRH_32_ldst_immpost] = translate_STRH_32_ldst_immpost,
+	[A64_STURH_32_ldst_unscaled] = translate_STURH_32_ldst_unscaled,
+	[A64_STTRH_32_ldst_unpriv] = translate_STTRH_32_ldst_unpriv,
+	[A64_STRH_32_ldst_regoff] = translate_STRH_32_ldst_regoff,
+	[A64_LDRH_32_ldst_pos] = translate_LDRH_32_ldst_pos,
+	[A64_LDRH_32_ldst_immpre] = translate_LDRH_32_ldst_immpre,
+	[A64_LDRH_32_ldst_immpost] = translate_LDRH_32_ldst_immpost,
+	[A64_LDURH_32_ldst_unscaled] = translate_LDURH_32_ldst_unscaled,
+	[A64_LDTRH_32_ldst_unpriv] = translate_LDTRH_32_ldst_unpriv,
+	[A64_LDRH_32_ldst_regoff] = translate_LDRH_32_ldst_regoff,
+	[A64_LDRSH_64_ldst_pos] = translate_LDRSH_64_ldst_pos,
+	[A64_LDRSH_64_ldst_immpre] = translate_LDRSH_64_ldst_immpre,
+	[A64_LDRSH_64_ldst_immpost] = translate_LDRSH_64_ldst_immpost,
+	[A64_LDURSH_64_ldst_unscaled] = translate_LDURSH_64_ldst_unscaled,
+	[A64_LDTRSH_64_ldst_unpriv] = translate_LDTRSH_64_ldst_unpriv,
+	[A64_LDRSH_64_ldst_regoff] = translate_LDRSH_64_ldst_regoff,
+	[A64_LDRSH_32_ldst_pos] = translate_LDRSH_32_ldst_pos,
+	[A64_LDRSH_32_ldst_immpre] = translate_LDRSH_32_ldst_immpre,
+	[A64_LDRSH_32_ldst_immpost] = translate_LDRSH_32_ldst_immpost,
+	[A64_LDURSH_32_ldst_unscaled] = translate_LDURSH_32_ldst_unscaled,
+	[A64_LDTRSH_32_ldst_unpriv] = translate_LDTRSH_32_ldst_unpriv,
+	[A64_LDRSH_32_ldst_regoff] = translate_LDRSH_32_ldst_regoff,
+	[A64_STR_32_ldst_pos] = translate_STR_32_ldst_pos,
+	[A64_STR_32_ldst_immpre] = translate_STR_32_ldst_immpre,
+	[A64_STR_32_ldst_immpost] = translate_STR_32_ldst_immpost,
+	[A64_STUR_32_ldst_unscaled] = translate_STUR_32_ldst_unscaled,
+	[A64_STTR_32_ldst_unpriv] = translate_STTR_32_ldst_unpriv,
+	[A64_STR_32_ldst_regoff] = translate_STR_32_ldst_regoff,
+	[A64_LDR_32_ldst_pos] = translate_LDR_32_ldst_pos,
+	[A64_LDR_32_ldst_immpre] = translate_LDR_32_ldst_immpre,
+	[A64_LDR_32_ldst_immpost] = translate_LDR_32_ldst_immpost,
+	[A64_LDUR_32_ldst_unscaled] = translate_LDUR_32_ldst_unscaled,
+	[A64_LDTR_32_ldst_unpriv] = translate_LDTR_32_ldst_unpriv,
+	[A64_LDR_32_ldst_regoff] = translate_LDR_32_ldst_regoff,
+	[A64_LDRSW_64_ldst_pos] = translate_LDRSW_64_ldst_pos,
+	[A64_LDRSW_64_ldst_immpre] = translate_LDRSW_64_ldst_immpre,
+	[A64_LDRSW_64_ldst_immpost] = translate_LDRSW_64_ldst_immpost,
+	[A64_LDURSW_64_ldst_unscaled] = translate_LDURSW_64_ldst_unscaled,
+	[A64_LDTRSW_64_ldst_unpriv] = translate_LDTRSW_64_ldst_unpriv,
+	[A64_LDRSW_64_ldst_regoff] = translate_LDRSW_64_ldst_regoff,
+	[A64_STR_64_ldst_pos] = translate_STR_64_ldst_pos,
+	[A64_STR_64_ldst_immpre] = translate_STR_64_ldst_immpre,
+	[A64_STR_64_ldst_immpost] = translate_STR_64_ldst_immpost,
+	[A64_STUR_64_ldst_unscaled] = translate_STUR_64_ldst_unscaled,
+	[A64_STTR_64_ldst_unpriv] = translate_STTR_64_ldst_unpriv,
+	[A64_STR_64_ldst_regoff] = translate_STR_64_ldst_regoff,
+	[A64_LDR_64_ldst_pos] = translate_LDR_64_ldst_pos,
+	[A64_LDR_64_ldst_immpre] = translate_LDR_64_ldst_immpre,
+	[A64_LDR_64_ldst_immpost] = translate_LDR_64_ldst_immpost,
+	[A64_LDUR_64_ldst_unscaled] = translate_LDUR_64_ldst_unscaled,
+	[A64_LDTR_64_ldst_unpriv] = translate_LDTR_64_ldst_unpriv,
+	[A64_LDR_64_ldst_regoff] = translate_LDR_64_ldst_regoff,
 	[A64_PRFM_P_ldst_regoff] = a64_jit_call,
-	[A64_LDR_32_loadlit] = a64_jit_call,
-	[A64_LDR_64_loadlit] = a64_jit_call,
-	[A64_LDRSW_64_loadlit] = a64_jit_call,
-	[A64_STP_32_ldstpair_off] = a64_jit_call,
-	[A64_STP_32_ldstpair_pre] = a64_jit_call,
-	[A64_STP_32_ldstpair_post] = a64_jit_call,
-	[A64_STNP_32_ldstnapair_offs] = a64_jit_call,
-	[A64_LDP_32_ldstpair_off] = a64_jit_call,
-	[A64_LDP_32_ldstpair_pre] = a64_jit_call,
-	[A64_LDP_32_ldstpair_post] = a64_jit_call,
-	[A64_LDNP_32_ldstnapair_offs] = a64_jit_call,
-	[A64_LDPSW_64_ldstpair_off] = a64_jit_call,
-	[A64_LDPSW_64_ldstpair_pre] = a64_jit_call,
-	[A64_LDPSW_64_ldstpair_post] = a64_jit_call,
-	[A64_STP_64_ldstpair_off] = a64_jit_call,
-	[A64_STP_64_ldstpair_pre] = a64_jit_call,
-	[A64_STP_64_ldstpair_post] = a64_jit_call,
-	[A64_STNP_64_ldstnapair_offs] = a64_jit_call,
-	[A64_LDP_64_ldstpair_off] = a64_jit_call,
-	[A64_LDP_64_ldstpair_pre] = a64_jit_call,
-	[A64_LDP_64_ldstpair_post] = a64_jit_call,
-	[A64_LDNP_64_ldstnapair_offs] = a64_jit_call,
+	[A64_LDR_32_loadlit] = translate_LDR_32_loadlit,
+	[A64_LDR_64_loadlit] = translate_LDR_64_loadlit,
+	[A64_LDRSW_64_loadlit] = translate_LDRSW_64_loadlit,
+	[A64_STP_32_ldstpair_off] = translate_STP_32_ldstpair_off,
+	[A64_STP_32_ldstpair_pre] = translate_STP_32_ldstpair_pre,
+	[A64_STP_32_ldstpair_post] = translate_STP_32_ldstpair_post,
+	[A64_STNP_32_ldstnapair_offs] = translate_STNP_32_ldstnapair_offs,
+	[A64_LDP_32_ldstpair_off] = translate_LDP_32_ldstpair_off,
+	[A64_LDP_32_ldstpair_pre] = translate_LDP_32_ldstpair_pre,
+	[A64_LDP_32_ldstpair_post] = translate_LDP_32_ldstpair_post,
+	[A64_LDNP_32_ldstnapair_offs] = translate_LDNP_32_ldstnapair_offs,
+	[A64_LDPSW_64_ldstpair_off] = translate_LDPSW_64_ldstpair_off,
+	[A64_LDPSW_64_ldstpair_pre] = translate_LDPSW_64_ldstpair_pre,
+	[A64_LDPSW_64_ldstpair_post] = translate_LDPSW_64_ldstpair_post,
+	[A64_STP_64_ldstpair_off] = translate_STP_64_ldstpair_off,
+	[A64_STP_64_ldstpair_pre] = translate_STP_64_ldstpair_pre,
+	[A64_STP_64_ldstpair_post] = translate_STP_64_ldstpair_post,
+	[A64_STNP_64_ldstnapair_offs] = translate_STNP_64_ldstnapair_offs,
+	[A64_LDP_64_ldstpair_off] = translate_LDP_64_ldstpair_off,
+	[A64_LDP_64_ldstpair_pre] = translate_LDP_64_ldstpair_pre,
+	[A64_LDP_64_ldstpair_post] = translate_LDP_64_ldstpair_post,
+	[A64_LDNP_64_ldstnapair_offs] = translate_LDNP_64_ldstnapair_offs,
 	[A64_STXRB_SR32_ldstexclr] = a64_jit_call,
 	[A64_STLXRB_SR32_ldstexclr] = a64_jit_call,
 	[A64_LDXRB_LR32_ldstexclr] = a64_jit_call,
 	[A64_LDAXRB_LR32_ldstexclr] = a64_jit_call,
-	[A64_STLRB_SL32_ldstord] = a64_jit_call,
-	[A64_LDARB_LR32_ldstord] = a64_jit_call,
+	[A64_STLRB_SL32_ldstord] = translate_STLRB_SL32_ldstord,
+	[A64_LDARB_LR32_ldstord] = translate_LDARB_LR32_ldstord,
 	[A64_STXRH_SR32_ldstexclr] = a64_jit_call,
 	[A64_STLXRH_SR32_ldstexclr] = a64_jit_call,
 	[A64_LDXRH_LR32_ldstexclr] = a64_jit_call,
 	[A64_LDAXRH_LR32_ldstexclr] = a64_jit_call,
-	[A64_STLRH_SL32_ldstord] = a64_jit_call,
-	[A64_LDARH_LR32_ldstord] = a64_jit_call,
+	[A64_STLRH_SL32_ldstord] = translate_STLRH_SL32_ldstord,
+	[A64_LDARH_LR32_ldstord] = translate_LDARH_LR32_ldstord,
 	[A64_STXR_SR32_ldstexclr] = a64_jit_call,
 	[A64_STLXR_SR32_ldstexclr] = a64_jit_call,
 	[A64_LDXR_LR32_ldstexclr] = a64_jit_call,
 	[A64_LDAXR_LR32_ldstexclr] = a64_jit_call,
-	[A64_STLR_SL32_ldstord] = a64_jit_call,
-	[A64_LDAR_LR32_ldstord] = a64_jit_call,
+	[A64_STLR_SL32_ldstord] = translate_STLR_SL32_ldstord,
+	[A64_LDAR_LR32_ldstord] = translate_LDAR_LR32_ldstord,
 	[A64_STXR_SR64_ldstexclr] = a64_jit_call,
 	[A64_STLXR_SR64_ldstexclr] = a64_jit_call,
 	[A64_LDXR_LR64_ldstexclr] = a64_jit_call,
 	[A64_LDAXR_LR64_ldstexclr] = a64_jit_call,
-	[A64_STLR_SL64_ldstord] = a64_jit_call,
-	[A64_LDAR_LR64_ldstord] = a64_jit_call,
+	[A64_STLR_SL64_ldstord] = translate_STLR_SL64_ldstord,
+	[A64_LDAR_LR64_ldstord] = translate_LDAR_LR64_ldstord,
 	[A64_STXP_SP32_ldstexclp] = a64_jit_call,
 	[A64_STLXP_SP32_ldstexclp] = a64_jit_call,
 	[A64_LDXP_LP32_ldstexclp] = a64_jit_call,

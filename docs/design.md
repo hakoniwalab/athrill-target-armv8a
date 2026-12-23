@@ -24,15 +24,18 @@ the pc has come to its first instruction 16 times
 
 - `src/cpu/jit/a64_jit_gen.c` comes from the same tables as the executors. For
   each instruction it says what a block does with it: host code of its own
-  (integer arithmetic, conditions, branches), a call of its executor (loads,
-  stores, floating point, SIMD), or the block ends before it (exceptions,
-  system registers, WFI).
+  (integer arithmetic, conditions, branches, loads and stores of general
+  registers), a call of its executor (floating point, SIMD, exclusive
+  accesses), or the block ends before it (exceptions, system registers, WFI).
 - `src/cpu/jit/a64_jit_emit.c` makes the host code, a function for each
   pseudo-code function with the same inputs, through the block builder of
   Athrill's core (`src/main/jit/athrill_jit.h`).
 - `src/cpu/jit/a64_jit.c` finds, makes and runs the blocks. They belong to the
   decode cache's pages, so to the physical address, and are used only at the
-  virtual address they were made for.
+  virtual address and the exception level they were made for.
+- A load or store looks into the TLB as `armv8a_memory.h` does and goes
+  straight to the host's memory. Where that is not possible (no entry, a
+  device, an address that is not aligned) the block calls the executor.
 
 How it stays the same as the interpreter:
 

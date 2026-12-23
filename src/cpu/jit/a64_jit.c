@@ -40,6 +40,7 @@ typedef struct {
 typedef struct {
 	AthrillJitCode *code;
 	uint64 pc;		/* the virtual address it was translated for */
+	uint32 el;		/* and the exception level: its loads and stores use that TLB */
 	uint32 count;
 	uint32 words[A64_JIT_BLOCK_MAX];	/* the instructions it was translated from */
 	CalledInsn *called;
@@ -148,16 +149,33 @@ static int run_called(void *core_pointer, void *context, const void *argument)
 	return armv8a_device_accessed ? 1 : 0;
 }
 
-static void emit_call(A64JitEmitter *e, Block *block, uint32 insn)
+/* Calls the executor of the emitter's instruction. */
+static void emit_call(A64JitEmitter *e, Block *block)
 {
 	CalledInsn *called = &block->called[e->count - 1U];
 
-	called->execute = a64_find_executor(insn);
-	called->insn = insn;
+	called->execute = a64_find_executor(e->insn);
+	called->insn = e->insn;
 	called->number = e->count;
 	called->pc = e->pc;
 	athrill_jit_call(e->b, run_called, called);
 	athrill_jit_jump_if(e->b, ATHRILL_JIT_NE, athrill_jit_result(), athrill_jit_imm(0), a64_jit_new_exit(e, FALSE, 0U));
+}
+
+static void emit_rare_cases(A64JitEmitter *e, Block *block)
+{
+	uint32 i;
+
+	for (i = 0U; i < e->rare_case_num; i++) {
+		const A64JitRareCase *rare = &e->rare_cases[i];
+
+		athrill_jit_label_place(e->b, rare->label);
+		e->insn = rare->insn;
+		e->count = rare->count;
+		e->pc = rare->pc;
+		emit_call(e, block);
+		athrill_jit_jump(e->b, rare->resume);
+	}
 }
 
 /* The code of the exits in the block's middle */
@@ -179,36 +197,37 @@ static void emit_exits(A64JitEmitter *e)
 }
 
 /* Translates from the block's pc on; the result is whether there is a block. */
-static std_bool translate(Block *block, const uint8 *code, uint32 available)
+static std_bool translate(TargetCoreType *core, Block *block, const uint8 *code, uint32 available)
 {
 	A64JitEmitter e;
 	A64JitResult result = A64_JIT_DONE;
 	uint64 idle_pc = athrill_idle_spin_halt_idle_pc();
-	uint32 insn;
 
 	memset(&e, 0, sizeof(e));
 	e.b = athrill_jit_builder_create();
 	if (e.b == NULL) {
 		return FALSE;
 	}
+	e.core = core;
+	e.el = block->el;
 	e.pc = block->pc;
 	while ((result != A64_JIT_END) && (e.count < available) && ((idle_pc == 0U) || (e.pc != idle_pc))) {
 		A64JitTranslator translator;
 
-		memcpy(&insn, &code[4U * e.count], 4U);
-		translator = a64_jit_translators[a64_decode(insn)];
+		memcpy(&e.insn, &code[4U * e.count], 4U);
+		translator = a64_jit_translators[a64_decode(e.insn)];
 		if (translator == NULL) {
 			break;
 		}
-		block->words[e.count] = insn;
+		block->words[e.count] = e.insn;
 		e.count++;
-		result = translator(&e, insn);
+		result = translator(&e, e.insn);
 		if (result == A64_JIT_STOP) {
 			e.count--;
 			break;
 		}
 		if (result == A64_JIT_CALL) {
-			emit_call(&e, block, insn);
+			emit_call(&e, block);
 		}
 		e.pc += 4U;
 	}
@@ -220,6 +239,7 @@ static std_bool translate(Block *block, const uint8 *code, uint32 available)
 	if (result != A64_JIT_END) {
 		a64_jit_exit_to(&e, e.pc);
 	}
+	emit_rare_cases(&e, block);
 	emit_exits(&e);
 	block->code = athrill_jit_builder_finish(e.b);
 	if (block->code == NULL) {
@@ -230,7 +250,7 @@ static std_bool translate(Block *block, const uint8 *code, uint32 available)
 	return TRUE;
 }
 
-static Block *make_block(const Armv8aDecodePage *page, uint64 pc, uint32 index)
+static Block *make_block(TargetCoreType *core, const Armv8aDecodePage *page, uint64 pc, uint32 index)
 {
 	uint32 available = ARMV8A_DECODE_PAGE_ENTRIES - index;
 	Block *block = calloc(1U, sizeof(*block));
@@ -243,7 +263,8 @@ static Block *make_block(const Armv8aDecodePage *page, uint64 pc, uint32 index)
 	}
 	block->called = calloc(available, sizeof(*block->called));
 	block->pc = pc;
-	if ((block->called == NULL) || !translate(block, &page->code[4U * index], available)) {
+	block->el = core->reg.pstate.el;
+	if ((block->called == NULL) || !translate(core, block, &page->code[4U * index], available)) {
 		free(block->called);
 		free(block);
 		return NULL;
@@ -257,7 +278,7 @@ static Block *make_block(const Armv8aDecodePage *page, uint64 pc, uint32 index)
 /* Running */
 
 /* No block here yet: count the visit, and translate when there were enough. */
-static Block *visit(Armv8aDecodePage *page, uint64 pc, uint32 index, std_bool *start)
+static Block *visit(TargetCoreType *core, Armv8aDecodePage *page, uint64 pc, uint32 index, std_bool *start)
 {
 	struct Armv8aJitPageTag *jit = page->jit;
 	uint32 insn;
@@ -274,7 +295,7 @@ static Block *visit(Armv8aDecodePage *page, uint64 pc, uint32 index, std_bool *s
 	if (jit->visits[index] <= threshold) {
 		return NULL;
 	}
-	jit->blocks[index] = make_block(page, pc, index);
+	jit->blocks[index] = make_block(core, page, pc, index);
 	if (jit->blocks[index] == NULL) {
 		jit->visits[index] = REFUSED;
 		jit->refused[index] = insn;
@@ -284,7 +305,7 @@ static Block *visit(Armv8aDecodePage *page, uint64 pc, uint32 index, std_bool *s
 }
 
 /* The block of the pc, when it is there or can be made and still has the instructions in memory */
-static Block *find_block(Armv8aDecodePage *page, uint64 pc, std_bool *start)
+static Block *find_block(TargetCoreType *core, Armv8aDecodePage *page, uint64 pc, std_bool *start)
 {
 	uint32 index = (uint32)(pc & ARMV8A_PAGE_MASK) / 4U;
 	std_bool may_start = *start;
@@ -299,9 +320,9 @@ static Block *find_block(Armv8aDecodePage *page, uint64 pc, std_bool *start)
 	}
 	block = page->jit->blocks[index];
 	if (block == NULL) {
-		return may_start ? visit(page, pc, index, start) : NULL;
+		return may_start ? visit(core, page, pc, index, start) : NULL;
 	}
-	if ((block->pc != pc) || (memcmp(block->words, &page->code[4U * index], 4U * block->count) != 0)) {
+	if ((block->pc != pc) || (block->el != core->reg.pstate.el) || (memcmp(block->words, &page->code[4U * index], 4U * block->count) != 0)) {
 		page->jit->blocks[index] = NULL;
 		page->jit->visits[index] = 0U;
 		free_block(block);
@@ -324,7 +345,7 @@ uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_b
 	if (((pc & (~(uint64)ARMV8A_PAGE_MASK | 3U)) != core->code_address) || (core->code_page == NULL)) {
 		return 0U;
 	}
-	block = find_block(core->code_page, pc, start);
+	block = find_block(core, core->code_page, pc, start);
 	if ((block == NULL) || (block->count > max_clocks)) {
 		return 0U;
 	}

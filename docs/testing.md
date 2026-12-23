@@ -9,9 +9,9 @@ its first visit.
 
 `jit-diff` compares the JIT with the interpreter directly: 200,000 random
 programs of 64 instructions, with branches, exceptions, device accesses and
-address translation, from random registers. Registers, flags, memory, clock and
-exceptions have to be the same. It fails too when one of the 101 instructions
-with host code of their own did not run.
+address translation at EL2, EL1 and EL0, from random registers. Registers,
+flags, memory, clock and exceptions have to be the same. It fails too when one
+of the 213 instructions with host code of their own did not run.
 
 ```bash
 build/armv8a-jit-diff-test <programs> <seed>

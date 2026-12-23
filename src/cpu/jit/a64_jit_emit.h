@@ -12,6 +12,7 @@
 #include "athrill_jit.h"
 #include "arm_common/a64_pseudo_dp.h"
 #include "arm_common/a64_pseudo_branch.h"
+#include "arm_common/a64_pseudo_ls.h"
 
 #define A64_JIT_BLOCK_MAX 64U		/* instructions */
 
@@ -39,13 +40,30 @@ typedef struct {
 	uint64 target;
 } A64JitExit;
 
+/*
+ * An instruction whose host code leaves the rare cases to its executor. The
+ * call is behind the block's end too, and goes back to resume.
+ */
+typedef struct {
+	AthrillJitLabel *label;
+	AthrillJitLabel *resume;
+	uint32 insn;
+	uint32 count;
+	uint64 pc;
+} A64JitRareCase;
+
 /* The block that is being translated */
 typedef struct {
 	AthrillJitBuilder *b;
+	TargetCoreType *core;
+	uint32 el;		/* the exception level it is for */
+	uint32 insn;
 	uint64 pc;		/* the instruction's virtual address */
 	uint32 count;		/* the block's instructions, this one included */
 	A64JitExit exits[A64_JIT_BLOCK_MAX];
 	uint32 exit_num;
+	A64JitRareCase rare_cases[A64_JIT_BLOCK_MAX];
+	uint32 rare_case_num;
 } A64JitEmitter;
 
 typedef A64JitResult (*A64JitTranslator)(A64JitEmitter *e, uint32 insn);
@@ -96,5 +114,12 @@ A64JitResult a64_jit_cb(A64JitEmitter *e, const a64_cb_input_type *in);
 A64JitResult a64_jit_tb(A64JitEmitter *e, const a64_tb_input_type *in);
 A64JitResult a64_jit_br(A64JitEmitter *e, const a64_br_input_type *in);
 A64JitResult a64_jit_blr(A64JitEmitter *e, const a64_br_input_type *in);
+A64JitResult a64_jit_ldr_imm(A64JitEmitter *e, const a64_ls_imm_input_type *in);
+A64JitResult a64_jit_str_imm(A64JitEmitter *e, const a64_ls_imm_input_type *in);
+A64JitResult a64_jit_ldr_reg(A64JitEmitter *e, const a64_ls_reg_input_type *in);
+A64JitResult a64_jit_str_reg(A64JitEmitter *e, const a64_ls_reg_input_type *in);
+A64JitResult a64_jit_ldr_lit(A64JitEmitter *e, const a64_ls_lit_input_type *in);
+A64JitResult a64_jit_ldp(A64JitEmitter *e, const a64_ls_pair_input_type *in);
+A64JitResult a64_jit_stp(A64JitEmitter *e, const a64_ls_pair_input_type *in);
 
 #endif

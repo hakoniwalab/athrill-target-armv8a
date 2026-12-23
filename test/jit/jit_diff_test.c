@@ -4,8 +4,9 @@
  *   armv8a-jit-diff-test [programs] [seed]
  * The interpreter is cpu_supply_clock(), the JIT cpu_supply_clocks(). A
  * program runs three times: with the interpreter, with the JIT that finds
- * the blocks of the program before, and with the JIT that has its own. Half
- * of the programs run with address translation, at two addresses in turn.
+ * the blocks of the program before, and with the JIT that has its own. Most
+ * programs run with address translation, at two addresses in turn, and the
+ * ones of EL1 and EL0 at both levels.
  * The test also fails when an instruction that has a translation of its own
  * did not run.
  */
@@ -17,6 +18,7 @@
 #include "mpu_ops.h"
 #include "a64_jit_emit.h"
 #include "armv8a_memory.h"
+#include "arm_common/a64_pseudo_mmu.h"
 #include "armv8a_tlb.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -215,9 +217,17 @@ static const Family families[] = {
 	{ 0x36000000U, 0x81F801FFU },	/* TBZ, TBNZ */
 	{ 0x3607FE00U, 0x81F801FFU },
 	{ 0xD61F0000U, 0x006003E0U },	/* BR, BLR, RET */
-	{ 0x39000000U, 0xC0FFFFFFU },	/* loads and stores of one register */
-	{ 0x38000400U, 0xC0DFFFFFU },
-	{ 0x28800000U, 0x837FFFFFU },	/* and of two */
+	{ 0x39000000U, 0xC0C003FFU },	/* loads and stores of one register: small offsets */
+	{ 0x39000000U, 0xC0FFFFFFU },
+	{ 0x38000000U, 0xC0DFFFFFU },	/* unscaled, pre- and post-indexed, unprivileged */
+	{ 0x38200800U, 0xC0DFF3FFU },	/* register offset */
+	{ 0x18000000U, 0xC00007FFU },	/* literal */
+	{ 0x38000800U, 0xC0DFF3FFU },	/* unprivileged once more: only EL1 sees the difference */
+	{ 0x28000000U, 0xC1FFFFFFU },	/* of two registers */
+	{ 0x28800000U, 0xC07FFFFFU },	/* post-indexed: at the base, often at a page's end */
+	{ 0x089FFC00U, 0xC04003FFU },	/* LDAR, STLR */
+	{ 0x085F7C00U, 0xC00083FFU },	/* LDXR */
+	{ 0x08007C00U, 0xC01F83FFU },	/* STXR */
 	{ 0xD503201FU, 0x00000020U },	/* NOP, YIELD */
 	{ 0xD503309FU, 0x00000F20U },	/* DSB, DMB */
 	{ 0xD50330DFU, 0x00000F00U },	/* ISB */
@@ -250,6 +260,23 @@ static uint32 random_instruction(void)
 	return family->value | ((uint32)random64() & family->free);
 }
 
+/* An address in the data pages: aligned or not, near a page's end or not */
+static uint64 random_data_address(void)
+{
+	uint64 address = DATA + 0x1000U + (ARMV8A_PAGE_SIZE * random_below(3U)) + (8U * random_below(0x100U));
+
+	if (random_below(4U) == 0U) {
+		address |= (random_below(2U) == 0U) ? 0xFE0U : 0xFF8U;
+	}
+	if (random_below(4U) == 0U) {
+		address += random_below(8U);
+	}
+	if (random_below(8U) == 0U) {
+		address |= random64() << 56U;	/* a top byte that may be ignored */
+	}
+	return address;
+}
+
 /* Values at the limits, small ones, addresses of data, code and the device, and any others */
 static uint64 random_register(void)
 {
@@ -258,7 +285,7 @@ static uint64 random_register(void)
 		0xFFFFFFFF80000000ULL, 0x100000000ULL,
 	};
 
-	switch (random_below(8U)) {
+	switch (random_below(10U)) {
 	case 0U:
 	case 1U:
 		return limits[random_below(sizeof(limits) / sizeof(limits[0]))];
@@ -266,9 +293,11 @@ static uint64 random_register(void)
 		return random_below(128U);
 	case 3U:
 	case 4U:
-		return DATA + 0x1000U + (8U * random_below(0x100U));
+	case 8U:
+	case 9U:
+		return random_data_address();
 	case 5U:
-		return CODE + (4U * random_below(CODE_WORDS));
+		return (CODE + (4U * random_below(CODE_WORDS))) | ((random_below(4U) == 0U) ? (random64() << 56U) : 0U);
 	case 6U:
 		return DEVICE + (4U * random_below(16U));
 	default:
@@ -300,6 +329,9 @@ static void set_up(const CpuRegisterType *reg)
 
 	memcpy(memory, initial_memory, RAM_SIZE);
 	core->reg = *reg;
+	core->top_byte_ignored = ((reg->system[A64_SYSREG_TCR_EL1] & A64_TCR_TBI0) != 0U)
+		|| ((reg->system[A64_SYSREG_TCR_EL2] & A64_TCR_EL2_TBI) != 0U);
+	core->exclusive.valid = FALSE;
 	core->is_halt = FALSE;
 	core->instructions = 0U;
 	core->vector = 0U;
@@ -442,7 +474,13 @@ static std_bool run_program(uint32 number, const CpuRegisterType *reset)
 	reg.flags.v = (uint8)random_below(2U);
 	reg.pc = CODE + (4U * random_below(CODE_WORDS));
 	reg.system[A64_SYSREG_VBAR_EL2] = VECTORS;
-	if (random_below(2U) == 0U) {
+	reg.system[A64_SYSREG_VBAR_EL1] = VECTORS;
+	reg.system[A64_SYSREG_SCTLR_EL1] |= random_below(16U) << 1U;	/* A, C, SA, SA0 */
+	reg.system[A64_SYSREG_SCTLR_EL2] |= random_below(8U) << 1U;
+	if (random_below(16U) == 0U) {
+		reg.sp += 8U;
+	}
+	if (random_below(4U) == 0U) {
 		if (!compare(number, &reg, clocks)) {
 			return FALSE;
 		}
@@ -450,9 +488,26 @@ static std_bool run_program(uint32 number, const CpuRegisterType *reset)
 		return compare(number, &reg, clocks);
 	}
 	reg.system[A64_SYSREG_MAIR_EL2] = 0xFFU;	/* memory of the normal kind */
-	reg.system[A64_SYSREG_TCR_EL2] = 25U;		/* TCR_EL2.T0SZ: 39 bits of address, 4 KiB pages */
+	reg.system[A64_SYSREG_TCR_EL2] = 25U;		/* T0SZ: 39 bits of address, 4 KiB pages */
+	if (random_below(2U) == 0U) {
+		reg.system[A64_SYSREG_TCR_EL2] |= A64_TCR_EL2_TBI;
+	}
 	reg.system[A64_SYSREG_TTBR0_EL2] = TABLES;
-	reg.system[A64_SYSREG_SCTLR_EL2] |= 1U;		/* SCTLR_EL2.M */
+	reg.system[A64_SYSREG_SCTLR_EL2] |= A64_SCTLR_M;
+	reg.system[A64_SYSREG_MAIR_EL1] = 0xFFU;
+	reg.system[A64_SYSREG_TCR_EL1] = 25U | A64_TCR_EPD1;
+	if (random_below(2U) == 0U) {
+		reg.system[A64_SYSREG_TCR_EL1] |= A64_TCR_TBI0;
+	}
+	reg.system[A64_SYSREG_TTBR0_EL1] = TABLES;
+	reg.system[A64_SYSREG_SCTLR_EL1] |= A64_SCTLR_M;
+	if (random_below(3U) != 0U) {	/* the same code at EL1, then at EL0 */
+		reg.pstate.el = 1U;
+		if (!compare(number, &reg, clocks)) {
+			return FALSE;
+		}
+		reg.pstate.el = 0U;
+	}
 	if (!compare(number, &reg, clocks)) {
 		return FALSE;
 	}
@@ -506,9 +561,17 @@ static void write_descriptor(uint32 table, uint32 index, uint64 value)
 	memcpy(&initial_memory[TABLES + (table * ARMV8A_PAGE_SIZE) + (8U * index)], &value, 8U);
 }
 
-/* The memory and the device at address 0 and again at ALIAS */
+/*
+ * The memory and the device at address 0 and again at ALIAS. Everyone may
+ * write the data, but the second page of random_data_address() is not for
+ * EL0, and the third is read-only, as the code is: what EL0 can write
+ * is not executable at EL1. The second page and the one after the third
+ * change places in the memory, so that an access over a page's end shows.
+ */
 static void make_tables(void)
 {
+	uint64 attributes;
+	uint32 page;
 	uint32 i;
 
 	memset(&initial_memory[TABLES], 0, 3U * ARMV8A_PAGE_SIZE);
@@ -516,7 +579,21 @@ static void make_tables(void)
 	write_descriptor(1U, 0U, (TABLES + (2U * ARMV8A_PAGE_SIZE)) | 3U);
 	write_descriptor(1U, ALIAS >> 21U, (TABLES + (2U * ARMV8A_PAGE_SIZE)) | 3U);
 	for (i = 0U; i <= (DEVICE >> ARMV8A_PAGE_SHIFT); i++) {
-		write_descriptor(2U, i, ((uint64)i << ARMV8A_PAGE_SHIFT) | 0x743U);	/* AF, SH, AP[1], a page */
+		attributes = 0x300U | A64_DESC_AF | A64_DESC_AP1 | A64_DESC_TABLE | A64_DESC_VALID;
+		if (i == ((DATA + 0x2000U) >> ARMV8A_PAGE_SHIFT)) {
+			attributes &= ~(uint64)A64_DESC_AP1;
+		}
+		if ((i < (DATA >> ARMV8A_PAGE_SHIFT)) || (i == ((DATA + 0x3000U) >> ARMV8A_PAGE_SHIFT))) {
+			attributes |= A64_DESC_AP2;
+		}
+		page = i;
+		if (i == ((DATA + 0x2000U) >> ARMV8A_PAGE_SHIFT)) {
+			page = i + 2U;
+		}
+		if (i == ((DATA + 0x4000U) >> ARMV8A_PAGE_SHIFT)) {
+			page = i - 2U;
+		}
+		write_descriptor(2U, i, ((uint64)page << ARMV8A_PAGE_SHIFT) | attributes);
 	}
 }
 
