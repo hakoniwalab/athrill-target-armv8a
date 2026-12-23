@@ -75,6 +75,16 @@ one_file linux-raspi4.elf raspi4-linux.dtb rootfs.cpio 0 0xfe201000
 one_file linux-smp.elf board-smp.dtb rootfs.cpio 0x40000000 0x09000000
 one_file linux-raspi4-smp.elf raspi4-smp-linux.dtb rootfs.cpio 0 0xfe201000
 
+# The same two with stress.c as /root/stress
+${CROSS}gcc -O2 -Wall -Wextra -Werror -static -pthread -Wl,--build-id=none -o /b/stress /test/stress.c
+${CROSS}strip /b/stress
+{ cat /test/root.list; echo "file /root/stress /b/stress 0755 0 0"; } > /tmp/root.list
+/b/o/usr/gen_init_cpio -t "$SOURCE_DATE_EPOCH" /tmp/root.list > /out/rootfs-stress.cpio
+python3 -I /tools/generate_test_dtb.py --linux-smp "$(stat -c %s /out/rootfs-stress.cpio)" /out/board-stress.dtb
+raspi4_devicetree /out/rootfs-stress.cpio /out/raspi4-stress-linux.dtb
+one_file linux-stress.elf board-stress.dtb rootfs-stress.cpio 0x40000000 0x09000000
+one_file linux-raspi4-stress.elf raspi4-stress-linux.dtb rootfs-stress.cpio 0 0xfe201000
+
 # The Raspberry Pi Mouse's driver as a module, and the same root file system
 # with it. Of its sources only the board's number changes, which its users set
 # too: 4 is the Raspberry Pi 4.

@@ -1,0 +1,7 @@
+cores: 4
+locks: 0 lost with the mutex, 0 with the spin lock, 0 with the atomic counter
+queue: the sum is 0 too much
+mappings: 0 reads of an old page
+processes: 0 wrong numbers
+code: 0 calls of an old function
+moves: 0 other results, with signals

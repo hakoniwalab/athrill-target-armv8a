@@ -377,6 +377,31 @@ compared with that of QEMU's four cores (`qemu-smp.expected`, by
 character, with the number of instructions of each core. The differences from
 QEMU are those above, the processor's once for each core.
 
+### Four cores in threads of their own
+
+`linux-stress.elf` and `linux-raspi4-stress.elf` have the load program `stress.c`
+too. `run_parallel.sh` boots them once in the standard mode and then again and
+again with a thread for each core. No two of these runs are the same, but the
+shell has to print the same 111 lines each time:
+
+```bash
+ATHRILL_TEST_JIT=16 test/linux/run_parallel.sh build/athrill3 raspi4 10
+```
+
+`stress.c` uses threads of the C library, and its right numbers do not depend on
+the order (`stress.expected`; Linux on a real Arm processor prints the same):
+
+| Part | What |
+|---|---|
+| locks | a mutex, a spin lock and an atomic counter, eight threads |
+| queue | threads that sleep and wake each other through condition variables |
+| mappings | an address gets another page while the other cores read and write there |
+| processes | `fork()` in four threads; parent and child write to the same addresses |
+| code | a function is written anew while the other cores call it |
+| moves | floating point that goes from core to core, with signals |
+
+CTest: `linux-virt-threads` and `linux-raspi4-threads`, with `-jit` too.
+
 ### The Raspberry Pi 4's board
 
 `linux-raspi4.elf` has the same kernel and root file system with the Devicetree

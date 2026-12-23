@@ -175,7 +175,12 @@ leaves the code out.
   barriers, LDAR, STLR, the exclusives, ISB and exceptions bring the host's
   barrier, in the executors and in the JIT's code.
 - Small programs, locks, changed translations and changed code are tested
-  (`test/order`). **Linux is not tested in this mode yet.**
+  (`test/order`), and Linux with a load on its four cores
+  (`test/linux/run_parallel.sh`). ROS 2 and the network are not tested in this
+  mode yet.
+- It is there to be like the real board, not to be fast: the cores wait for each
+  other at each access to a device or the timer and at each TLBI. Under the
+  load program of the test it takes about twice the time of the standard mode.
 
 ## Interrupts and timers
 
