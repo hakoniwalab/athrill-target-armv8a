@@ -54,7 +54,8 @@ and the pc go through the same TLB, also while translation is off:
   alignment, accesses over the end of a page, devices.
 - `src/cpu/exec/armv8a_tlb.c`: forgetting translations. The TLB has the
   current ASID's translations only, so a write of TTBR0_EL1 or TTBR1_EL1
-  removes the ones that are not global; TLBI and changes of TCR, MAIR, SCTLR
+  removes the ones that are not global, also when the ASID stays the same: a
+  kernel that forgets a TLBI there is not found out; TLBI and changes of TCR, MAIR, SCTLR
   and HCR remove at least what the architecture asks for.
 - The decode cache is indexed by the physical address, so changing the tables,
   the ASID or the level cannot mix up instructions.

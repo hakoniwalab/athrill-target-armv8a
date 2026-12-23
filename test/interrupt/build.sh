@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 docker run --rm -v "$(dirname "$PWD"):/work" -w /work/interrupt athrill-armv8a-toolchain sh -c '
   set -e
   aarch64-linux-gnu-gcc -mcpu=cortex-a72 -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra -Wno-missing-field-initializers -Werror \
-    -ffreestanding -nostdlib -fno-pic -static -Wl,--build-id=none -Wl,-x -T link.ld -o interrupt.elf start.S ../exception/probe.S interrupt.c
+    -ffreestanding -nostdlib -fno-pic -static -Wl,--build-id=none -Wl,-x -T link.ld -o interrupt.elf firmware.S vectors.S ../exception/probe.S interrupt.c
   # the program loops for ever after its end line: stop QEMU then, or after 60 s
   timeout 60 qemu-system-aarch64 -M virt,secure=on,virtualization=on -cpu cortex-a72 -nic none -kernel interrupt.elf \
     -display none -serial file:/tmp/qemu.out -monitor none &
