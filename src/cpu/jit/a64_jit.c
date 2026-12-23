@@ -32,6 +32,8 @@
 #include "arm_common/a64_pseudo_interrupt.h"
 #include "armv8a_memory.h"
 #include "athrill_idle_spin_halt.h"
+#include "cpu.h"
+#include "cpu_config_ops.h"
 #include "cpuemu_ops.h"
 #include "device_access.h"
 #include <stddef.h>
@@ -394,9 +396,16 @@ static Armv8aDecodePage *page_with_code(const TargetCoreType *core, uint64 physi
 	return ((page->jit != NULL) && page->jit->has_blocks) ? page : NULL;
 }
 
-std_bool a64_jit_has_code(const TargetCoreType *core, uint64 physical)
+std_bool a64_jit_has_code(uint64 physical)
 {
-	return page_with_code(core, physical) != NULL;
+	int i;
+
+	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
+		if (page_with_code(&virtual_cpu.cores[i].core, physical) != NULL) {
+			return TRUE;
+		}
+	}
+	return FALSE;
 }
 
 /* A write within one page */
@@ -421,16 +430,19 @@ static void page_written(TargetCoreType *core, uint64 physical, uint32 size)
 	}
 }
 
-void a64_jit_memory_written(TargetCoreType *core, uint64 physical, uint32 size)
+void a64_jit_memory_written(uint64 physical, uint32 size)
 {
 	uint32 left;
+	int i;
 
 	while (size != 0U) {
 		left = ARMV8A_PAGE_SIZE - (uint32)(physical & ARMV8A_PAGE_MASK);
 		if (left > size) {
 			left = size;
 		}
-		page_written(core, physical, left);
+		for (i = 0; i < cpu_config_get_core_id_num(); i++) {
+			page_written(&virtual_cpu.cores[i].core, physical, left);
+		}
 		physical += left;
 		size -= left;
 	}
@@ -444,12 +456,28 @@ static void forget_written_pages(TargetCoreType *core)
 	core->jit_code_written = FALSE;
 }
 
-/* The instructions are in a block now: from the page's first one on, writes to it take the slow way. */
-static void cover(TargetCoreType *core, Armv8aDecodePage *page, uint32 index, uint32 count)
+/* The core's writes to the physical page take the slow way from now on. */
+static void watch_writes(TargetCoreType *core, uint64 physical)
 {
 	Armv8aTlbEntry *entry;
 	uint32 el;
 	uint32 i;
+
+	for (el = 0U; el < ARMV8A_LEVELS; el++) {
+		for (i = 0U; i < ARMV8A_TLB_ENTRIES; i++) {
+			entry = &core->tlb[el][i];
+			if (((entry->page & ARMV8A_TLB_VALID) != 0U) && (entry->physical == physical)) {
+				entry->write_tag = armv8a_tlb_none(entry->page);
+			}
+		}
+	}
+}
+
+/* The instructions are in a block now: from the page's first one on, every core's writes to it are watched. */
+static void cover(Armv8aDecodePage *page, uint32 index, uint32 count)
+{
+	uint32 i;
+	int id;
 
 	for (i = index; i < (index + count); i++) {
 		page->jit->covered[i / 64U] |= 1ULL << (i % 64U);
@@ -458,13 +486,8 @@ static void cover(TargetCoreType *core, Armv8aDecodePage *page, uint32 index, ui
 		return;
 	}
 	page->jit->has_blocks = TRUE;
-	for (el = 0U; el < ARMV8A_LEVELS; el++) {
-		for (i = 0U; i < ARMV8A_TLB_ENTRIES; i++) {
-			entry = &core->tlb[el][i];
-			if (((entry->page & ARMV8A_TLB_VALID) != 0U) && (entry->physical == page->base)) {
-				entry->write_tag = armv8a_tlb_none(entry->page);
-			}
-		}
+	for (id = 0; id < cpu_config_get_core_id_num(); id++) {
+		watch_writes(&virtual_cpu.cores[id].core, page->base);
 	}
 }
 
@@ -685,7 +708,7 @@ static Block *make_block(TargetCoreType *core, const Mapping *mapping, uint64 pc
 		free(block);
 		return NULL;
 	}
-	cover(core, mapping->page, index, count);
+	cover(mapping->page, index, count);
 	blocks_made++;
 	code_bytes += athrill_jit_code_size(block->code);
 	return block;

@@ -21,7 +21,7 @@ stage 5 the mouse finds its way through a maze in a physics simulation.
 | 5 | Hakoniwa and MuJoCo | the motors turn the wheels of a mouse in a physics simulation, its distance sensors see the walls there, and a program on Linux finds the way through a maze |
 | 6 | ROS 2 | Linux has a network with other machines, such as a container with ROS 2 |
 
-Not there yet: more than one core.
+Up to four cores run (`-c 4`), bare-metal programs so far: Linux is still used with one.
 
 ## Build and test
 
@@ -75,7 +75,7 @@ the devices that support it are asked again only when their next event is due.
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources
-- [docs/testing.md](docs/testing.md): how the instructions, floating point and SIMD, exceptions, address translation, interrupts, the UART, GPIO, a small operating system and Linux are checked
+- [docs/testing.md](docs/testing.md): how the instructions, floating point and SIMD, exceptions, address translation, interrupts, several cores, the UART, GPIO, a small operating system and Linux are checked
 
 ## Licence
 

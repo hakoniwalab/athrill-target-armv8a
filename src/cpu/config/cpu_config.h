@@ -3,7 +3,7 @@
 
 #include "std_types.h"
 
-#define CPU_CONFIG_CORE_NUM 1
+#define CPU_CONFIG_CORE_NUM 4	/* the most; option -c has the number that run */
 #define CPU_CONFIG_CORE_ID_0 0
 
 #endif

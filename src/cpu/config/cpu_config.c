@@ -17,6 +17,7 @@
 #include <string.h>
 
 CpuType virtual_cpu;
+uint64 armv8a_order_limit = ~(uint64)0U;
 
 #define A64_INSN_BRANCH_TO_SELF 0x14000000U	/* B . */
 
@@ -60,6 +61,10 @@ void cpu_init(void)
 {
 	int i;
 
+	if (cpu_config_get_core_id_num() > CPU_CONFIG_CORE_NUM) {
+		printf("ERROR: -c %d: at most %d cores\n", cpu_config_get_core_id_num(), CPU_CONFIG_CORE_NUM);
+		exit(1);
+	}
 	athrill_idle_spin_halt_register_target(&armv8a_idle_spin_halt_ops);
 	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
 		virtual_cpu.cores[i].core.core_id = (CoreIdType)i;
@@ -142,17 +147,28 @@ static void take_interrupt(TargetCoreType *core)
 	}
 }
 
+/* The rare cases of armv8a_complete_instruction(), in a function of their own: the loop is faster without them. */
+static __attribute__((noinline)) Std_ReturnType complete_failed(TargetCoreType *core, uint32 insn, Std_ReturnType err)
+{
+	if (err == ARMV8A_E_ORDER) {	/* the same instruction again, later */
+		return err;
+	}
+	if (err == STD_E_DECODE) {
+		err = a64_undefined(core);
+	}
+	if (err != A64_E_EXCEPTION) {
+		report_stop(core, insn);
+		return err;
+	}
+	core->vector = core->next_pc;
+	core->reg.pc = core->next_pc;
+	return STD_E_OK;
+}
+
 Std_ReturnType armv8a_complete_instruction(TargetCoreType *core, uint32 insn, Std_ReturnType err)
 {
 	if (err != STD_E_OK) {
-		if (err == STD_E_DECODE) {
-			err = a64_undefined(core);
-		}
-		if (err != A64_E_EXCEPTION) {
-			report_stop(core, insn);
-			return err;
-		}
-		core->vector = core->next_pc;
+		return complete_failed(core, insn, err);
 	}
 	core->reg.pc = core->next_pc;
 	return STD_E_OK;
@@ -190,7 +206,7 @@ Std_ReturnType cpu_supply_clock(CoreIdType id)
 	Std_ReturnType err;
 
 	if (core->interrupts) {
-		if (core->is_halt && a64_interrupt_pending(core)) {
+		if (cpu_is_woken(id)) {
 			core->is_halt = FALSE;
 		}
 		take_interrupt(core);
@@ -240,17 +256,13 @@ static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, u
 			break;
 		}
 	}
-	armv8a_device_accessed = FALSE;
 	*executed = n;
 	return err;
 }
 #endif
 
-/*
- * Batched execution (ATHRILL_TARGET_BATCH_CLOCKS, see std_cpu_ops.h): it goes
- * on until the core halts or accesses a device.
- */
-Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
+/* Instructions until the clocks are over, the core halts or armv8a_device_accessed is set */
+static Std_ReturnType supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
 {
 	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
 	Std_ReturnType err = STD_E_OK;
@@ -269,8 +281,54 @@ Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *
 			break;
 		}
 	}
-	armv8a_device_accessed = FALSE;
 	*executed = n;
+	return err;
+}
+
+/*
+ * Batched execution (ATHRILL_TARGET_BATCH_CLOCKS, see std_cpu_ops.h): it goes
+ * on until the core halts or accesses a device.
+ */
+Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
+{
+	Std_ReturnType err = supply_clocks(core_id, max_clocks, clock, executed);
+
+	armv8a_device_accessed = FALSE;
+	return err;
+}
+
+/* The same for one of several cores (ATHRILL_TARGET_MULTI_CORE_BATCH) */
+Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks, uint64 order_limit, uint64 *clock,
+	uint64 *executed, CpuBatchEndType *end)
+{
+	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	Std_ReturnType err;
+
+	if (armv8a_device_accessed) {	/* a device asked for a tick after the next instruction */
+		armv8a_device_accessed = FALSE;
+		max_clocks = 1U;
+	}
+	if (cpu_is_woken(core_id)) {
+		core->is_halt = FALSE;
+	}
+	core->waits = FALSE;
+	armv8a_order_limit = order_limit;
+	err = supply_clocks(core_id, max_clocks, clock, executed);
+	armv8a_order_limit = ~(uint64)0U;
+	*end = CpuBatchEnd_CLOCKS;
+	if (err == ARMV8A_E_ORDER) {
+		(*clock)--;
+		(*executed)--;
+		*end = CpuBatchEnd_ORDER;
+		err = STD_E_OK;
+	}
+	else if (core->waits) {
+		*end = CpuBatchEnd_WAIT;
+	}
+	else if (armv8a_device_accessed) {
+		*end = CpuBatchEnd_DEVICE;
+	}
+	armv8a_device_accessed = FALSE;
 	return err;
 }
 
@@ -284,9 +342,24 @@ std_bool cpu_is_halt(CoreIdType id)
 	return virtual_cpu.cores[id].core.is_halt;
 }
 
+/* The core is halted, and an interrupt ends that. */
+std_bool cpu_is_woken(CoreIdType id)
+{
+	const TargetCoreType *core = &virtual_cpu.cores[id].core;
+
+	return core->is_halt && core->interrupts && a64_interrupt_pending(core);
+}
+
 std_bool cpu_is_halt_all(void)
 {
-	return cpu_is_halt(0U);
+	int i;
+
+	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
+		if (!cpu_is_halt((CoreIdType)i)) {
+			return FALSE;
+		}
+	}
+	return TRUE;
 }
 
 void cpu_mpu_construct_containers(CoreIdType id)

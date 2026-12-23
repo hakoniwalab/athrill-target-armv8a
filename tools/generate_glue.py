@@ -26,7 +26,7 @@ import glue_table_fp  # noqa: E402,F401  (adds its entries)
 
 
 # In a64_pseudo_system.h and a64_pseudo_exception.h: a block ends before them,
-ENDS_BLOCK = {"a64_pseudo_" + name for name in ("hvc", "smc", "brk", "wfi", "wfe", "sev")}
+ENDS_BLOCK = {"a64_pseudo_" + name for name in ("hvc", "smc", "brk", "wfi", "wfe", "sev", "sevl")}
 # or after them: they may change what the blocks behind them were made for.
 LAST_IN_BLOCK = {"a64_pseudo_" + name for name in ("svc", "eret", "msr", "msr_imm")}
 

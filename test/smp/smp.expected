@@ -1,0 +1,22 @@
+MPIDR 0 1 2 3
+GIC target 1 2 4 8
+cores of the GIC 4 4 4 4
+sum 200000
+low half 80000
+high half 120000
+collisions 0
+locked 12000
+sum of the counts 72006000
+exclusive or of the sums 66114192
+store-exclusive failed 1
+word 77
+SGI from core 0, answers 14 3 4 5
+SGI from the others 14 13 11 7
+SGI from itself 11 1035 2059 3083
+timer interrupts 20 20 20 20
+wrong translations 0 0 0 0
+calls of old code 0 0 0 0
+calls of old code of another core 0 0 0 0
+counter went back 0 0 0 0
+messages 1117881820 4198526044 3171644636 2144763228
+end

@@ -2,7 +2,7 @@
 # Runs a test program on Athrill and compares its output with the expected
 # output, which QEMU made (test/<program>/build.sh). With ATHRILL_TEST_JIT=<n>
 # it runs with the JIT, which translates code after n visits:
-#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks|uart|gpio>
+#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks|uart|gpio|smp>
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 program="$2"
 dir="$(cd "$(dirname "$0")" && pwd)/$program"
@@ -11,6 +11,8 @@ case "$program" in
   fpsimd|exception|fptrap|mmu|interrupt) clocks=700000000 ;;
   *) clocks=100000000 ;;
 esac
+cores=1
+[ "$program" != smp ] || cores=4
 # Athrill writes its log where it starts, and the configuration of a
 # test with interrupts names the board's Devicetree from there: a directory of its own.
 work="$(mktemp -d)" || exit 1
@@ -31,7 +33,7 @@ fi
 # The program's output starts after the core's last start-up line. The core
 # tells of accesses to addresses without memory; the exception and the MMU test make them.
 # Lines that start with "# " depend on the time, which is real time on QEMU.
-if "$athrill" -c1 -m "$dir/memory.txt" $devices -t $clocks "$dir/$program.elf" 2> error.txt \
+if "$athrill" -c$cores -m "$dir/memory.txt" $devices -t $clocks "$dir/$program.elf" 2> error.txt \
   | sed '1,/^DEBUG_FUNC_FT_LOG_SIZE/d' \
   | grep -v '^# \|^search_region\|^mpu_[gp][eu]t_\|^ERROR:can not load data' | sed '/^end$/q' | diff "$dir/$program.expected" -; then
   echo "$program: $(wc -l < "$dir/$program.expected") lines as QEMU"

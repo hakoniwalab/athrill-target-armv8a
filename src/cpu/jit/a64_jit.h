@@ -43,11 +43,15 @@ void a64_jit_forget_address(TargetCoreType *core, uint64 address, uint32 asid);
 /* TTBR0_EL1 or TTBR1_EL1 has a new value. What is known of the old address space is kept for its return. */
 void a64_jit_change_space(TargetCoreType *core);
 
-/* Whether blocks were made from the physical page. Writes to it must not go past a64_jit_memory_written(). */
-std_bool a64_jit_has_code(const TargetCoreType *core, uint64 physical);
+/* Whether any core has blocks made from the physical page. Writes to it must not go past a64_jit_memory_written(). */
+std_bool a64_jit_has_code(uint64 physical);
 
-/* A write to physical memory: blocks made from it end after this instruction and are not used again. */
-void a64_jit_memory_written(TargetCoreType *core, uint64 physical, uint32 size);
+/*
+ * A write to physical memory, by a core or a device: blocks any core made from
+ * it are not used again. The core that writes ends its own after this
+ * instruction; the others are not running and look before they do.
+ */
+void a64_jit_memory_written(uint64 physical, uint32 size);
 
 #else
 
@@ -85,16 +89,14 @@ static inline void a64_jit_change_space(TargetCoreType *core)
 	(void)core;
 }
 
-static inline std_bool a64_jit_has_code(const TargetCoreType *core, uint64 physical)
+static inline std_bool a64_jit_has_code(uint64 physical)
 {
-	(void)core;
 	(void)physical;
 	return FALSE;
 }
 
-static inline void a64_jit_memory_written(TargetCoreType *core, uint64 physical, uint32 size)
+static inline void a64_jit_memory_written(uint64 physical, uint32 size)
 {
-	(void)core;
 	(void)physical;
 	(void)size;
 }
