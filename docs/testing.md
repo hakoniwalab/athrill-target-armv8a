@@ -277,7 +277,7 @@ file system's place, the PL011 as the console) and differs in these things:
   same reason.
 
 Athrill's own board is `test/raspi4/board.dtb` (`tools/generate_test_dtb.py`):
-the GIC, the timer, the PL011, GPIO, SPI 0 and I2C 1 at the Raspberry Pi 4's
+the GIC, the timer, the PL011, GPIO, SPI 0, I2C 1 and PWM 0 at the Raspberry Pi 4's
 addresses, the Raspberry Pi Mouse's A/D converter, distance sensors and pulse
 counters, and as
 registers without a function the clocks (CPRMAN) and AUX. The clocks have
@@ -307,11 +307,19 @@ athrill-device's `tests/test_bcm2835_spi.c` and `tests/test_raspimouse_sensors.c
 
 The pulse counters are found on the I2C bus (`i2cdetect`), read and written with
 Linux's own I2C driver as the mouse's driver does it. They count the pulses on
-the clock lines of the motor drivers, GPIO 12 and 13. The commands make these
-pulses with GPIO, because the PWM that makes them on the mouse is not there yet:
-three for the left wheel and one for the right one. QEMU 8.2 has nothing behind
+the clock lines of the motor drivers, GPIO 12 and 13. First
+the commands make these pulses with GPIO: three for the left wheel and one for
+the right one. QEMU 8.2 has nothing behind
 the addresses of I2C either; the model's own tests are in athrill-device's
 `tests/test_bcm2835_i2c.c`.
+
+Then the PWM makes the pulses, with the registers written as the mouse's driver
+writes them: a clock of 54 MHz / 2, and 27 MHz / 400 = 67500 and 27 MHz / 200 =
+135000 clocks for a step of the left and of the right motor. After a second the
+PWM is switched off. The commands themselves take time too, so the counts are
+divided by a tenth of what one second gives: 10 is from 400 to 439 steps on the
+left and from 200 to 219 on the right. QEMU has no PWM of the Raspberry Pi. The
+exact times of the edges are in athrill-device's `tests/test_bcm2835_pwm.c`.
 
 ## The decoder
 

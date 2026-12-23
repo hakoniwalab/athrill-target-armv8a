@@ -15,7 +15,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GIC, CLOCK, GPIO, LIGHT_SENSORS = 1, 2, 3, 4	# the phandles
+GIC, CLOCK, GPIO, LIGHT_SENSORS, PWM = 1, 2, 3, 4, 5	# the phandles
 SPI, PPI, LEVEL_HIGH, LEVEL_LOW = 0, 1, 4, 0xF08
 
 CPUS = {
@@ -93,7 +93,7 @@ def raspi4_board():
         },
         "cprman@fe101000": {		# the clocks, as the firmware leaves them
             "compatible": ("athrill,register-block", "brcm,bcm2711-cprman"),
-            "reg": [0, 0xFE101000, 0, 0x2000],
+            "reg": [0, 0xFE101000, 0, 0xA0, 0, 0xFE1010A8, 0, 0x1F58],	# the PWM has its own clock
             "athrill,reset-values": CPRMAN_VALUES,
             "athrill,read-set": [0x114, 0x1F00],		# LOCK: the PLLs run
             "athrill,read-clear": [0x008, 0xFF000000, 0x0F0, 0xFF000000],	# the password
@@ -105,6 +105,17 @@ def raspi4_board():
             "gpio-controller": [],
             "#gpio-cells": [2],
             "phandle": [GPIO],
+            # The PWM's outputs: ALT0 of the pins 12 and 13, and ALT5 of 18 and 19
+            "athrill,alternate-gpios": [PWM, 0, 0, PWM, 1, 0, PWM, 0, 0, PWM, 1, 0],
+            "athrill,alternate-pins": [12, 4, 13, 4, 18, 2, 19, 2],
+        },
+        "pwm@fe20c000": {
+            "compatible": ("brcm,bcm2835-pwm",),
+            "reg": [0, 0xFE20C000, 0, 0x28, 0, 0xFE1010A0, 0, 0x8],
+            "athrill,clock-sources": [1, 54000000, 6, 750000000],	# the oscillator and PLLD_PER
+            "gpio-controller": [],
+            "#gpio-cells": [2],
+            "phandle": [PWM],
         },
         "spi@fe204000": {
             "compatible": ("brcm,bcm2835-spi",),
