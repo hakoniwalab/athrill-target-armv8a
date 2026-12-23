@@ -1,17 +1,19 @@
 #!/bin/sh
 # The Raspberry Pi Mouse in a world: Linux and the mouse's driver on Athrill
 # turn the wheels of a model in the Hakoniwa Robot Runtime (MuJoCo).
-#   test/raspimouse/run.sh motors|odometry <athrill3> <athrill_raspimouse.so> <asset-manifest.json> [<sensor library> <its function>]
+#   test/raspimouse/run.sh motors|odometry|sensors <athrill3> <athrill_raspimouse.so> <asset-manifest.json> [<sensor library> <its function>]
 # Needs test/linux/build/linux-rtmouse.elf. Three runs have to give the same
 # output and the same trace. check_motors.py compares it with the driver's
 # commands, check_odometry.py with the place that drive.c works out from the
-# pulse counters.
+# pulse counters, and check_sensors.py the driver's distance sensors with the
+# distances in the world.
 set -e
-[ $# = 4 ] || [ $# = 6 ] || { echo "usage: $0 motors|odometry <athrill3> <athrill_raspimouse.so> <asset-manifest.json> [<sensor library> <function>]"; exit 1; }
+[ $# = 4 ] || [ $# = 6 ] || { echo "usage: $0 motors|odometry|sensors <athrill3> <athrill_raspimouse.so> <asset-manifest.json> [<sensor library> <function>]"; exit 1; }
 absolute() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
 case $1 in
   motors) CLOCKS=800000000 ;;
   odometry) CLOCKS=1800000000 ;;
+  sensors) CLOCKS=1500000000 ;;
   *) echo "$0: no test $1"; exit 1 ;;
 esac
 ATHRILL=$(absolute "$2")

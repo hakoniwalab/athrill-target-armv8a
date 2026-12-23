@@ -15,7 +15,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GIC, CLOCK, GPIO, LIGHT_SENSORS, PWM = 1, 2, 3, 4, 5	# the phandles
+GIC, CLOCK, GPIO, LIGHT_SENSORS, PWM, BODY = 1, 2, 3, 4, 5, 6	# the phandles
 SPI, PPI, LEVEL_HIGH, LEVEL_LOW = 0, 1, 4, 0xF08
 
 CPUS = {
@@ -202,9 +202,13 @@ def gpio_board():
 
 
 def raspimouse_board():
-    """The Raspberry Pi 4 in the mouse's body, whose motors turn wheels in a world (a plugin of athrill-device)."""
+    """The Raspberry Pi 4 in the mouse's body, which moves and sees in a world (a plugin of athrill-device)."""
+    devices = raspi4_board()
+    sensors = {**devices["light-sensors"], "athrill,ambient-microvolt": [0, 0, 0, 0], "value-source": [BODY]}
+    del sensors["athrill,reflection-microvolt"]
     return {
-        **raspi4_board(),
+        **devices,
+        "light-sensors": sensors,
         "body": {
             "compatible": ("athrill,raspimouse-body",),
             "step-gpios": [GPIO, 12, 0, GPIO, 13, 0],	# left, right
@@ -212,6 +216,10 @@ def raspimouse_board():
             "enable-gpios": [GPIO, 5, 0],
             "athrill,forward-levels": [0, 1],
             "athrill,steps-per-turn": [400],
+            # Not a measured curve: from the whole range of the A/D converter at 1 cm down to 0 at 60 cm
+            "athrill,reflection-distance-micrometer": [10000, 600000],
+            "athrill,reflection-microvolt": [3300000, 0],
+            "phandle": [BODY],
         },
     }
 

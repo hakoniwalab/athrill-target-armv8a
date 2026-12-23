@@ -1,0 +1,5 @@
+dmesg -n 4; insmod rtmouse.ko; echo 1 > /dev/rtmotoren0
+look() { usleep 500000; echo "sensors: $(cat /dev/rtlightsensor0)"; usleep 100000; }
+look
+for i in 1 2 3; do ./drive 400 400 460; look; done
+for i in 1 2 3 4; do ./drive 200 -200 770; look; done

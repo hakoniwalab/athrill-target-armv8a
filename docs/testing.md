@@ -365,11 +365,13 @@ says how to build it and what the model's manifest needs):
 ```bash
 test/raspimouse/run.sh motors build/athrill3 athrill_raspimouse.so asset-manifest.json
 test/raspimouse/run.sh odometry build/athrill3 athrill_raspimouse.so asset-manifest.json
+test/raspimouse/run.sh sensors build/athrill3 athrill_raspimouse.so asset-manifest.json
 ```
 
-A model with sensors also needs the library with their implementation and the
-name of the function that registers it, as two more arguments. CTest has the tests
-`raspimouse-motors` and `raspimouse-odometry` when `ATHRILL_RASPIMOUSE_PLUGIN`,
+The model has to have the mouse's four distance sensors. If their implementation
+is in a library of its own, give it and the name of the function that registers it
+as two more arguments. CTest has the tests
+`raspimouse-motors`, `raspimouse-odometry` and `raspimouse-sensors` when `ATHRILL_RASPIMOUSE_PLUGIN`,
 `ATHRILL_RASPIMOUSE_MANIFEST` and, for sensors, `ATHRILL_RASPIMOUSE_SENSORS`
 (`<library>;<function>`) are given to CMake. Three runs have to give the same
 output and the same trace of the world, with all digits.
@@ -391,6 +393,15 @@ which is up to 5 % of a movement of half a second. Two things in a model matter
 most: its motors have to hold the angle as stepper motors do, not only the speed,
 and the body's underside has to slide easily (RT Corporation's model has friction
 0.1 there and 2 at the wheels).
+
+`sensors` tests the way from the walls to `/dev/rtlightsensor0`. The mouse, in a
+corridor of a maze, goes towards the wall ahead in three steps, turns on the spot
+in four, and reads the sensors after each. The body rocks a little after a stop,
+so it waits half a second first. Each value has to be the one that the A/D
+converter makes of the distance in the world. That distance is what the Robot
+Runtime's range sensor gives, so the test does not check the sensor itself, and
+the voltage for a distance is not that of a real mouse (athrill-device,
+`docs/raspimouse.md`).
 
 ## The decoder
 
