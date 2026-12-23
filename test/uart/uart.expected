@@ -1,0 +1,58 @@
+reset 0000
+reset 0090
+reset 0000
+reset 0300
+reset 0012
+reset 0000
+reset 0000
+reset 0000
+reset 0000
+id 0011
+id 0010
+id 0014
+id 0000
+id 000d
+id 00f0
+id 0005
+id 00b1
+register 0020
+  00ff
+  0000
+register 0024
+  ffff
+  000d
+register 0028
+  003f
+  0001
+register 002c
+  00fe
+  0060
+register 0034
+  003f
+  0012
+register 0038
+  07ff
+  0000
+.
+transmit 0000
+transmit 2001
+transmit 0020
+transmit 0000
+transmit 2001
+transmit 0000
+transmit 0000
+> one character at a time
+receive interrupt 0010
+  after the last 0000
+> with a FIFO and the interrupt, a line that is longer than the 16 characters of the FIFO
+came by interrupts
+  others 0000
+  pending 0000
+> x
+came by interrupts
+  others 0000
+  pending 0000
+> the end
+receive interrupt 0010
+  after the last 0000
+end

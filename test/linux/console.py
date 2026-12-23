@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Runs a machine whose console is its standard input and output, and types
-the lines of a file into its shell, each when the prompt is there:
+the lines of a file, each when the prompt is there:
 
-    console.py <commands> <output> <limit in seconds> <program> [argument ...]
+    console.py <prompt> <lines> <output> <limit in seconds> [--end <line>] <program> [argument ...]
 
 The output is everything the machine wrote. The machine is stopped at the
-prompt after the last line. The result is 1 if a prompt did not come in time or the kernel
+prompt after the last line, or with --end after that line. The result is 1 if a prompt did not come in time or the kernel
 panicked.
 """
 import os
@@ -14,21 +14,28 @@ import subprocess
 import sys
 import time
 
-PROMPT = b"athrill# "
-
 
 def main():
-    lines = open(sys.argv[1], "rb").read().splitlines()
-    limit = time.monotonic() + float(sys.argv[3])
-    machine = subprocess.Popen(sys.argv[4:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+    prompt = sys.argv[1].encode()
+    lines = open(sys.argv[2], "rb").read().splitlines()
+    limit = time.monotonic() + float(sys.argv[4])
+    arguments = sys.argv[5:]
+    end = None
+    if arguments[0] == "--end":
+        end = b"\n" + arguments[1].encode() + b"\n"
+        arguments = arguments[2:]
+    machine = subprocess.Popen(arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
     seen = b""
     start = 0
     failure = None
-    with open(sys.argv[2], "wb") as output:
+    with open(sys.argv[3], "wb") as output:
         while True:
+            if end and seen.replace(b"\r", b"").endswith(end):
+                break
             # The shell echoes a line behind the prompt, so only a prompt at the end is waiting.
-            if seen[start:].endswith(b"\n" + PROMPT):
+            if seen[start:].endswith(b"\n" + prompt):
                 if not lines:
+                    failure = "a prompt too many" if end else None
                     break
                 start = len(seen)
                 machine.stdin.write(lines.pop(0) + b"\n")

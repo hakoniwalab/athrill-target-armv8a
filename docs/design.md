@@ -140,5 +140,7 @@ python3 tools/generate_glue.py
 
 ## The console
 
-Apart from the Devicetree's devices there is the UART of QEMU's `virt` machine reduced to output, at
-0x09000000, so that one program file runs on both.
+Without a Devicetree, or without a device at 0x09000000 in it, there is the
+UART of QEMU's `virt` machine reduced to output at that address, so that one
+program file runs on both. A board with an `arm,pl011` node gets athrill-device's
+PL011 there, with input and interrupts.

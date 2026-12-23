@@ -48,4 +48,6 @@ cp /b/busybox/busybox /b/o/arch/arm64/boot/Image /out/
 cp /b/o/vmlinux /out/
 cp /b/o/.config /out/linux.full.config
 (cd /test && /b/o/usr/gen_init_cpio -t "$SOURCE_DATE_EPOCH" root.list) > /out/rootfs.cpio
+python3 -I /tools/generate_test_dtb.py --linux "$(stat -c %s /out/rootfs.cpio)" /out/board.dtb
+(cd /out && ${CROSS}gcc -nostdlib -static -Wl,--build-id=none -T /test/boot.ld -o linux.elf /test/boot.S)
 grep -h "warning:" /b/busybox.log /b/linux.log | sort | uniq -c || true

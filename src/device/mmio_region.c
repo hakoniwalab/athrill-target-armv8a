@@ -85,6 +85,20 @@ static MpuAddressRegionOperationType region_ops = {
 	.get_pointer = get_pointer,
 };
 
+/* A device of the board takes the place of the console of mpu_config.c. */
+static void make_room(uint64 start, uint64 size)
+{
+	uint32 i;
+
+	for (i = 0U; i < MPU_CONFIG_REGION_NUM; i++) {
+		MpuAddressRegionType *fixed = &mpu_address_map.map[i];
+
+		if ((start < (fixed->start + fixed->size)) && (fixed->start < (start + size))) {
+			fixed->size = 0U;
+		}
+	}
+}
+
 sint32 armv8a_mmio_register(uint64 start, uint64 size, const Armv8aMmioOps *ops, void *instance)
 {
 	MpuAddressRegionType *maps;
@@ -97,6 +111,7 @@ sint32 armv8a_mmio_register(uint64 start, uint64 size, const Armv8aMmioOps *ops,
 	if ((i == REGIONS_MAX) || (size == 0U) || ((start + size) < start)) {
 		return -1;
 	}
+	make_room(start, size);
 	maps = realloc(mpu_address_map.dynamic_map, sizeof(*maps) * (mpu_address_map.dynamic_map_num + 1U));
 	if (maps == NULL) {
 		return -1;
