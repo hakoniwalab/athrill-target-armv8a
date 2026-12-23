@@ -1,0 +1,1 @@
+dmesg -n 4; insmod rtmouse.ko; echo 1 > /dev/rtmotoren0; ./maze 7 7
