@@ -12,6 +12,9 @@ ARP and pings, and pings Linux itself. It checks that
   between them, with the same bytes and in the same order;
 - Linux counts no error and no lost packet.
 
+With ATHRILL_TEST_PARALLEL=<runs> Linux has four cores in threads of their own
+(DEBUG_FUNC_PARALLEL_CORES 1), and it is done that often.
+
 Both cards have the same cable: each frame in TCP behind its size in 4 bytes.
 """
 import os
@@ -31,6 +34,7 @@ OUR_IP = bytes([192, 168, 77, 1])
 LINUX_IP = bytes([192, 168, 77, 2])
 PINGS = 200
 LIMIT = 40			# seconds
+PARALLEL_RUNS = int(os.environ.get("ATHRILL_TEST_PARALLEL", "0"))
 
 
 def checksum(data):
@@ -120,8 +124,10 @@ def start_athrill(athrill, port, work):
         f.write("DEBUG_FUNC_REAL_TIME 1\nDEVICE_CONFIG_ETHERNET_TCP_PORT %d\n" % port)
         if os.environ.get("ATHRILL_TEST_JIT"):
             f.write("DEVICE_CONFIG_ARMV8A_JIT 1\nDEVICE_CONFIG_ARMV8A_JIT_THRESHOLD %s\n" % os.environ["ATHRILL_TEST_JIT"])
-    return [athrill, "-c1", "-m", "memory.txt", "-d", "device.txt", "-t", "800000000",
-            os.path.join(HERE, "build/linux-raspi4.elf")]
+        if PARALLEL_RUNS:
+            f.write("DEBUG_FUNC_PARALLEL_CORES 1\n")
+    return [athrill, "-c4" if PARALLEL_RUNS else "-c1", "-m", "memory.txt", "-d", "device.txt", "-t", "800000000",
+            os.path.join(HERE, "build/linux-raspi4-smp.elf" if PARALLEL_RUNS else "build/linux-raspi4.elf")]
 
 
 def start_qemu(port, work):
@@ -150,7 +156,7 @@ def check(peer, text):
     print("network: %d pings from Linux and %d to it answered" % (peer.linux_pings, len(peer.answers)))
 
 
-def main():
+def run():
     with tempfile.TemporaryDirectory() as work:
         port = free_port()
         if sys.argv[1] == "athrill":
@@ -168,6 +174,10 @@ def main():
             stop.cancel()
         with open(os.path.join(work, "all.txt"), encoding="utf-8", errors="replace") as f:
             check(peer, f.read())
+        with open(os.path.join(work, "error.txt"), encoding="utf-8", errors="replace") as f:
+            if PARALLEL_RUNS and sys.argv[1] == "athrill" and "INFO: 4 cores in threads" not in f.read():
+                sys.exit("network: the cores had no threads of their own")
 
 
-main()
+for _ in range(PARALLEL_RUNS or 1):
+    run()

@@ -400,7 +400,8 @@ the order (`stress.expected`; Linux on a real Arm processor prints the same):
 | code | a function is written anew while the other cores call it |
 | moves | floating point that goes from core to core, with signals |
 
-CTest: `linux-virt-threads` and `linux-raspi4-threads`, with `-jit` too.
+CTest: `linux-virt-threads` and `linux-raspi4-threads`, with `-jit` too, and
+`linux-network-threads`, the network's test below with four cores.
 
 ### The Raspberry Pi 4's board
 

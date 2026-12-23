@@ -198,6 +198,12 @@ if(BUILD_TESTING)
           set_tests_properties(linux-${board}-threads-jit PROPERTIES PROCESSORS 4)
         endif()
       endforeach()
+      add_athrill_test(linux-network-threads 16 "${CMAKE_COMMAND}" -E env ATHRILL_TEST_PARALLEL=3
+        "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/network.py" athrill $<TARGET_FILE:athrill3>)
+      set_tests_properties(linux-network-threads PROPERTIES PROCESSORS 4)
+      if(ATHRILL_ENABLE_JIT)
+        set_tests_properties(linux-network-threads-jit PROPERTIES PROCESSORS 4)
+      endif()
     endif()
     add_athrill_test(linux-network 16
       "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/network.py" athrill $<TARGET_FILE:athrill3>)

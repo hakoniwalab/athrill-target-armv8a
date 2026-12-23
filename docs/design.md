@@ -176,8 +176,8 @@ leaves the code out.
   barrier, in the executors and in the JIT's code.
 - Small programs, locks, changed translations and changed code are tested
   (`test/order`), and Linux with a load on its four cores
-  (`test/linux/run_parallel.sh`). ROS 2 and the network are not tested in this
-  mode yet.
+  (`test/linux/run_parallel.sh`), and its network (`test/linux/network.py`).
+  ROS 2 nodes ran in it too, which is not a test of this repository.
 - It is there to be like the real board, not to be fast: the cores wait for each
   other at each access to a device or the timer and at each TLBI. Under the
   load program of the test it takes about twice the time of the standard mode.
