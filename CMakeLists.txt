@@ -158,6 +158,12 @@ if(BUILD_TESTING)
       add_athrill_test(linux-${board} 16
         "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> ${board})
     endforeach()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux-raspi4-smp.elf")
+      foreach(board virt-smp raspi4-smp)
+        add_athrill_test(linux-${board} 16
+          "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> ${board})
+      endforeach()
+    endif()
     add_athrill_test(linux-network 16
       "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/network.py" athrill $<TARGET_FILE:athrill3>)
   endif()

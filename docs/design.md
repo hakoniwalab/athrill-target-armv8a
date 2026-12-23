@@ -144,6 +144,9 @@ the other cores do in the meantime is seen late:
 Neither depends on the host, so two runs do exactly the same, with the JIT and
 without.
 
+- Linux starts the cores as on the Raspberry Pi 4 (`spin-table`): the program file
+  has the part of the firmware that lets them wait (`test/linux/boot.S`). There
+  is no PSCI, and a core cannot be switched off.
 - An Inner Shareable TLBI is applied to every core at once.
 - A store-exclusive looks whether the memory still has what the load-exclusive
   found, instead of every store looking for monitors. A value that was changed

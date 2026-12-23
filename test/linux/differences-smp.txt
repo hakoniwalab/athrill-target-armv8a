@@ -1,0 +1,25 @@
+< arch_timer: cp15 timer(s) running at 62.50MHz (phys).
+< clocksource: arch_sys_counter: mask: 0x1ffffffffffffff max_cycles: 0x1cd42e208c, max_idle_ns: 881590405314 ns
+< sched_clock: 57 bits at 63MHz, resolution 16ns, wraps every 4398046511096ns
+> arch_timer: cp15 timer(s) running at 54.00MHz (phys).
+> clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0xc743ce346, max_idle_ns: 440795203123 ns
+> sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
+< Calibrating delay loop (skipped), value calculated using timer frequency.. 125.00 BogoMIPS (lpj=250000)
+> Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=216000)
+< CPU features: detected: 32-bit EL0 Support
+< BogoMIPS	: 125.00
+< Features	: fp asimd aes pmull sha1 sha2 crc32 cpuid
+> BogoMIPS	: 108.00
+> Features	: fp asimd crc32 cpuid
+< BogoMIPS	: 125.00
+< Features	: fp asimd aes pmull sha1 sha2 crc32 cpuid
+> BogoMIPS	: 108.00
+> Features	: fp asimd crc32 cpuid
+< BogoMIPS	: 125.00
+< Features	: fp asimd aes pmull sha1 sha2 crc32 cpuid
+> BogoMIPS	: 108.00
+> Features	: fp asimd crc32 cpuid
+< BogoMIPS	: 125.00
+< Features	: fp asimd aes pmull sha1 sha2 crc32 cpuid
+> BogoMIPS	: 108.00
+> Features	: fp asimd crc32 cpuid

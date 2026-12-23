@@ -294,7 +294,7 @@ test/linux/run_athrill.sh build/athrill3 raspi4
 
 `fetch.sh` downloads about 280 MB. Linux and BusyBox are GPL: their sources and
 the built files (`test/linux/build/`) are not part of this repository, and
-CTest has the tests `linux-virt` and `linux-raspi4` only where they are.
+CTest has the tests `linux-virt`, `linux-raspi4` and the ones with `-smp` only where they are.
 
 `build.sh` puts the kernel, the root file system and the Devicetree
 (`tools/generate_test_dtb.py`) into one file, `linux.elf`, which QEMU's `virt`
@@ -315,6 +315,26 @@ checks that
 | `32-bit EL0 Support` | AArch32 is left out (docs/design.md) |
 | `Features` without `aes pmull sha1 sha2` | the Raspberry Pi 4 does not have the cryptographic instructions; QEMU's Cortex-A72 does |
 
+### Four cores
+
+`linux-smp.elf` and `linux-raspi4-smp.elf` have the same kernel and root file
+system, and a Devicetree with four cores:
+
+```bash
+test/linux/run_athrill.sh build/athrill3 virt-smp
+test/linux/run_athrill.sh build/athrill3 raspi4-smp
+```
+
+`boot.S` does what the Raspberry Pi 4's firmware does with the other cores: they
+wait in the memory's first page until Linux writes the address where they start
+(`spin-table`). `commands-smp.txt` follows after `commands.txt`: a program on
+each core, sums on all four at the same time, a chain of pipes, and that each
+core has had interrupts from the others and from its timer. The output is
+compared with that of QEMU's four cores (`qemu-smp.expected`, by
+`test/linux/run_qemu.sh smp`), and the three runs have to be the same in every
+character, with the number of instructions of each core. The differences from
+QEMU are those above, the processor's once for each core.
+
 ### The Raspberry Pi 4's board
 
 `linux-raspi4.elf` has the same kernel and root file system with the Devicetree
@@ -322,7 +342,7 @@ that Linux has for the Raspberry Pi 4 Model B. `raspi4.dts` adds what the
 firmware adds on the board (256 MB of memory, the kernel's arguments, the root
 file system's place, the PL011 as the console) and differs in these things:
 
-- one core (`nr_cpus=1`);
+- one core (`nr_cpus=1`), but for the test with four;
 - the clock driver reads the registers instead of asking the firmware, which
   runs on a processor that Athrill does not have. The red LED is off for the
   same reason.

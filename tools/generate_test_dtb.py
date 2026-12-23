@@ -4,7 +4,8 @@
     python3 tools/generate_test_dtb.py [--check]
         test/interrupt/board.dtb and test/uart/board.dtb
     python3 tools/generate_test_dtb.py --linux <size of rootfs.cpio> <output>
-        the board of test/linux, which says where the root file system is
+        the board of test/linux, which says where the root file system is;
+        --linux-smp: the same with four cores
 
 The boards below are the source: nodes as dictionaries, a property being a list
 of cells or a tuple of strings. The addresses and interrupts are those of QEMU's
@@ -22,6 +23,13 @@ CPUS = {
     "#address-cells": [1],
     "#size-cells": [0],
     "cpu@0": {"device_type": ("cpu",), "compatible": ("arm,cortex-a72",), "reg": [0]},
+}
+RELEASE = 0x400000D8		# test/linux/boot.S: where the cores look for their start, as on the Raspberry Pi 4
+FOUR_CPUS = {
+    "#address-cells": [1],
+    "#size-cells": [0],
+    **{"cpu@%d" % i: {"device_type": ("cpu",), "compatible": ("arm,cortex-a72",), "reg": [i],
+                      "enable-method": ("spin-table",), "cpu-release-addr": [0, RELEASE + 8 * i]} for i in range(4)},
 }
 INTERRUPT_CONTROLLER = {
     "compatible": ("arm,gic-400",),
@@ -268,11 +276,12 @@ def node(name, content, names):
     return out + struct.pack(">I", 2)
 
 
-def blob(root):
+def blob(root, reserve=None):
+    """reserve: the start and the size of memory that the kernel leaves alone"""
     names = {}
     structure = node("", root, names) + struct.pack(">I", 9)
     strings = b"".join(name.encode() + b"\0" for name in names)
-    reserved = b"\0" * 16
+    reserved = (struct.pack(">QQ", *reserve) if reserve else b"") + b"\0" * 16
     at = 40 + len(reserved)
     total = at + len(structure) + len(strings)
     return struct.pack(">10I", 0xD00DFEED, total, at, at + len(structure), 40, 17, 16, 0,
@@ -283,6 +292,10 @@ def main():
     if sys.argv[1:2] == ["--linux"]:
         with open(sys.argv[3], "wb") as f:
             f.write(blob(linux_board(int(sys.argv[2]))))
+        return
+    if sys.argv[1:2] == ["--linux-smp"]:
+        with open(sys.argv[3], "wb") as f:
+            f.write(blob({**linux_board(int(sys.argv[2])), "cpus": FOUR_CPUS}, (0x40000000, 0x1000)))
         return
     for name, content in {**BOARDS, "gpio": gpio_board(), "raspi4": raspi4_board(), "raspimouse": raspimouse_board()}.items():
         path = os.path.join(ROOT, "test", name, "board.dtb")
