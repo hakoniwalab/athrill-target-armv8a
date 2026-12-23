@@ -193,6 +193,59 @@ What Athrill does not show: a kernel that gives both tasks the same ASID runs
 here, but not on QEMU. Athrill's TLB forgets the task's translations at each
 write of TTBR0_EL1, whatever the ASID.
 
+## The UART (`test/uart`)
+
+`uart.elf` checks athrill-device's PL011 against QEMU's: the registers after
+reset and which bits they keep, the identification, the transmit interrupt and
+its way to the GIC, and four lines that are typed in, received by polling and
+by interrupts. `lines.txt` is typed at the program's prompts, on QEMU by
+`test/linux/console.py`, on Athrill by the model itself
+(`DEVICE_CONFIG_PL011_RX_FILE`).
+
+```bash
+test/uart/build.sh
+test/run.sh build/athrill3 uart
+```
+
+QEMU receives without a time and without overruns: the trigger levels, the
+receive timeout and the overrun are in athrill-device's `tests/test_pl011_uart.c`.
+
+## Linux (`test/linux`)
+
+Raspberry Pi's Linux 6.12.123, small (`linux.config` has what it has beyond
+`allnoconfig`), with BusyBox 1.36.1 as its root file system in memory:
+
+```bash
+docker build -t athrill-armv8a-toolchain docker/
+test/linux/fetch.sh ../linux-src
+test/linux/build.sh ../linux-src
+cmake -S . -B build && cmake --build build -j4
+test/linux/run_athrill.sh build/athrill3
+```
+
+`fetch.sh` downloads about 280 MB. Linux and BusyBox are GPL: their sources and
+the built files (`test/linux/build/`) are not part of this repository, and
+CTest has the test `linux` only where they are.
+
+`build.sh` puts the kernel, the root file system and the Devicetree
+(`tools/generate_test_dtb.py`) into one file, `linux.elf`, which QEMU's `virt`
+machine and Athrill run unchanged. The 14 lines of `commands.txt` are typed
+into its shell: files, pipes, signals, sleeping processes, a calculation with
+floating-point numbers, sums of files. `run_athrill.sh` boots it three times and
+checks that
+
+- the three outputs are the same to the last character, with the kernel's times
+  (microseconds) and the number of instructions, which
+  `DEVICE_CONFIG_ARMV8A_INSTRUCTIONS 1` prints at the end;
+- without the times, the output is QEMU's (`qemu.expected`, by
+  `test/linux/run_qemu.sh`) but for the lines of `differences.txt`:
+
+| Lines | Why |
+|---|---|
+| `arch_timer`, `clocksource`, `sched_clock`, `Calibrating delay loop`, `BogoMIPS` | the timer runs at 54 MHz, as on the Raspberry Pi 4; QEMU's at 62.5 MHz |
+| `32-bit EL0 Support` | AArch32 is left out (docs/design.md) |
+| `Features` without `aes pmull sha1 sha2` | the Raspberry Pi 4 does not have the cryptographic instructions; QEMU's Cortex-A72 does |
+
 ## The decoder
 
 athrill-arm-common's `tools/crosscheck_a64_decoder.py` compares the decoder

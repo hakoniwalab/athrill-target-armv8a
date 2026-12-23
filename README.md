@@ -10,14 +10,14 @@ Hakoniwa simulation.
 
 Stage 2 of 6 is done: exceptions, system registers, virtual memory, interrupts
 and the timers work, and a small operating system runs two tasks with them. Of
-stage 3 the first part is there: floating point and SIMD, so that every
-instruction of the Raspberry Pi 4's processor runs.
+stage 3 floating point and SIMD are there, and Raspberry Pi's Linux 6.12 boots to
+a shell on a board with the addresses of QEMU's `virt` machine.
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
 | 2 | Exceptions, system registers, virtual memory, interrupts and timers, a small operating system with two tasks | done |
-| 3 | Linux on one core | floating point and SIMD done |
+| 3 | Linux on one core | boots to a shell on a board like QEMU's `virt`; not yet on the Raspberry Pi 4's |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
 | 5 | Hakoniwa and MuJoCo | not started |
 | 6 | ROS 2 | not started |
@@ -57,7 +57,7 @@ starts in). Without one there is no interrupt controller. An example is
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources
-- [docs/testing.md](docs/testing.md): how the instructions, floating point and SIMD, exceptions, address translation, interrupts and a small operating system are checked
+- [docs/testing.md](docs/testing.md): how the instructions, floating point and SIMD, exceptions, address translation, interrupts, the UART, a small operating system and Linux are checked
 
 ## Licence
 

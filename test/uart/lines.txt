@@ -1,0 +1,4 @@
+one character at a time
+with a FIFO and the interrupt, a line that is longer than the 16 characters of the FIFO
+x
+the end

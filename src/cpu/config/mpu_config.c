@@ -1,10 +1,11 @@
 /*
  * The memory map's fixed part. ROM and RAM come from memory.txt.
  *
- * Until the board's devices come from a Devicetree, the only device is a
- * console at the address of QEMU's `virt` machine's UART, so that one test
- * program runs on both: a byte written to its data register is printed, and
- * its flag register always says ready.
+ * Without a UART in the board's Devicetree the only device is a console at the
+ * address of QEMU's `virt` machine's UART, so that one test program runs on
+ * both: a byte written to its data register is printed, and its flag register
+ * always says ready. A device of the Devicetree at that address replaces it
+ * (mmio_region.c).
  */
 #include "mpu.h"
 #include "cpu_config.h"

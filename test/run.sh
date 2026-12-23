@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs a test program on Athrill and compares its output with the expected
 # output, which QEMU made (test/<program>/build.sh):
-#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks>
+#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks|uart>
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 program="$2"
 dir="$(cd "$(dirname "$0")" && pwd)/$program"
@@ -17,7 +17,10 @@ trap 'rm -rf "$work"' EXIT
 cd "$work" || exit 1
 devices=
 if [ -f "$dir/device.txt" ]; then
-  cp "$dir/device.txt" "$dir/../interrupt/board.dtb" .
+  board="$dir/board.dtb"
+  [ -f "$board" ] || board="$dir/../interrupt/board.dtb"
+  cp "$dir/device.txt" "$board" .
+  [ ! -f "$dir/lines.txt" ] || cp "$dir/lines.txt" .
   devices="-d device.txt"
 fi
 # The program's output starts after the core's last start-up line. The core

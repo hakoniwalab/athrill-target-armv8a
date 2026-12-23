@@ -10,8 +10,33 @@
 #include "gic.h"
 #include "std_device_ops.h"
 #include "std_errno.h"
+#include "cpuemu_ops.h"
+#include <stdio.h>
+#include <stdlib.h>
 
 std_bool armv8a_device_accessed = FALSE;
+
+/* At the end of a run: two runs that did the same have the same numbers. */
+static void print_instructions(void)
+{
+	int i;
+
+	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
+		printf("ARMV8A: core %d: %llu instructions\n", i, (unsigned long long)virtual_cpu.cores[i].core.instructions);
+	}
+	(void)fflush(stdout);
+}
+
+/* DEVICE_CONFIG_ARMV8A_INSTRUCTIONS 1 */
+static void count_instructions(void)
+{
+	static std_bool registered = FALSE;
+	uint32 on = 0U;
+
+	if (!registered && (cpuemu_get_devcfg_value("DEVICE_CONFIG_ARMV8A_INSTRUCTIONS", &on) == STD_E_OK) && (on != 0U)) {
+		registered = (atexit(print_instructions) == 0);
+	}
+}
 
 void device_init(CpuType *cpu, DeviceClockType *clock)
 {
@@ -22,6 +47,7 @@ void device_init(CpuType *cpu, DeviceClockType *clock)
 	clock->can_skip_clock = TRUE;
 	clock->is_halt = FALSE;
 	armv8a_device_tree_build();
+	count_instructions();
 }
 
 void device_reset(CpuType *cpu, DeviceClockType *clock)
