@@ -3,6 +3,7 @@
  * the exceptions.
  */
 #include "armv8a_memory.h"
+#include "a64_jit.h"
 #include "arm_common/a64_pseudo_mmu.h"
 #include "bus.h"
 #include "device_access.h"
@@ -357,6 +358,9 @@ static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 physical)
 			return NULL;
 		}
 		*slot = page;
+	}
+	else {
+		a64_jit_forget_page(page);
 	}
 	memset(page, 0, sizeof(*page));
 	page->base = physical;

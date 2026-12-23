@@ -16,6 +16,37 @@
 
 One instruction takes one clock.
 
+## The JIT
+
+A block is a run of instructions within one 4 KiB page. One is translated when
+the pc has come to its first instruction 16 times
+(`DEVICE_CONFIG_ARMV8A_JIT_THRESHOLD`).
+
+- `src/cpu/jit/a64_jit_gen.c` comes from the same tables as the executors. For
+  each instruction it says what a block does with it: host code of its own
+  (integer arithmetic, conditions, branches), a call of its executor (loads,
+  stores, floating point, SIMD), or the block ends before it (exceptions,
+  system registers, WFI).
+- `src/cpu/jit/a64_jit_emit.c` makes the host code, a function for each
+  pseudo-code function with the same inputs, through the block builder of
+  Athrill's core (`src/main/jit/athrill_jit.h`).
+- `src/cpu/jit/a64_jit.c` finds, makes and runs the blocks. They belong to the
+  decode cache's pages, so to the physical address, and are used only at the
+  virtual address they were made for.
+
+How it stays the same as the interpreter:
+
+- A block runs only when all its instructions fit into the clocks that are
+  left, so timers and devices come at the same clock.
+- An exception or a device access ends the block after its instruction, and
+  the clock is set before an executor is called.
+- Before a block runs its instructions are compared with the memory, as the
+  interpreter does for each one. A program that changes code ahead of itself
+  needs the cache maintenance and the ISB that the architecture asks for, and
+  both end a block.
+- Interrupts, an Illegal Execution state, a branch to itself and the idle
+  function are the interpreter's.
+
 ## Exceptions and system registers
 
 The processor has EL0, EL1 and EL2 and starts at EL2, as the Raspberry Pi 4's

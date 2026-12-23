@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs a test program on Athrill and compares its output with the expected
-# output, which QEMU made (test/<program>/build.sh):
+# output, which QEMU made (test/<program>/build.sh). With ATHRILL_TEST_JIT=<n>
+# it runs with the JIT, which translates code after n visits:
 #   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks|uart|gpio>
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 program="$2"
@@ -23,14 +24,23 @@ if [ -f "$dir/device.txt" ]; then
   [ ! -f "$dir/lines.txt" ] || cp "$dir/lines.txt" .
   devices="-d device.txt"
 fi
+if [ -n "$ATHRILL_TEST_JIT" ]; then
+  printf 'DEVICE_CONFIG_ARMV8A_JIT 1\nDEVICE_CONFIG_ARMV8A_JIT_THRESHOLD %s\n' "$ATHRILL_TEST_JIT" >> device.txt
+  devices="-d device.txt"
+fi
 # The program's output starts after the core's last start-up line. The core
 # tells of accesses to addresses without memory; the exception and the MMU test make them.
 # Lines that start with "# " depend on the time, which is real time on QEMU.
-if "$athrill" -c1 -m "$dir/memory.txt" $devices -t $clocks "$dir/$program.elf" \
+if "$athrill" -c1 -m "$dir/memory.txt" $devices -t $clocks "$dir/$program.elf" 2> error.txt \
   | sed '1,/^DEBUG_FUNC_FT_LOG_SIZE/d' \
   | grep -v '^# \|^search_region\|^mpu_[gp][eu]t_\|^ERROR:can not load data' | sed '/^end$/q' | diff "$dir/$program.expected" -; then
   echo "$program: $(wc -l < "$dir/$program.expected") lines as QEMU"
+  if [ -n "$ATHRILL_TEST_JIT" ] && ! grep '^INFO: JIT: [1-9]' error.txt; then
+    echo "$program: the JIT did not run"
+    exit 1
+  fi
 else
+  cat error.txt
   echo "$program: differs from QEMU"
   exit 1
 fi

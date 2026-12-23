@@ -9,6 +9,7 @@
 #include "athrill_idle_spin_halt.h"
 #include "device_access.h"
 #include "a64_exec.h"
+#include "a64_jit.h"
 #include "armv8a_system.h"
 #include "arm_common/a64_pseudo_interrupt.h"
 #include <stdio.h>
@@ -47,8 +48,11 @@ static void clear_decode_cache(TargetCoreType *core)
 	uint32 i;
 
 	for (i = 0U; i < ARMV8A_DECODE_DIRECTORY_SIZE; i++) {
-		free(core->decode_pages[i]);
-		core->decode_pages[i] = NULL;
+		if (core->decode_pages[i] != NULL) {
+			a64_jit_forget_page(core->decode_pages[i]);
+			free(core->decode_pages[i]);
+			core->decode_pages[i] = NULL;
+		}
 	}
 }
 
@@ -137,6 +141,28 @@ static void take_interrupt(TargetCoreType *core)
 	}
 }
 
+Std_ReturnType armv8a_complete_instruction(TargetCoreType *core, uint32 insn, Std_ReturnType err)
+{
+	if (err != STD_E_OK) {
+		if (err == STD_E_DECODE) {
+			err = a64_undefined(core);
+		}
+		if (err != A64_E_EXCEPTION) {
+			report_stop(core, insn);
+			return err;
+		}
+		core->vector = core->next_pc;
+	}
+	core->reg.pc = core->next_pc;
+	return STD_E_OK;
+}
+
+static inline void count_instructions(TargetCoreType *core, uint64 count)
+{
+	core->instructions += count;
+	virtual_cpu.cores[core->core_id].elaps += count;
+}
+
 /* One instruction, one clock; an instruction that takes an exception too */
 static inline Std_ReturnType execute_one(TargetCoreType *core)
 {
@@ -149,20 +175,11 @@ static inline Std_ReturnType execute_one(TargetCoreType *core)
 	if (err == STD_E_OK) {
 		err = (core->reg.pstate.il == 0U) ? execute(core, insn) : a64_illegal_state(core);
 	}
-	if (err != STD_E_OK) {
-		if (err == STD_E_DECODE) {
-			err = a64_undefined(core);
-		}
-		if (err != A64_E_EXCEPTION) {
-			report_stop(core, insn);
-			return err;
-		}
-		core->vector = core->next_pc;
+	err = armv8a_complete_instruction(core, insn, err);
+	if (err == STD_E_OK) {
+		count_instructions(core, 1U);
 	}
-	core->reg.pc = core->next_pc;
-	core->instructions++;
-	virtual_cpu.cores[core->core_id].elaps++;
-	return STD_E_OK;
+	return err;
 }
 
 Std_ReturnType cpu_supply_clock(CoreIdType id)
@@ -193,6 +210,41 @@ Std_ReturnType cpu_supply_clock(CoreIdType id)
 	return err;
 }
 
+#ifdef ATHRILL_ENABLE_JIT
+/* cpu_supply_clocks() with blocks of host code where there are any */
+static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
+{
+	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	Std_ReturnType err = STD_E_OK;
+	std_bool start = FALSE;		/* a batch can begin anywhere */
+	uint64 n = 0U;
+
+	while ((n < max_clocks) && !core->is_halt && !armv8a_device_accessed) {
+		uint64 pc = core->reg.pc;
+		uint64 count = a64_jit_run(core, max_clocks - n, clock, &start, &err);
+
+		if (count == 0U) {
+			(*clock)++;
+			count = 1U;
+			err = cpu_supply_clock(core_id);
+			if (core->reg.pc != (pc + 4U)) {
+				start = TRUE;
+			}
+		}
+		else {
+			count_instructions(core, (err == STD_E_OK) ? count : (count - 1U));	/* not the one that stopped the core */
+		}
+		n += count;
+		if (err != STD_E_OK) {
+			break;
+		}
+	}
+	armv8a_device_accessed = FALSE;
+	*executed = n;
+	return err;
+}
+#endif
+
 /*
  * Batched execution (ATHRILL_TARGET_BATCH_CLOCKS, see std_cpu_ops.h): it goes
  * on until the core halts or accesses a device.
@@ -203,6 +255,11 @@ Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *
 	Std_ReturnType err = STD_E_OK;
 	uint64 n = 0U;
 
+#ifdef ATHRILL_ENABLE_JIT
+	if (a64_jit_enabled()) {
+		return supply_clocks_jit(core_id, max_clocks, clock, executed);
+	}
+#endif
 	while ((n < max_clocks) && !core->is_halt && !armv8a_device_accessed) {
 		(*clock)++;
 		n++;

@@ -42,7 +42,7 @@ typedef Std_ReturnType (*A64Executor)(struct TargetCoreTypeTag *core, uint32 ins
  * the one it was decoded from.
  */
 #define ARMV8A_DECODE_PAGE_ENTRIES (ARMV8A_PAGE_SIZE / 4U)
-#define ARMV8A_DECODE_DIRECTORY_SIZE 4096U
+#define ARMV8A_DECODE_DIRECTORY_SIZE 262144U	/* pages: 1 GiB without two at one place */
 
 typedef struct {
 	uint32 insn;
@@ -53,6 +53,9 @@ typedef struct {
 	uint64 base;
 	const uint8 *code;	/* the page's instructions in the host */
 	Armv8aDecodedInsn entries[ARMV8A_DECODE_PAGE_ENTRIES];
+#ifdef ATHRILL_ENABLE_JIT
+	struct Armv8aJitPageTag *jit;	/* the blocks of host code (a64_jit.c); NULL: none */
+#endif
 } Armv8aDecodePage;
 
 /*

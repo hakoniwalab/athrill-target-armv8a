@@ -1,0 +1,100 @@
+/*
+ * The translation of single instructions. Each instruction the JIT makes host
+ * code of has a function here, named after its pseudo-code in
+ * athrill-arm-common and with the same inputs; a64_jit_gen.c (generated) fills
+ * them in from the instruction's fields.
+ */
+#ifndef ATHRILL_ARMV8A_A64_JIT_EMIT_H
+#define ATHRILL_ARMV8A_A64_JIT_EMIT_H
+
+#include "target_cpu.h"
+#include "a64_decode.h"
+#include "athrill_jit.h"
+#include "arm_common/a64_pseudo_dp.h"
+#include "arm_common/a64_pseudo_branch.h"
+
+#define A64_JIT_BLOCK_MAX 64U		/* instructions */
+
+typedef enum {
+	A64_JIT_DONE = 0,	/* host code; the block goes on */
+	A64_JIT_END,		/* host code, and the block ends here: the pc is set */
+	A64_JIT_CALL,		/* the block calls the instruction's executor */
+	A64_JIT_STOP,		/* not in a block: the interpreter runs it */
+} A64JitResult;
+
+/* What a running block needs besides the core */
+typedef struct {
+	uint64 *clock;
+	uint64 start_clock;	/* when the block began */
+	Std_ReturnType err;	/* of a called executor: the core stops */
+	uint64 scratch;
+	uint64 scratch2;
+} A64JitContext;
+
+/* An exit in the middle of the block; its code is behind the block's end. */
+typedef struct {
+	AthrillJitLabel *label;
+	uint32 count;		/* the instructions up to it */
+	std_bool to_target;	/* a taken branch; FALSE: the pc is set already */
+	uint64 target;
+} A64JitExit;
+
+/* The block that is being translated */
+typedef struct {
+	AthrillJitBuilder *b;
+	uint64 pc;		/* the instruction's virtual address */
+	uint32 count;		/* the block's instructions, this one included */
+	A64JitExit exits[A64_JIT_BLOCK_MAX];
+	uint32 exit_num;
+} A64JitEmitter;
+
+typedef A64JitResult (*A64JitTranslator)(A64JitEmitter *e, uint32 insn);
+
+/* a64_jit_gen.c; NULL: not in a block */
+extern const A64JitTranslator a64_jit_translators[A64_ID_NUM];
+
+/* Leaves the block with the pc at a known address. */
+void a64_jit_exit_to(A64JitEmitter *e, uint64 target);
+
+/* Leaves the block in its middle: the label to jump to for it. */
+AthrillJitLabel *a64_jit_new_exit(A64JitEmitter *e, std_bool to_target, uint64 target);
+
+/* Any instruction whose executor changes only registers and memory */
+A64JitResult a64_jit_call(A64JitEmitter *e, uint32 insn);
+
+/* The hints, barriers and prefetches of exec_no_operation() */
+A64JitResult a64_jit_no_operation(A64JitEmitter *e, uint32 insn);
+
+/* ISB: what follows is fetched again, so the block ends */
+A64JitResult a64_jit_synchronize(A64JitEmitter *e, uint32 insn);
+
+A64JitResult a64_jit_addsub_imm(A64JitEmitter *e, const a64_addsub_imm_input_type *in);
+A64JitResult a64_jit_addsub_shift(A64JitEmitter *e, const a64_addsub_shift_input_type *in);
+A64JitResult a64_jit_addsub_ext(A64JitEmitter *e, const a64_addsub_ext_input_type *in);
+A64JitResult a64_jit_logical_imm(A64JitEmitter *e, const a64_logical_imm_input_type *in);
+A64JitResult a64_jit_logical_shift(A64JitEmitter *e, const a64_logical_shift_input_type *in);
+A64JitResult a64_jit_movn(A64JitEmitter *e, const a64_movewide_input_type *in);
+A64JitResult a64_jit_movz(A64JitEmitter *e, const a64_movewide_input_type *in);
+A64JitResult a64_jit_movk(A64JitEmitter *e, const a64_movewide_input_type *in);
+A64JitResult a64_jit_sbfm(A64JitEmitter *e, const a64_bitfield_input_type *in);
+A64JitResult a64_jit_bfm(A64JitEmitter *e, const a64_bitfield_input_type *in);
+A64JitResult a64_jit_ubfm(A64JitEmitter *e, const a64_bitfield_input_type *in);
+A64JitResult a64_jit_extr(A64JitEmitter *e, const a64_extract_input_type *in);
+A64JitResult a64_jit_adr(A64JitEmitter *e, const a64_adr_input_type *in);
+A64JitResult a64_jit_adrp(A64JitEmitter *e, const a64_adr_input_type *in);
+A64JitResult a64_jit_lslv(A64JitEmitter *e, const a64_binary_input_type *in);
+A64JitResult a64_jit_lsrv(A64JitEmitter *e, const a64_binary_input_type *in);
+A64JitResult a64_jit_asrv(A64JitEmitter *e, const a64_binary_input_type *in);
+A64JitResult a64_jit_udiv(A64JitEmitter *e, const a64_binary_input_type *in);
+A64JitResult a64_jit_madd(A64JitEmitter *e, const a64_madd_input_type *in);
+A64JitResult a64_jit_maddl(A64JitEmitter *e, const a64_maddl_input_type *in);
+A64JitResult a64_jit_condsel(A64JitEmitter *e, const a64_condsel_input_type *in);
+A64JitResult a64_jit_b(A64JitEmitter *e, const a64_b_input_type *in);
+A64JitResult a64_jit_bl(A64JitEmitter *e, const a64_b_input_type *in);
+A64JitResult a64_jit_bcond(A64JitEmitter *e, const a64_bcond_input_type *in);
+A64JitResult a64_jit_cb(A64JitEmitter *e, const a64_cb_input_type *in);
+A64JitResult a64_jit_tb(A64JitEmitter *e, const a64_tb_input_type *in);
+A64JitResult a64_jit_br(A64JitEmitter *e, const a64_br_input_type *in);
+A64JitResult a64_jit_blr(A64JitEmitter *e, const a64_br_input_type *in);
+
+#endif
