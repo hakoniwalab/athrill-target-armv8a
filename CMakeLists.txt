@@ -127,7 +127,10 @@ if(BUILD_TESTING)
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()
   # Linux is GPL and not in this repository: the test is there after test/linux/build.sh.
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux.elf")
-    add_test(NAME linux COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3>)
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux-raspi4.elf")
+    foreach(board virt raspi4)
+      add_test(NAME linux-${board}
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> ${board})
+    endforeach()
   endif()
 endif()

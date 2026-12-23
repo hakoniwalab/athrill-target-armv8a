@@ -220,12 +220,13 @@ docker build -t athrill-armv8a-toolchain docker/
 test/linux/fetch.sh ../linux-src
 test/linux/build.sh ../linux-src
 cmake -S . -B build && cmake --build build -j4
-test/linux/run_athrill.sh build/athrill3
+test/linux/run_athrill.sh build/athrill3 virt
+test/linux/run_athrill.sh build/athrill3 raspi4
 ```
 
 `fetch.sh` downloads about 280 MB. Linux and BusyBox are GPL: their sources and
 the built files (`test/linux/build/`) are not part of this repository, and
-CTest has the test `linux` only where they are.
+CTest has the tests `linux-virt` and `linux-raspi4` only where they are.
 
 `build.sh` puts the kernel, the root file system and the Devicetree
 (`tools/generate_test_dtb.py`) into one file, `linux.elf`, which QEMU's `virt`
@@ -245,6 +246,29 @@ checks that
 | `arch_timer`, `clocksource`, `sched_clock`, `Calibrating delay loop`, `BogoMIPS` | the timer runs at 54 MHz, as on the Raspberry Pi 4; QEMU's at 62.5 MHz |
 | `32-bit EL0 Support` | AArch32 is left out (docs/design.md) |
 | `Features` without `aes pmull sha1 sha2` | the Raspberry Pi 4 does not have the cryptographic instructions; QEMU's Cortex-A72 does |
+
+### The Raspberry Pi 4's board
+
+`linux-raspi4.elf` has the same kernel and root file system with the Devicetree
+that Linux has for the Raspberry Pi 4 Model B. `raspi4.dts` adds what the
+firmware adds on the board (256 MB of memory, the kernel's arguments, the root
+file system's place, the PL011 as the console) and differs in two things:
+
+- one core (`nr_cpus=1`);
+- the clock driver reads the registers instead of asking the firmware, which
+  runs on a processor that Athrill does not have.
+
+Athrill's own board is `test/raspi4/board.dtb` (`tools/generate_test_dtb.py`):
+the GIC, the timer and the PL011 at the Raspberry Pi 4's addresses, and as
+registers without a function the clocks (CPRMAN), GPIO and AUX. The clocks have
+the values that give the UART 48 MHz and the VPU 500 MHz. Devices that Linux
+has no driver for in this configuration are not there.
+
+The QEMU of the toolchain image has no Raspberry Pi 4, so the kernel's messages
+are not compared for this board. From the shell's first prompt on, the output
+is compared with that of QEMU's `virt`: only the model's name, the size of the
+memory, and the two lines of the processor explained above differ
+(`differences-raspi4.txt`).
 
 ## The decoder
 
