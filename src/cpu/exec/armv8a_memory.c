@@ -1,93 +1,399 @@
 /*
- * Data accesses through the bus, and the exceptions of data accesses.
+ * The slow way of the memory accesses: translation, alignment, devices, and
+ * the exceptions.
  */
 #include "armv8a_memory.h"
-#include "arm_common/a64_pseudo_exception.h"
+#include "arm_common/a64_pseudo_mmu.h"
 #include "bus.h"
 #include "device_access.h"
+#include "mpu_ops.h"
+#include <stdlib.h>
 
-Std_ReturnType armv8a_alignment_fault(TargetCoreType *core, uint64 address, std_bool write)
-{
-	return a64_data_abort(core, address, A64_FSC_ALIGNMENT, write);
-}
+#define ZVA_SIZE 64U
 
-Std_ReturnType armv8a_sp_alignment_fault(TargetCoreType *core)
-{
-	return a64_sp_alignment_fault(core);
-}
+/* ------------------------------------------------------------------ */
+/* Physical memory */
 
-/*
- * The size of the bus accesses an access is made of: the access itself when
- * it is aligned (a 64-bit one as two words, the bus is 32 bits wide), bytes
- * when it is not.
- */
-static uint32 bus_unit(uint64 address, uint32 size)
+/* The host's memory from a physical address on; NULL when not all of it is in one region of ROM or RAM */
+static uint8 *host_memory(TargetCoreType *core, uint64 physical, uint32 size, std_bool *writable)
 {
-	if ((address & (size - 1U)) != 0U) {
-		return 1U;
+	Armv8aMemoryWindow *window = &core->memory_window;
+	AthrillAddrType start;
+	AthrillAddrType length;
+
+	if (!window->valid || (physical < window->start) || (physical >= window->end)) {
+		window->valid = FALSE;
+		if (mpu_get_memory_window(core->core_id, physical, &start, &length, &window->data, &window->writable) != STD_E_OK) {
+			return NULL;
+		}
+		window->start = start;
+		window->end = start + length;
+		window->valid = TRUE;
 	}
-	if (size == 8U) {
-		return 4U;
+	if (size > (window->end - physical)) {
+		return NULL;
 	}
-	return size;
+	*writable = window->writable;
+	return window->data + (physical - window->start);
 }
 
-/* Where there is no memory or device, the access is a synchronous External abort. */
-Std_ReturnType armv8a_memory_read_bus(TargetCoreType *core, uint64 address, uint32 size, uint64 *value)
+Std_ReturnType A64PhysicalRead64(TargetCoreType *core, uint64 address, uint64 *value)
 {
-	uint32 unit = bus_unit(address, size);
-	uint64 result = 0U;
-	uint32 offset;
+	std_bool writable;
+	const uint8 *data = host_memory(core, address, 8U, &writable);
+	uint32 low;
+	uint32 high;
+
+	if (data != NULL) {
+		*value = armv8a_host_read(data, 8U);
+		return STD_E_OK;
+	}
+	if ((bus_get_data32(core->core_id, address, &low) != STD_E_OK)
+		|| (bus_get_data32(core->core_id, address + 4U, &high) != STD_E_OK)) {
+		return STD_E_SEGV;
+	}
+	*value = ((uint64)high << 32U) | low;
+	return STD_E_OK;
+}
+
+/* One access of 1, 2 or 4 bytes on the bus */
+static Std_ReturnType bus_read(TargetCoreType *core, uint64 physical, uint32 size, uint32 *value)
+{
+	uint8 data8 = 0U;
+	uint16 data16 = 0U;
 	Std_ReturnType err;
 
 	armv8a_device_accessed = TRUE;
-	for (offset = 0U; offset < size; offset += unit) {
-		uint8 data8 = 0U;
-		uint16 data16 = 0U;
-		uint32 data32 = 0U;
+	switch (size) {
+	case 1U:
+		err = bus_get_data8(core->core_id, physical, &data8);
+		*value = data8;
+		return err;
+	case 2U:
+		err = bus_get_data16(core->core_id, physical, &data16);
+		*value = data16;
+		return err;
+	default:
+		return bus_get_data32(core->core_id, physical, value);
+	}
+}
 
-		if (unit == 1U) {
-			err = bus_get_data8(core->core_id, address + offset, &data8);
-			data32 = data8;
+static Std_ReturnType bus_write(TargetCoreType *core, uint64 physical, uint32 size, uint32 value)
+{
+	armv8a_device_accessed = TRUE;
+	switch (size) {
+	case 1U:
+		return bus_put_data8(core->core_id, physical, (uint8)value);
+	case 2U:
+		return bus_put_data16(core->core_id, physical, (uint16)value);
+	default:
+		return bus_put_data32(core->core_id, physical, value);
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Translation, through the TLB */
+
+static uint64 tag_when(uint32 allowed, A64PermissionType permission, uint64 page)
+{
+	return ((allowed & A64_ALLOWED(permission)) != 0U) ? page : ARMV8A_TLB_NONE;
+}
+
+static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64TranslationType *translation, Armv8aTlbEntry *entry)
+{
+	uint32 allowed = (el == 0U) ? translation->allowed_el0 : translation->allowed_high;
+	uint64 page = address & ~(uint64)ARMV8A_PAGE_MASK;
+	std_bool writable = FALSE;
+
+	entry->read_tag = tag_when(allowed, A64Permission_READ, page);
+	entry->write_tag = tag_when(allowed, A64Permission_WRITE, page);
+	entry->execute_tag = tag_when(allowed, A64Permission_EXECUTE, page);
+	entry->physical = translation->address & ~(uint64)ARMV8A_PAGE_MASK;
+	entry->mask = translation->mask;
+	entry->read_data = host_memory(core, entry->physical, ARMV8A_PAGE_SIZE, &writable);
+	entry->write_data = writable ? entry->read_data : NULL;
+	entry->page = page | ARMV8A_TLB_VALID;
+	if (!translation->global) {
+		entry->page |= ARMV8A_TLB_NOT_GLOBAL;
+		core->tlb_not_global = TRUE;
+	}
+	if (!translation->disabled && a64_is_device_memory(translation)) {
+		entry->page |= ARMV8A_TLB_DEVICE;
+	}
+}
+
+static uint64 tag_of(const Armv8aTlbEntry *entry, A64PermissionType permission)
+{
+	switch (permission) {
+	case A64Permission_READ:
+		return entry->read_tag;
+	case A64Permission_WRITE:
+		return entry->write_tag;
+	default:
+		return entry->execute_tag;
+	}
+}
+
+/* The entry that allows the access; A64_FSC_NONE, or the fault */
+static uint32 look_up(TargetCoreType *core, uint32 el, uint64 address, A64PermissionType permission, Armv8aTlbEntry **found)
+{
+	Armv8aTlbEntry *entry = armv8a_tlb_entry(core, el, address);
+	A64TranslationType translation;
+	uint32 fault;
+
+	*found = entry;
+	if (tag_of(entry, permission) == (address & ~(uint64)ARMV8A_PAGE_MASK)) {
+		return A64_FSC_NONE;
+	}
+	a64_translate(core, el, address, &translation);
+	fault = a64_access_fault(&translation, el, permission);
+	if (fault == A64_FSC_NONE) {
+		fill(core, el, address, &translation, entry);
+	}
+	return fault;
+}
+
+/* ------------------------------------------------------------------ */
+/* Data accesses */
+
+/* A part of an access that lies in one page */
+typedef struct {
+	uint64 address;
+	uint32 size;
+	uint8 *data;		/* NULL: on the bus */
+	uint64 physical;
+} PartType;
+
+#define SCTLR_A 0x2U
+
+/*
+ * The checks of an access, in the architecture's order: alignment, the
+ * translation of each page, the alignment Device memory needs. Both pages
+ * are checked before the first is accessed.
+ */
+static Std_ReturnType prepare(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, std_bool write,
+	PartType parts[2], uint32 *count)
+{
+	uint32 el = armv8a_access_level(core, type);
+	uint64 sctlr = core->reg.system[(core->reg.pstate.el == 2U) ? A64_SYSREG_SCTLR_EL2 : A64_SYSREG_SCTLR_EL1];
+	std_bool aligned = (address & (size - 1U)) == 0U;
+	uint32 left = ARMV8A_PAGE_SIZE - (uint32)(address & ARMV8A_PAGE_MASK);
+	Armv8aTlbEntry *entry;
+	uint32 fault;
+	uint32 i;
+
+	if (!aligned && ((type == A64AccessType_ORDERED) || (type == A64AccessType_EXCLUSIVE) || ((sctlr & SCTLR_A) != 0U))) {
+		return a64_data_abort(core, address, A64_FSC_ALIGNMENT, write);
+	}
+	parts[0].address = address;
+	parts[0].size = (size < left) ? size : left;
+	parts[1].address = address + left;
+	parts[1].size = size - parts[0].size;
+	*count = (parts[1].size == 0U) ? 1U : 2U;
+	for (i = 0U; i < *count; i++) {
+		fault = look_up(core, el, parts[i].address, write ? A64Permission_WRITE : A64Permission_READ, &entry);
+		if (fault != A64_FSC_NONE) {
+			return a64_data_abort(core, parts[i].address, fault, write);
 		}
-		else if (unit == 2U) {
-			err = bus_get_data16(core->core_id, address + offset, &data16);
-			data32 = data16;
+		if (!aligned && ((entry->page & ARMV8A_TLB_DEVICE) != 0U)) {
+			return a64_data_abort(core, parts[i].address, A64_FSC_ALIGNMENT, write);
 		}
-		else {
-			err = bus_get_data32(core->core_id, address + offset, &data32);
+		parts[i].physical = entry->physical + (parts[i].address & ARMV8A_PAGE_MASK);
+		parts[i].data = write ? entry->write_data : entry->read_data;
+		if (parts[i].data != NULL) {
+			parts[i].data += parts[i].address & ARMV8A_PAGE_MASK;
 		}
-		if (err != STD_E_OK) {
-			return a64_data_abort(core, address + offset, A64_FSC_EXTERNAL, FALSE);
+	}
+	return STD_E_OK;
+}
+
+/* What the bus does at once: the whole access when it is aligned (64 bits as two words), bytes when it is not */
+static uint32 bus_unit(uint64 address, uint32 size, uint32 part_size)
+{
+	if ((part_size != size) || ((address & (size - 1U)) != 0U)) {
+		return 1U;
+	}
+	return (size == 8U) ? 4U : size;
+}
+
+/* Where there is no memory or device, the access is a synchronous External abort. */
+Std_ReturnType armv8a_memory_read_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 *value)
+{
+	PartType parts[2];
+	uint64 result = 0U;
+	uint32 done = 0U;
+	uint32 count;
+	uint32 unit;
+	uint32 data;
+	uint32 i;
+	uint32 k;
+	Std_ReturnType err;
+
+	err = prepare(core, address, size, type, FALSE, parts, &count);
+	if (err != STD_E_OK) {
+		return err;
+	}
+	if ((count == 1U) && (parts[0].data != NULL)) {
+		*value = armv8a_host_read(parts[0].data, size);
+		return STD_E_OK;
+	}
+	for (i = 0U; i < count; i++) {
+		unit = (parts[i].data != NULL) ? 1U : bus_unit(address, size, parts[i].size);
+		for (k = 0U; k < parts[i].size; k += unit) {
+			if (parts[i].data != NULL) {
+				data = parts[i].data[k];
+			}
+			else if (bus_read(core, parts[i].physical + k, unit, &data) != STD_E_OK) {
+				return a64_data_abort(core, parts[i].address + k, A64_FSC_EXTERNAL, FALSE);
+			}
+			result |= (uint64)data << (8U * done);
+			done += unit;
 		}
-		result |= (uint64)data32 << (8U * offset);
 	}
 	*value = result;
 	return STD_E_OK;
 }
 
-Std_ReturnType armv8a_memory_write_bus(TargetCoreType *core, uint64 address, uint32 size, uint64 value)
+Std_ReturnType armv8a_memory_write_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 value)
 {
-	uint32 unit = bus_unit(address, size);
+	PartType parts[2];
+	uint32 done = 0U;
+	uint32 count;
+	uint32 unit;
+	uint32 i;
+	uint32 k;
+	Std_ReturnType err;
+
+	err = prepare(core, address, size, type, TRUE, parts, &count);
+	if (err != STD_E_OK) {
+		return err;
+	}
+	if ((count == 1U) && (parts[0].data != NULL)) {
+		armv8a_host_write(parts[0].data, size, value);
+		return STD_E_OK;
+	}
+	for (i = 0U; i < count; i++) {
+		unit = (parts[i].data != NULL) ? 1U : bus_unit(address, size, parts[i].size);
+		for (k = 0U; k < parts[i].size; k += unit) {
+			if (parts[i].data != NULL) {
+				parts[i].data[k] = (uint8)(value >> (8U * done));
+			}
+			else if (bus_write(core, parts[i].physical + k, unit, (uint32)(value >> (8U * done))) != STD_E_OK) {
+				return a64_data_abort(core, parts[i].address + k, A64_FSC_EXTERNAL, TRUE);
+			}
+			done += unit;
+		}
+	}
+	return STD_E_OK;
+}
+
+/*
+ * DC ZVA: zeros in the block of 64 bytes around the address. A fault has the
+ * address given; in Device memory it is an Alignment fault.
+ */
+Std_ReturnType armv8a_zero_block(TargetCoreType *core, uint64 address)
+{
+	uint32 el = core->reg.pstate.el;
+	uint64 block = address & ~(uint64)(ZVA_SIZE - 1U);
+	Armv8aTlbEntry *entry;
+	uint32 fault = look_up(core, el, address, A64Permission_WRITE, &entry);
 	uint32 offset;
 	Std_ReturnType err;
 
-	armv8a_device_accessed = TRUE;
-	for (offset = 0U; offset < size; offset += unit) {
-		uint64 data = value >> (8U * offset);
-
-		if (unit == 1U) {
-			err = bus_put_data8(core->core_id, address + offset, (uint8)data);
-		}
-		else if (unit == 2U) {
-			err = bus_put_data16(core->core_id, address + offset, (uint16)data);
-		}
-		else {
-			err = bus_put_data32(core->core_id, address + offset, (uint32)data);
-		}
+	if ((fault == A64_FSC_NONE) && ((entry->page & ARMV8A_TLB_DEVICE) != 0U)) {
+		fault = A64_FSC_ALIGNMENT;
+	}
+	if (fault != A64_FSC_NONE) {
+		return a64_data_abort(core, address, fault, TRUE);
+	}
+	for (offset = 0U; offset < ZVA_SIZE; offset += 8U) {
+		err = armv8a_memory_write(core, block + offset, 8U, A64AccessType_NORMAL, 0U);
 		if (err != STD_E_OK) {
-			return a64_data_abort(core, address + offset, A64_FSC_EXTERNAL, TRUE);
+			return err;
 		}
 	}
+	return STD_E_OK;
+}
+
+/*
+ * Caches are not modelled, but maintenance by address needs a translation;
+ * DC IVAC, which throws data away, needs to be allowed to write.
+ */
+Std_ReturnType armv8a_maintain(TargetCoreType *core, uint64 address, std_bool invalidate)
+{
+	uint32 el = core->reg.pstate.el;
+	A64TranslationType translation;
+	uint32 fault;
+
+	a64_translate(core, el, address, &translation);
+	fault = a64_access_fault(&translation, el, invalidate ? A64Permission_WRITE : A64Permission_MAINTENANCE);
+	if (fault != A64_FSC_NONE) {
+		return a64_maintenance_abort(core, address, fault);
+	}
+	return STD_E_OK;
+}
+
+/* ------------------------------------------------------------------ */
+/* Instructions */
+
+/* The decode cache's page of a physical page; NULL when it is not wholly in memory. */
+static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 physical)
+{
+	Armv8aDecodePage **slot = &core->decode_pages[(physical >> ARMV8A_PAGE_SHIFT) % ARMV8A_DECODE_DIRECTORY_SIZE];
+	Armv8aDecodePage *page = *slot;
+	const uint8 *code;
+	std_bool writable;
+
+	if ((page != NULL) && (page->base == physical)) {
+		return page;
+	}
+	code = host_memory(core, physical, ARMV8A_PAGE_SIZE, &writable);
+	if (code == NULL) {
+		return NULL;
+	}
+	if (page == NULL) {
+		page = malloc(sizeof(*page));
+		if (page == NULL) {
+			return NULL;
+		}
+		*slot = page;
+	}
+	memset(page, 0, sizeof(*page));
+	page->base = physical;
+	page->code = code;
+	return page;
+}
+
+/*
+ * An Instruction Abort, unless the pc is the handler of an exception. The
+ * processor would take that same exception for ever, so the simulator stops
+ * the core.
+ */
+Std_ReturnType armv8a_fetch_abort(TargetCoreType *core, uint32 fault)
+{
+	if (core->reg.pc == core->vector) {
+		core->fault = "exception whose handler cannot be fetched";
+		core->fault_address = core->reg.pc;
+		return STD_E_SEGV;
+	}
+	return a64_instruction_abort(core, fault);
+}
+
+Std_ReturnType armv8a_fetch_page(TargetCoreType *core)
+{
+	uint64 pc = core->reg.pc;
+	Armv8aTlbEntry *entry;
+	uint32 fault;
+
+	if ((pc & 3U) != 0U) {
+		return a64_pc_alignment_fault(core);
+	}
+	fault = look_up(core, core->reg.pstate.el, pc, A64Permission_EXECUTE, &entry);
+	if (fault != A64_FSC_NONE) {
+		return armv8a_fetch_abort(core, fault);
+	}
+	core->code_physical = entry->physical;
+	core->code_page = decode_page(core, entry->physical);
+	core->code_address = pc & ~(uint64)ARMV8A_PAGE_MASK;
 	return STD_E_OK;
 }

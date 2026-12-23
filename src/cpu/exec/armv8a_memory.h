@@ -1,86 +1,92 @@
 /*
- * The core's data accesses. ROM and RAM are read and written directly in the
- * host's buffer: the core keeps the region it accessed last (regions do not
- * move after loading). Everything else goes through the bus.
+ * The core's data accesses. An address is looked up in the TLB; an entry
+ * leads straight to the host's memory of a page of ROM or RAM. Everything
+ * else (no entry, a device, an access that is not aligned) is in
+ * armv8a_memory.c.
  */
 #ifndef ATHRILL_ARMV8A_MEMORY_H
 #define ATHRILL_ARMV8A_MEMORY_H
 
 #include "target_cpu.h"
-#include "mpu_ops.h"
 #include <string.h>
 
-/* The exceptions of a data access (armv8a_memory.c) */
-Std_ReturnType armv8a_alignment_fault(TargetCoreType *core, uint64 address, std_bool write);
-Std_ReturnType armv8a_sp_alignment_fault(TargetCoreType *core);
+Std_ReturnType armv8a_memory_read_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 *value);
+Std_ReturnType armv8a_memory_write_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 value);
 
-/* Through the bus (armv8a_memory.c): devices, and accesses that leave a region. */
-Std_ReturnType armv8a_memory_read_bus(TargetCoreType *core, uint64 address, uint32 size, uint64 *value);
-Std_ReturnType armv8a_memory_write_bus(TargetCoreType *core, uint64 address, uint32 size, uint64 value);
+/* A descriptor of a translation table (athrill-arm-common's walk) */
+Std_ReturnType A64PhysicalRead64(TargetCoreType *core, uint64 address, uint64 *value);
 
-/* The host address of an access that lies wholly in ROM or RAM; NULL: use the bus. */
-static inline uint8 *armv8a_memory_pointer(TargetCoreType *core, uint64 address, uint32 size, std_bool write)
+/*
+ * The page of the pc: sets core->code_page, or core->code_physical when the
+ * decode cache cannot hold the page. An error: an exception was taken, or
+ * the core stops.
+ */
+Std_ReturnType armv8a_fetch_page(TargetCoreType *core);
+
+/* An Instruction Abort at the pc */
+Std_ReturnType armv8a_fetch_abort(TargetCoreType *core, uint32 fault);
+
+/* DC ZVA */
+Std_ReturnType armv8a_zero_block(TargetCoreType *core, uint64 address);
+
+/* The faults of cache maintenance by address */
+Std_ReturnType armv8a_maintain(TargetCoreType *core, uint64 address, std_bool invalidate);
+
+/* The level whose permissions an access has */
+static inline uint32 armv8a_access_level(const TargetCoreType *core, A64AccessType type)
 {
-	Armv8aMemoryWindow *window = &core->memory_window;
-	AthrillAddrType start;
-	AthrillAddrType length;
+	uint32 el = core->reg.pstate.el;
 
-	if (!window->valid || (address < window->start) || (address > (window->end - size))) {
-		if (mpu_get_memory_window(core->core_id, address, &start, &length, &window->data, &window->writable) != STD_E_OK) {
-			window->valid = FALSE;
-			return NULL;
-		}
-		window->start = start;
-		window->end = start + length;
-		window->valid = TRUE;
-		if ((address < window->start) || (address > (window->end - size))) {
-			return NULL;
-		}
-	}
-	if (write && !window->writable) {
+	return ((type == A64AccessType_UNPRIV) && (el == 1U)) ? 0U : el;
+}
+
+static inline Armv8aTlbEntry *armv8a_tlb_entry(TargetCoreType *core, uint32 el, uint64 address)
+{
+	return &core->tlb[el][(address >> ARMV8A_PAGE_SHIFT) % ARMV8A_TLB_ENTRIES];
+}
+
+/* The host address of an aligned access to ROM or RAM the TLB knows; NULL: the slow way */
+static inline uint8 *armv8a_memory_pointer(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, std_bool write)
+{
+	Armv8aTlbEntry *entry = armv8a_tlb_entry(core, armv8a_access_level(core, type), address);
+	uint64 page = address & (~(uint64)ARMV8A_PAGE_MASK | (size - 1U));	/* never a tag when it is not aligned */
+
+	if ((write ? entry->write_tag : entry->read_tag) != page) {
 		return NULL;
 	}
-	return window->data + (address - window->start);
+	if ((write ? entry->write_data : entry->read_data) == NULL) {
+		return NULL;
+	}
+	return (write ? entry->write_data : entry->read_data) + (address & ARMV8A_PAGE_MASK);
 }
 
 /* Little endian, as the hosts. Each size is its own copy: one host load. */
-static inline Std_ReturnType armv8a_memory_read(TargetCoreType *core, uint64 address, uint32 size, uint64 *value)
+static inline uint64 armv8a_host_read(const uint8 *data, uint32 size)
 {
-	const uint8 *data = armv8a_memory_pointer(core, address, size, FALSE);
 	uint16 value16;
 	uint32 value32;
+	uint64 value64;
 
-	if (data == NULL) {
-		return armv8a_memory_read_bus(core, address, size, value);
-	}
 	switch (size) {
 	case 1U:
-		*value = *data;
-		break;
+		return *data;
 	case 2U:
 		memcpy(&value16, data, 2U);
-		*value = value16;
-		break;
+		return value16;
 	case 4U:
 		memcpy(&value32, data, 4U);
-		*value = value32;
-		break;
+		return value32;
 	default:
-		memcpy(value, data, 8U);
-		break;
+		memcpy(&value64, data, 8U);
+		return value64;
 	}
-	return STD_E_OK;
 }
 
-static inline Std_ReturnType armv8a_memory_write(TargetCoreType *core, uint64 address, uint32 size, uint64 value)
+static inline void armv8a_host_write(uint8 *data, uint32 size, uint64 value)
 {
-	uint8 *data = armv8a_memory_pointer(core, address, size, TRUE);
 	uint16 value16 = (uint16)value;
 	uint32 value32 = (uint32)value;
 
-	if (data == NULL) {
-		return armv8a_memory_write_bus(core, address, size, value);
-	}
 	switch (size) {
 	case 1U:
 		*data = (uint8)value;
@@ -95,6 +101,27 @@ static inline Std_ReturnType armv8a_memory_write(TargetCoreType *core, uint64 ad
 		memcpy(data, &value, 8U);
 		break;
 	}
+}
+
+static inline Std_ReturnType armv8a_memory_read(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 *value)
+{
+	const uint8 *data = armv8a_memory_pointer(core, address, size, type, FALSE);
+
+	if (data == NULL) {
+		return armv8a_memory_read_slow(core, address, size, type, value);
+	}
+	*value = armv8a_host_read(data, size);
+	return STD_E_OK;
+}
+
+static inline Std_ReturnType armv8a_memory_write(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 value)
+{
+	uint8 *data = armv8a_memory_pointer(core, address, size, type, TRUE);
+
+	if (data == NULL) {
+		return armv8a_memory_write_slow(core, address, size, type, value);
+	}
+	armv8a_host_write(data, size, value);
 	return STD_E_OK;
 }
 

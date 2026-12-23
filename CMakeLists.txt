@@ -63,10 +63,11 @@ add_library(athrill_armv8a_cpu STATIC
   src/cpu/exec/a64_gen.c
   src/cpu/exec/armv8a_memory.c
   src/cpu/exec/armv8a_system.c
+  src/cpu/exec/armv8a_tlb.c
   "${ATHRILL_SRC_DIR}/lib/dbg_log.c")
 armv8a_target(athrill_armv8a_cpu)
 set_source_files_properties(src/cpu/config/cpu_config.c src/cpu/decoder/a64_decode.c src/cpu/decoder/a64_sysreg.c
-  src/cpu/exec/a64_exec.c src/cpu/exec/a64_gen.c src/cpu/exec/armv8a_memory.c src/cpu/exec/armv8a_system.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+  src/cpu/exec/a64_exec.c src/cpu/exec/a64_gen.c src/cpu/exec/armv8a_memory.c src/cpu/exec/armv8a_system.c src/cpu/exec/armv8a_tlb.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
 
 add_library(athrill_armv8a_device STATIC ${ATHRILL_DEVICE_COMMON_SOURCES} ${ATHRILL_DEVICE_THREAD_SOURCES}
   src/device/device.c
@@ -102,7 +103,7 @@ if(BUILD_TESTING)
     add_test(NAME ${generator}-up-to-date
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/${generator}.py" --check)
   endforeach()
-  foreach(program hello insn exception)
+  foreach(program hello insn exception mmu)
     add_test(NAME ${program} COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()

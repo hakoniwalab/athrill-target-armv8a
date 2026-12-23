@@ -8,18 +8,18 @@ Hakoniwa simulation.
 
 ## Status
 
-Stage 2 of 6: exceptions and system registers work; virtual memory is next.
+Stage 2 of 6: exceptions, system registers and virtual memory work; interrupts are next.
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
-| 2 | Exceptions and system registers (done), virtual memory, interrupts, timer | in progress |
+| 2 | Exceptions, system registers and virtual memory (done), interrupts, timer | in progress |
 | 3 | Linux on one core | not started |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
 | 5 | Hakoniwa and MuJoCo | not started |
 | 6 | ROS 2 | not started |
 
-Not there yet: floating point and SIMD, virtual memory, interrupts and the
+Not there yet: floating point and SIMD, interrupts and the
 timer (using one stops the run and says where), more than one core.
 
 ## Build and test
@@ -43,7 +43,7 @@ Run the first program:
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources
-- [docs/testing.md](docs/testing.md): how the instructions and exceptions are checked
+- [docs/testing.md](docs/testing.md): how the instructions, exceptions and address translation are checked
 
 ## Licence
 

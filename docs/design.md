@@ -30,8 +30,7 @@ pc and state already (`arm_common/a64_pseudo_exception.h`) and returns
 - An access to an address without memory is a synchronous External abort. If
   the exception's handler has no memory either, the run stops and says so.
 - What is not there yet stops the run with its reason: the timer's registers,
-  turning on the MMU, address translation instructions, a warm reset, and
-  floating point.
+  stage 2 of the translation, a warm reset, and floating point.
 
 What this processor does not have, though a Cortex-A72 does:
 
@@ -43,6 +42,29 @@ What this processor does not have, though a Cortex-A72 does:
 | Counted performance events | `PMCEID0_EL0` and `PMCEID1_EL0` are 0, the counters stand still |
 
 The Cryptographic Extension is missing on the Raspberry Pi 4 too.
+
+## Address translation
+
+`arm_common/a64_pseudo_mmu.h` walks the tables: stage 1 of the EL1&0 and EL2
+regimes, 4 KiB and 64 KiB granules, 44 bits of physical address. Data accesses
+and the pc go through the same TLB, also while translation is off:
+
+- `src/cpu/exec/armv8a_memory.h`: the fast way. An aligned access finds its
+  4 KiB page in the TLB and with it the host's memory.
+- `src/cpu/exec/armv8a_memory.c`: everything else: the walk, permissions,
+  alignment, accesses over the end of a page, devices.
+- `src/cpu/exec/armv8a_tlb.c`: forgetting translations. The TLB has the
+  current ASID's translations only, so a write of TTBR0_EL1 or TTBR1_EL1
+  removes the ones that are not global; TLBI and changes of TCR, MAIR, SCTLR
+  and HCR remove at least what the architecture asks for.
+- The decode cache is indexed by the physical address, so changing the tables,
+  the ASID or the level cannot mix up instructions.
+
+For more than one core later: the registers, the TLB, the decode cache and the
+exclusive monitor belong to a core; the memory with the tables is shared. A
+TLBI is what it does and whom it reaches, and an Inner Shareable one is
+applied to every core at once, as the cores run one after the other. Still
+missing for that: a store has to clear the other cores' exclusive monitors.
 
 ## Generated files
 
@@ -66,6 +88,10 @@ python3 tools/generate_glue.py
   aligned SP as the base of an access.
 - WFI and WFE complete at once where they are not trapped, as long as there
   are no interrupts.
+- With translation off, unaligned data accesses and DC ZVA work, though the
+  memory counts as Device memory; with it on, Device memory needs alignment.
+- A TnSZ outside 16 to 39 is a Translation fault at level 0; a granule of
+  16 KiB, which a Cortex-A72 does not have, is taken as 4 KiB.
 - A store-exclusive checks the alignment before the exclusive monitor.
 - A store-exclusive succeeds only for the address and size of the last
   load-exclusive.

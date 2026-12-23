@@ -3,6 +3,8 @@
  * before, by the generated access rules (src/cpu/decoder/a64_sysreg.c).
  */
 #include "armv8a_system.h"
+#include "armv8a_tlb.h"
+#include "arm_common/a64_pseudo_mmu.h"
 #include "arm_common/a64_pseudo_system.h"
 
 #define PMCR_IDENTIFICATION 0x41023000U	/* IMP, IDCODE, N = 6 */
@@ -16,7 +18,6 @@
 #define OSLSR_OSLK 0x2U
 #define DBG_CLAIM_TAGS 0xFFU
 #define DCZID_DZP 0x10U
-#define ZVA_SIZE 64U
 #define HCR_VM_DC 0x1001U		/* stage 2 translation, and default cacheable */
 #define RMR_RR 0x2U
 
@@ -67,6 +68,21 @@ static const RegisterValueType reset_values[] = {
 	{ A64_SYSREG_RMR_EL2, 0x1U },			/* AArch64 */
 };
 
+Std_ReturnType armv8a_sp_alignment_fault(TargetCoreType *core)
+{
+	return a64_sp_alignment_fault(core);
+}
+
+Std_ReturnType A64AlignmentFault(TargetCoreType *core, uint64 address, std_bool write)
+{
+	return a64_data_abort(core, address, A64_FSC_ALIGNMENT, write);
+}
+
+uint64 armv8a_branch_address(const TargetCoreType *core, uint64 address)
+{
+	return a64_branch_address(core, address);
+}
+
 void armv8a_system_reset(TargetCoreType *core)
 {
 	uint32 i;
@@ -77,6 +93,7 @@ void armv8a_system_reset(TargetCoreType *core)
 	core->reg.pstate.el = 2U;
 	core->reg.pstate.sp = 1U;
 	core->reg.pstate.daif = 0xFU;
+	armv8a_tlb_flush(core);
 }
 
 /* The access is allowed, but this simulator does not have what it is for. */
@@ -192,42 +209,56 @@ static void write_pmcr(TargetCoreType *core, uint64 value)
 	}
 }
 
-/* DC ZVA: zeros in the block of 64 bytes around the address */
-static Std_ReturnType zero_block(TargetCoreType *core, uint64 address)
-{
-	uint64 block = address & ~(uint64)(ZVA_SIZE - 1U);
-	uint32 offset;
-	Std_ReturnType err;
-
-	for (offset = 0U; offset < ZVA_SIZE; offset += 8U) {
-		err = A64MemWrite(core, block + offset, 8U, A64AccessType_NORMAL, 0U);
-		if (err != STD_E_OK) {
-			return err;
-		}
-	}
-	return STD_E_OK;
-}
-
-/* A SYS instruction. Caches and TLBs are not modelled, so their maintenance has nothing to do. */
+/*
+ * A SYS instruction. Caches are not modelled: their maintenance by set and
+ * way has nothing to do. The rest is TLB maintenance (armv8a_tlb.c).
+ */
 static Std_ReturnType operation(TargetCoreType *core, uint32 id, uint64 value)
 {
 	switch (id) {
 	case A64_SYSOP_DC_ZVA:
-		return zero_block(core, value);
+		return armv8a_zero_block(core, value);
+	case A64_SYSOP_DC_IVAC:
+		return armv8a_maintain(core, value, TRUE);
+	case A64_SYSOP_DC_CVAC:
+	case A64_SYSOP_DC_CVAU:
+	case A64_SYSOP_DC_CIVAC:
+	case A64_SYSOP_IC_IVAU:
+		return armv8a_maintain(core, value, FALSE);
 	case A64_SYSOP_AT_S1E1R:
-	case A64_SYSOP_AT_S1E1W:
-	case A64_SYSOP_AT_S1E0R:
-	case A64_SYSOP_AT_S1E0W:
-	case A64_SYSOP_AT_S1E2R:
-	case A64_SYSOP_AT_S1E2W:
 	case A64_SYSOP_AT_S12E1R:
+		return a64_pseudo_at(core, 1U, FALSE, value);
+	case A64_SYSOP_AT_S1E1W:
 	case A64_SYSOP_AT_S12E1W:
+		return a64_pseudo_at(core, 1U, TRUE, value);
+	case A64_SYSOP_AT_S1E0R:
 	case A64_SYSOP_AT_S12E0R:
+		return a64_pseudo_at(core, 0U, FALSE, value);
+	case A64_SYSOP_AT_S1E0W:
 	case A64_SYSOP_AT_S12E0W:
-		return not_supported(core, "address translation is not supported yet", id);
+		return a64_pseudo_at(core, 0U, TRUE, value);
+	case A64_SYSOP_AT_S1E2R:
+		return a64_pseudo_at(core, 2U, FALSE, value);
+	case A64_SYSOP_AT_S1E2W:
+		return a64_pseudo_at(core, 2U, TRUE, value);
 	default:
+		armv8a_tlb_maintain(core, id, value);
 		return STD_E_OK;
 	}
+}
+
+/* A register that decides how addresses are translated: with a new value the TLB starts again. */
+static void write_translation_control(TargetCoreType *core, uint32 id, uint64 value)
+{
+	uint64 *system = core->reg.system;
+
+	if (system[id] == value) {
+		return;
+	}
+	system[id] = value;
+	core->top_byte_ignored = ((system[A64_SYSREG_TCR_EL1] & (A64_TCR_TBI0 | A64_TCR_TBI1)) != 0U)
+		|| ((system[A64_SYSREG_TCR_EL2] & A64_TCR_EL2_TBI) != 0U);
+	armv8a_tlb_flush(core);
 }
 
 Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
@@ -241,16 +272,26 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 	switch (id) {
 	case A64_SYSREG_SCTLR_EL1:
 	case A64_SYSREG_SCTLR_EL2:
-		if ((value & ARMV8A_SCTLR_M) != 0U) {
-			return not_supported(core, "the MMU is not supported yet", value);
+	case A64_SYSREG_TCR_EL1:
+	case A64_SYSREG_TCR_EL2:
+	case A64_SYSREG_MAIR_EL1:
+	case A64_SYSREG_MAIR_EL2:
+	case A64_SYSREG_TTBR0_EL2:
+	case A64_SYSREG_VTTBR_EL2:
+		write_translation_control(core, id, value);
+		return STD_E_OK;
+	case A64_SYSREG_TTBR0_EL1:
+	case A64_SYSREG_TTBR1_EL1:
+		if (system[id] != value) {
+			system[id] = value;
+			armv8a_tlb_flush_not_global(core);
 		}
-		system[id] = value;
 		return STD_E_OK;
 	case A64_SYSREG_HCR_EL2:
 		if ((value & HCR_VM_DC) != 0U) {
 			return not_supported(core, "the MMU's stage 2 is not supported yet", value);
 		}
-		system[id] = value;
+		write_translation_control(core, id, value);
 		return STD_E_OK;
 	case A64_SYSREG_RMR_EL2:
 		if ((value & RMR_RR) != 0U) {
