@@ -1,5 +1,6 @@
 #include "device_host.h"
 #include "bus.h"
+#include "cpu.h"
 #include "concrete_executor/target/dbg_target_serial.h"
 #include "cpuemu_ops.h"
 #include "device_access.h"
@@ -105,10 +106,14 @@ uint64 armv8a_host_time_now(void *target)
 	return cpuemu_get_clock();
 }
 
+/* From the configuration: Athrill sets its own value only after the devices are made. */
 uint64 armv8a_host_time_frequency_hz(void *target)
 {
+	uint32 mhz = DEFAULT_CPU_FREQ;
+
 	(void)target;
-	return (uint64)cpuemu_get_cpu_frequency() * 1000000U;
+	(void)cpuemu_get_devcfg_value("DEVICE_CPU_FREQ", &mhz);
+	return (uint64)mhz * 1000000U;
 }
 
 /* There is no clock tree: the models get the CPU's clock. */

@@ -137,5 +137,14 @@ if(BUILD_TESTING)
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux-rtmouse.elf")
     add_test(NAME linux-rtmouse
       COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> rtmouse)
+    # The mouse in a world: docs/testing.md
+    set(ATHRILL_RASPIMOUSE_PLUGIN "" CACHE FILEPATH "athrill-device's athrill_raspimouse.so")
+    set(ATHRILL_RASPIMOUSE_MANIFEST "" CACHE FILEPATH "The Robot Runtime's manifest of the mouse")
+    set(ATHRILL_RASPIMOUSE_SENSORS "" CACHE STRING "Optional: a sensor library and its function (a list)")
+    if(ATHRILL_RASPIMOUSE_PLUGIN AND ATHRILL_RASPIMOUSE_MANIFEST)
+      add_test(NAME raspimouse-world
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/raspimouse/run.sh" $<TARGET_FILE:athrill3>
+          "${ATHRILL_RASPIMOUSE_PLUGIN}" "${ATHRILL_RASPIMOUSE_MANIFEST}" ${ATHRILL_RASPIMOUSE_SENSORS})
+    endif()
   endif()
 endif()
