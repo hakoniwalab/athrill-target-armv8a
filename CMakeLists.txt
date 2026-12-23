@@ -1,0 +1,107 @@
+cmake_minimum_required(VERSION 3.16)
+project(athrill_target_armv8a VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+include(GNUInstallDirs)
+include(CTest)
+find_package(Threads REQUIRED)
+
+# The Athrill core and the Arm pseudo-code, next to this checkout.
+set(ATHRILL_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../athrill" CACHE PATH "Athrill core checkout")
+get_filename_component(ATHRILL_SOURCE_DIR "${ATHRILL_SOURCE_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+set(ATHRILL_ARM_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../athrill-arm-common" CACHE PATH "athrill-arm-common checkout")
+get_filename_component(ATHRILL_ARM_COMMON_DIR "${ATHRILL_ARM_COMMON_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+if(NOT EXISTS "${ATHRILL_ARM_COMMON_DIR}/include/arm_common/a64_profile.h")
+  message(FATAL_ERROR "athrill-arm-common with the A64 pseudo-code is required: set ATHRILL_ARM_COMMON_DIR (${ATHRILL_ARM_COMMON_DIR})")
+endif()
+set(ATHRILL_ADDRESS_WIDTH 64 CACHE STRING "Athrill bus address width" FORCE)
+include("${ATHRILL_SOURCE_DIR}/cmake/AthrillCore.cmake")
+set(ATHRILL_TARGET_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
+# Up to this many clocks without a device tick while no device event is due.
+add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=1024U)
+
+add_library(athrill_armv8a_config INTERFACE)
+target_compile_definitions(athrill_armv8a_config INTERFACE
+    CPUEMU_CLOCK_BUG_FIX SEARCH_REGION_OPTIMIZE DISABLE_BUS_ACCESS_LOG
+    OPTIMIZE_USE_ONLY_1CPU MINIMUM_DEVICE_CONFIG DISABLE_DEVICE_VDEV DISABLE_CAN)
+target_link_libraries(athrill_armv8a_config INTERFACE Threads::Threads m ${CMAKE_DL_LIBS})
+
+set(ARMV8A_INCLUDES
+    "${ATHRILL_SRC_DIR}" "${ATHRILL_SRC_DIR}/lib/dwarf" "${ATHRILL_SRC_DIR}/bus"
+    "${ATHRILL_SRC_DIR}/cpu" "${ATHRILL_SRC_DIR}/device/mpu"
+    "${ATHRILL_SRC_DIR}/debugger/interaction" "${ATHRILL_SRC_DIR}/debugger/interaction/inc"
+    "${ATHRILL_SRC_DIR}/debugger/executor" "${ATHRILL_SRC_DIR}/main"
+    "${ATHRILL_ARM_COMMON_DIR}/include"
+    "${ATHRILL_TARGET_SOURCE_DIR}/cpu" "${ATHRILL_TARGET_SOURCE_DIR}/cpu/config"
+    "${ATHRILL_TARGET_SOURCE_DIR}/cpu/decoder" "${ATHRILL_TARGET_SOURCE_DIR}/cpu/exec"
+    "${ATHRILL_TARGET_SOURCE_DIR}/device"
+    "${ATHRILL_TARGET_SOURCE_DIR}/debugger/interaction/inc")
+function(armv8a_target name)
+  athrill_apply_common_settings(${name})
+  target_include_directories(${name} PRIVATE ${ARMV8A_INCLUDES})
+  target_link_libraries(${name} PRIVATE athrill_armv8a_config)
+endfunction()
+
+add_library(athrill_main STATIC ${ATHRILL_MAIN_SOURCES})
+armv8a_target(athrill_main)
+target_link_libraries(athrill_main PUBLIC ${ATHRILL_HAKONIWA_LIBRARIES})
+
+add_library(athrill_cui STATIC ${ATHRILL_CUI_SOURCES})
+target_include_directories(athrill_cui PRIVATE "${ATHRILL_SRC_DIR}/debugger/executor/concrete_executor/target")
+armv8a_target(athrill_cui)
+
+add_library(athrill_armv8a_cpu STATIC
+  src/cpu/config/cpu_config.c
+  src/cpu/decoder/a64_decode.c
+  src/cpu/exec/a64_exec.c
+  src/cpu/exec/a64_gen.c
+  src/cpu/exec/armv8a_memory.c
+  "${ATHRILL_SRC_DIR}/lib/dbg_log.c")
+armv8a_target(athrill_armv8a_cpu)
+set_source_files_properties(src/cpu/config/cpu_config.c src/cpu/decoder/a64_decode.c src/cpu/exec/a64_exec.c
+  src/cpu/exec/a64_gen.c src/cpu/exec/armv8a_memory.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+
+add_library(athrill_armv8a_device STATIC ${ATHRILL_DEVICE_COMMON_SOURCES} ${ATHRILL_DEVICE_THREAD_SOURCES}
+  src/device/device.c
+  src/debugger/executor/concrete_executor/dbg_target_cpu.c
+  src/debugger/executor/concrete_executor/dbg_target_serial.c)
+target_include_directories(athrill_armv8a_device PRIVATE
+  "${ATHRILL_SRC_DIR}/device/peripheral/target" "${ATHRILL_SRC_DIR}/device/peripheral/serial/fifo"
+  "${ATHRILL_APL_DIR}/include")
+armv8a_target(athrill_armv8a_device)
+
+add_library(athrill_bus STATIC ${ATHRILL_BUS_SOURCES})
+armv8a_target(athrill_bus)
+add_library(athrill_loader STATIC ${ATHRILL_LOADER_SOURCES})
+armv8a_target(athrill_loader)
+add_library(athrill_mpu STATIC ${ATHRILL_MPU_SOURCES} src/cpu/config/mpu_config.c)
+target_include_directories(athrill_mpu PRIVATE "${ATHRILL_SRC_DIR}/device/peripheral/serial/fifo" "${ATHRILL_SRC_DIR}/lib/dwarf/data_type")
+armv8a_target(athrill_mpu)
+add_library(athrill_std STATIC ${ATHRILL_STD_COMMON_SOURCES} ${ATHRILL_STD_POSIX_SOURCES})
+armv8a_target(athrill_std)
+
+add_executable(athrill3 "${ATHRILL_MAIN_ENTRY_SOURCE}")
+armv8a_target(athrill3)
+target_link_libraries(athrill3 PRIVATE athrill_main athrill_cui athrill_armv8a_cpu
+  athrill_armv8a_device athrill_bus athrill_loader athrill_mpu athrill_std athrill_armv8a_config)
+if(ATHRILL_HAKONIWA_RPATH)
+  set_target_properties(athrill3 PROPERTIES BUILD_RPATH "${ATHRILL_HAKONIWA_RPATH}" INSTALL_RPATH "${ATHRILL_HAKONIWA_RPATH}")
+endif()
+install(TARGETS athrill3 RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+if(BUILD_TESTING)
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  foreach(generator generate_glue generate_insn_tests)
+    add_test(NAME ${generator}-up-to-date
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/${generator}.py" --check)
+  endforeach()
+  foreach(program hello insn)
+    add_test(NAME ${program} COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
+    set_tests_properties(${program} PROPERTIES TIMEOUT 120)
+  endforeach()
+endif()
