@@ -51,7 +51,7 @@ CPU: All CPU(s) started at EL2
 CPU features: detected: 32-bit EL0 Support
 CPU features: detected: CRC32 instructions
 alternatives: applying system-wide alternatives
-Memory: 248944K/262144K available (2752K kernel code, 626K rwdata, 748K rodata, 768K init, 290K bss, 12224K reserved, 0K cma-reserved)
+Memory: 248944K/262144K available (2752K kernel code, 626K rwdata, 752K rodata, 768K init, 290K bss, 12224K reserved, 0K cma-reserved)
 devtmpfs: initialized
 futex hash table entries: 256 (order: 2, 16384 bytes, linear)
 31408 pages in range for non-PLT usage

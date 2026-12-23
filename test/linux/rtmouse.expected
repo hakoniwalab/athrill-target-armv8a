@@ -1,0 +1,43 @@
+athrill# dmesg -n 4; insmod rtmouse.ko; dmesg | grep loaded
+rtmouse: 17 devices loaded.
+athrill# ls /dev | grep -c ^rt; cat /dev/rtlightsensor0
+17
+1490 1986 496 993
+athrill# cat /dev/rtswitch0 /dev/rtswitch1 /dev/rtswitch2
+0
+0
+0
+athrill# pin() { echo $((($(devmem 0xfe200034) >> $1) & 1)); }
+athrill# echo 1 > /dev/rtled0; echo 1 > /dev/rtled2
+athrill# pin 25; pin 24; pin 23; pin 18; echo 0 > /dev/rtled0; pin 25
+1
+0
+1
+0
+0
+athrill# echo 0 > /dev/rtmotoren0; pin 5; echo 1 > /dev/rtmotoren0; pin 5
+0
+1
+athrill# echo 0 > /dev/rtcounter_l1; echo 0 > /dev/rtcounter_r1
+athrill# n() { v=$(cat /dev/rtcounter_$1); echo $1 $((v >= $2 && v <= $3)); }
+athrill# echo 400 -400 1000 > /dev/rtmotor0
+athrill# n l1 400 416; n r1 -416 -400; n l0 400 416; n r0 400 416
+l1 1
+r1 1
+l0 1
+r0 1
+athrill# echo 200 200 1000 > /dev/rtmotor0
+athrill# n l1 600 625; n r1 -216 -191; n l0 600 625; n r0 600 625
+l1 1
+r1 1
+l0 1
+r0 1
+athrill# echo 1000 > /dev/rtbuzzer0; devmem 0xfe200004; devmem 0xfe20c020
+0x11264264
+0x00006978
+athrill# echo 0 > /dev/rtbuzzer0; devmem 0xfe200004
+0x09264264
+athrill# rmmod rtmouse; dmesg | grep -c removed; ls /dev | grep -c ^rt
+4
+0
+athrill# 

@@ -28,4 +28,4 @@ kernel:
 	.incbin "Image"
 
 	.section .rootfs, "a"
-	.incbin "rootfs.cpio"
+	.incbin ROOTFS

@@ -133,4 +133,9 @@ if(BUILD_TESTING)
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> ${board})
     endforeach()
   endif()
+  # So is the Raspberry Pi Mouse's driver, which build.sh takes as its second argument.
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux-rtmouse.elf")
+    add_test(NAME linux-rtmouse
+      COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> rtmouse)
+  endif()
 endif()

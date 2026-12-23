@@ -1,15 +1,18 @@
 #!/bin/sh
 # Boots Linux on Athrill three times, with commands.txt typed into its shell:
-#   test/linux/run_athrill.sh <athrill3> [virt|raspi4]
+#   test/linux/run_athrill.sh <athrill3> [virt|raspi4|rtmouse]
 # virt (build/linux.elf) is the board that QEMU has too, raspi4
-# (build/linux-raspi4.elf) the Raspberry Pi 4. It checks that
+# (build/linux-raspi4.elf) the Raspberry Pi 4, and rtmouse
+# (build/linux-rtmouse.elf) the same with the Raspberry Pi Mouse's own driver.
+# It checks that
 #   - the three runs are the same to the last character, with the kernel's
 #     times and the number of instructions
 #   - the output differs from QEMU's (qemu.expected) in the lines of
 #     differences.txt or differences-raspi4.txt only (docs/testing.md says
 #     why); for the Raspberry Pi 4 from the shell's first prompt on
 #   - the lines of commands-raspi4.txt, which use GPIO, SPI, I2C and PWM, give raspi4.expected,
-#     which is worked out by hand
+#     which is worked out by hand; for rtmouse, that the lines of
+#     commands-rtmouse.txt, and no others, give rtmouse.expected
 set -e
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -19,7 +22,9 @@ case "$board" in
   raspi4) elf=linux-raspi4.elf; devicetree="$dir/../raspi4/board.dtb"; memory="$dir/../raspi4/memory.txt"
     known=differences-raspi4.txt; from='/^athrill# /'
     more="$dir/commands-raspi4.txt" ;;
-  *) echo "usage: $0 <athrill3> [virt|raspi4]"; exit 1 ;;
+  rtmouse) elf=linux-rtmouse.elf; devicetree="$dir/../raspi4/board.dtb"; memory="$dir/../raspi4/memory.txt"
+    known=/dev/null; from='/^athrill# /'; more= ;;
+  *) echo "usage: $0 <athrill3> [virt|raspi4|rtmouse]"; exit 1 ;;
 esac
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -28,7 +33,11 @@ run() {
   mkdir "$work/$1"
   cd "$work/$1"
   cp "$dir/device.txt" .
-  cat "$dir/commands.txt" ${more:+"$more"} > commands.txt
+  if [ "$board" = rtmouse ]; then
+    cp "$dir/commands-rtmouse.txt" commands.txt
+  else
+    cat "$dir/commands.txt" ${more:+"$more"} > commands.txt
+  fi
   cp "$memory" memory.txt
   cp "$devicetree" board.dtb
   # Athrill's result at the end of its time (-t) is 1.
@@ -50,8 +59,11 @@ if [ "$board" = raspi4 ]; then
   sed '$d' expected.txt > common.txt
   cat common.txt "$dir/raspi4.expected" > expected.txt
 fi
+if [ "$board" = rtmouse ]; then
+  cp "$dir/rtmouse.expected" expected.txt
+fi
 diff expected.txt lines.txt | grep '^[<>]' > differences.txt || true
-if ! diff "$dir/$known" differences.txt; then
+if ! (cd "$dir" && diff "$known" "$work/differences.txt"); then
   echo "linux ($board): other differences from the expected output than in $known"
   tail -5 1/output.txt
   exit 1
