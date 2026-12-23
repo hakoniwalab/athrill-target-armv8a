@@ -75,7 +75,7 @@ def main():
            " * A64 executors of the table: each instruction's fields become the inputs of",
            " * athrill-arm-common's pseudo-code.", " */", '#include "a64_exec.h"', '#include "a64_decode.h"',
            '#include "arm_common/a64_pseudo_dp.h"', '#include "arm_common/a64_pseudo_branch.h"',
-           '#include "arm_common/a64_pseudo_ls.h"', ""]
+           '#include "arm_common/a64_pseudo_ls.h"', '#include "arm_common/a64_pseudo_system.h"', ""]
     out += [executor(e, fields) for e in glue_table.ENTRIES]
     out += ["const A64Executor a64_generated_executors[A64_ID_NUM] = {"]
     out += ["\t[A64_%s] = exec_%s," % (i, i) for i in ids]

@@ -9,6 +9,7 @@
 #include "arm_common/a64_pseudo_dp.h"
 #include "arm_common/a64_pseudo_branch.h"
 #include "arm_common/a64_pseudo_ls.h"
+#include "arm_common/a64_pseudo_system.h"
 
 /* ADD_32_addsub_imm: ADD <Wd|WSP>, <Wn|WSP>, #<imm>{, LSL #12}
  *     d = UInt(Rd); n = UInt(Rn); */
@@ -4207,6 +4208,147 @@ static Std_ReturnType exec_CLREX_BN_barriers(TargetCoreType *core, uint32 insn)
 	return a64_pseudo_clrex(core);
 }
 
+/* SVC_EX_exception: SVC #<imm> */
+static Std_ReturnType exec_SVC_EX_exception(TargetCoreType *core, uint32 insn)
+{
+	a64_exception_input_type in;
+
+	in.imm16 = a64_SVC_EX_exception_imm16(insn);
+	return a64_pseudo_svc(core, &in);
+}
+
+/* HVC_EX_exception: HVC #<imm> */
+static Std_ReturnType exec_HVC_EX_exception(TargetCoreType *core, uint32 insn)
+{
+	a64_exception_input_type in;
+
+	in.imm16 = a64_HVC_EX_exception_imm16(insn);
+	return a64_pseudo_hvc(core, &in);
+}
+
+/* SMC_EX_exception: SMC #<imm> */
+static Std_ReturnType exec_SMC_EX_exception(TargetCoreType *core, uint32 insn)
+{
+	a64_exception_input_type in;
+
+	in.imm16 = a64_SMC_EX_exception_imm16(insn);
+	return a64_pseudo_smc(core, &in);
+}
+
+/* BRK_EX_exception: BRK #<imm> */
+static Std_ReturnType exec_BRK_EX_exception(TargetCoreType *core, uint32 insn)
+{
+	a64_exception_input_type in;
+
+	in.imm16 = a64_BRK_EX_exception_imm16(insn);
+	return a64_pseudo_brk(core, &in);
+}
+
+/* ERET_64E_branch_reg: ERET */
+static Std_ReturnType exec_ERET_64E_branch_reg(TargetCoreType *core, uint32 insn)
+{
+	(void)insn;
+	return a64_pseudo_eret(core);
+}
+
+/* MRS_RS_systemmove: MRS <Xt>, <systemreg> */
+static Std_ReturnType exec_MRS_RS_systemmove(TargetCoreType *core, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 2U + a64_MRS_RS_systemmove_o0(insn);
+	in.op1 = a64_MRS_RS_systemmove_op1(insn);
+	in.crn = a64_MRS_RS_systemmove_CRn(insn);
+	in.crm = a64_MRS_RS_systemmove_CRm(insn);
+	in.op2 = a64_MRS_RS_systemmove_op2(insn);
+	in.t = a64_MRS_RS_systemmove_Rt(insn);
+	return a64_pseudo_mrs(core, &in);
+}
+
+/* MSR_SR_systemmove: MSR <systemreg>, <Xt> */
+static Std_ReturnType exec_MSR_SR_systemmove(TargetCoreType *core, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 2U + a64_MSR_SR_systemmove_o0(insn);
+	in.op1 = a64_MSR_SR_systemmove_op1(insn);
+	in.crn = a64_MSR_SR_systemmove_CRn(insn);
+	in.crm = a64_MSR_SR_systemmove_CRm(insn);
+	in.op2 = a64_MSR_SR_systemmove_op2(insn);
+	in.t = a64_MSR_SR_systemmove_Rt(insn);
+	return a64_pseudo_msr(core, &in);
+}
+
+/* MSR_SI_pstate: MSR <pstatefield>, #<imm> */
+static Std_ReturnType exec_MSR_SI_pstate(TargetCoreType *core, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 0U;
+	in.op1 = a64_MSR_SI_pstate_op1(insn);
+	in.crn = 4U;
+	in.crm = a64_MSR_SI_pstate_CRm(insn);
+	in.op2 = a64_MSR_SI_pstate_op2(insn);
+	in.t = A64_REG_ZR;
+	return a64_pseudo_msr_imm(core, &in);
+}
+
+/* SYS_CR_systeminstrs: SYS #<op1>, <Cn>, <Cm>, #<op2>{, <Xt>} */
+static Std_ReturnType exec_SYS_CR_systeminstrs(TargetCoreType *core, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 1U;
+	in.op1 = a64_SYS_CR_systeminstrs_op1(insn);
+	in.crn = a64_SYS_CR_systeminstrs_CRn(insn);
+	in.crm = a64_SYS_CR_systeminstrs_CRm(insn);
+	in.op2 = a64_SYS_CR_systeminstrs_op2(insn);
+	in.t = a64_SYS_CR_systeminstrs_Rt(insn);
+	return a64_pseudo_msr(core, &in);
+}
+
+/* SYSL_RC_systeminstrs: SYSL <Xt>, #<op1>, <Cn>, <Cm>, #<op2> */
+static Std_ReturnType exec_SYSL_RC_systeminstrs(TargetCoreType *core, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 1U;
+	in.op1 = a64_SYSL_RC_systeminstrs_op1(insn);
+	in.crn = a64_SYSL_RC_systeminstrs_CRn(insn);
+	in.crm = a64_SYSL_RC_systeminstrs_CRm(insn);
+	in.op2 = a64_SYSL_RC_systeminstrs_op2(insn);
+	in.t = a64_SYSL_RC_systeminstrs_Rt(insn);
+	return a64_pseudo_mrs(core, &in);
+}
+
+/* WFI_HI_hints: WFI */
+static Std_ReturnType exec_WFI_HI_hints(TargetCoreType *core, uint32 insn)
+{
+	(void)insn;
+	return a64_pseudo_wfi(core);
+}
+
+/* WFE_HI_hints: WFE */
+static Std_ReturnType exec_WFE_HI_hints(TargetCoreType *core, uint32 insn)
+{
+	(void)insn;
+	return a64_pseudo_wfe(core);
+}
+
+/* SEV_HI_hints: SEV */
+static Std_ReturnType exec_SEV_HI_hints(TargetCoreType *core, uint32 insn)
+{
+	(void)insn;
+	return a64_pseudo_sev(core);
+}
+
+/* SEVL_HI_hints: SEVL */
+static Std_ReturnType exec_SEVL_HI_hints(TargetCoreType *core, uint32 insn)
+{
+	(void)insn;
+	return a64_pseudo_sev(core);
+}
+
 const A64Executor a64_generated_executors[A64_ID_NUM] = {
 	[A64_ADD_32_addsub_imm] = exec_ADD_32_addsub_imm,
 	[A64_ADDS_32S_addsub_imm] = exec_ADDS_32S_addsub_imm,
@@ -4487,4 +4629,18 @@ const A64Executor a64_generated_executors[A64_ID_NUM] = {
 	[A64_LDXP_LP64_ldstexclp] = exec_LDXP_LP64_ldstexclp,
 	[A64_LDAXP_LP64_ldstexclp] = exec_LDAXP_LP64_ldstexclp,
 	[A64_CLREX_BN_barriers] = exec_CLREX_BN_barriers,
+	[A64_SVC_EX_exception] = exec_SVC_EX_exception,
+	[A64_HVC_EX_exception] = exec_HVC_EX_exception,
+	[A64_SMC_EX_exception] = exec_SMC_EX_exception,
+	[A64_BRK_EX_exception] = exec_BRK_EX_exception,
+	[A64_ERET_64E_branch_reg] = exec_ERET_64E_branch_reg,
+	[A64_MRS_RS_systemmove] = exec_MRS_RS_systemmove,
+	[A64_MSR_SR_systemmove] = exec_MSR_SR_systemmove,
+	[A64_MSR_SI_pstate] = exec_MSR_SI_pstate,
+	[A64_SYS_CR_systeminstrs] = exec_SYS_CR_systeminstrs,
+	[A64_SYSL_RC_systeminstrs] = exec_SYSL_RC_systeminstrs,
+	[A64_WFI_HI_hints] = exec_WFI_HI_hints,
+	[A64_WFE_HI_hints] = exec_WFE_HI_hints,
+	[A64_SEV_HI_hints] = exec_SEV_HI_hints,
+	[A64_SEVL_HI_hints] = exec_SEVL_HI_hints,
 };

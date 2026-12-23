@@ -275,3 +275,23 @@ for size, r in SIZES:
                ("n", "{Rn}")])
 
 entry("CLREX_BN_barriers", "CLREX {#<imm>}", "a64_pseudo_clrex", None, [])
+
+# ---------------------------------------------------------------------------
+# Exceptions, system registers and system instructions
+# ---------------------------------------------------------------------------
+
+for name in ("SVC", "HVC", "SMC", "BRK"):
+    entry("%s_EX_exception" % name, "%s #<imm>" % name, "a64_pseudo_" + name.lower(), "exception", [("imm16", "{imm16}")])
+entry("ERET_64E_branch_reg", "ERET", "a64_pseudo_eret", None, [])
+entry("MRS_RS_systemmove", "MRS <Xt>, <systemreg>", "a64_pseudo_mrs", "system",
+      [("op0", "2U + {o0}"), ("op1", "{op1}"), ("crn", "{CRn}"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "{Rt}")])
+entry("MSR_SR_systemmove", "MSR <systemreg>, <Xt>", "a64_pseudo_msr", "system",
+      [("op0", "2U + {o0}"), ("op1", "{op1}"), ("crn", "{CRn}"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "{Rt}")])
+entry("MSR_SI_pstate", "MSR <pstatefield>, #<imm>", "a64_pseudo_msr_imm", "system",
+      [("op0", "0U"), ("op1", "{op1}"), ("crn", "4U"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "A64_REG_ZR")])
+entry("SYS_CR_systeminstrs", "SYS #<op1>, <Cn>, <Cm>, #<op2>{, <Xt>}", "a64_pseudo_msr", "system",
+      [("op0", "1U"), ("op1", "{op1}"), ("crn", "{CRn}"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "{Rt}")])
+entry("SYSL_RC_systeminstrs", "SYSL <Xt>, #<op1>, <Cn>, <Cm>, #<op2>", "a64_pseudo_mrs", "system",
+      [("op0", "1U"), ("op1", "{op1}"), ("crn", "{CRn}"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "{Rt}")])
+for name, call in (("WFI", "wfi"), ("WFE", "wfe"), ("SEV", "sev"), ("SEVL", "sev")):
+    entry("%s_HI_hints" % name, name, "a64_pseudo_" + call, None, [])
