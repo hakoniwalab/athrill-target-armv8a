@@ -17,7 +17,6 @@
 #include <string.h>
 
 CpuType virtual_cpu;
-uint64 armv8a_order_limit = ~(uint64)0U;
 
 #define A64_INSN_BRANCH_TO_SELF 0x14000000U	/* B . */
 
@@ -80,6 +79,7 @@ void cpu_reset(CoreIdType id)
 	a64_jit_forget_core(core);
 	memset(core, 0, sizeof(*core));
 	core->core_id = id;
+	core->order_limit = ARMV8A_ORDER_FREE;
 	armv8a_system_reset(core);
 }
 
@@ -236,7 +236,7 @@ static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, u
 	std_bool start = TRUE;		/* a batch often begins in the middle of a block, and again there */
 	uint64 n = 0U;
 
-	while ((n < max_clocks) && !core->is_halt && !armv8a_device_accessed) {
+	while ((n < max_clocks) && !core->is_halt && !core->device_accessed) {
 		uint64 pc = core->reg.pc;
 		uint64 count = a64_jit_run(core, max_clocks - n, clock, &start, &err);
 
@@ -261,7 +261,7 @@ static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, u
 }
 #endif
 
-/* Instructions until the clocks are over, the core halts or armv8a_device_accessed is set */
+/* Instructions until the clocks are over, the core halts or a device was accessed */
 static Std_ReturnType supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
 {
 	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
@@ -273,7 +273,7 @@ static Std_ReturnType supply_clocks(CoreIdType core_id, uint64 max_clocks, uint6
 		return supply_clocks_jit(core_id, max_clocks, clock, executed);
 	}
 #endif
-	while ((n < max_clocks) && !core->is_halt && !armv8a_device_accessed) {
+	while ((n < max_clocks) && !core->is_halt && !core->device_accessed) {
 		(*clock)++;
 		n++;
 		err = cpu_supply_clock(core_id);
@@ -291,9 +291,15 @@ static Std_ReturnType supply_clocks(CoreIdType core_id, uint64 max_clocks, uint6
  */
 Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
 {
-	Std_ReturnType err = supply_clocks(core_id, max_clocks, clock, executed);
+	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	Std_ReturnType err;
 
-	armv8a_device_accessed = FALSE;
+	if (armv8a_tick_asked) {
+		core->device_accessed = TRUE;
+	}
+	err = supply_clocks(core_id, max_clocks, clock, executed);
+	core->device_accessed = FALSE;
+	armv8a_tick_asked = FALSE;
 	return err;
 }
 
@@ -304,17 +310,17 @@ Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks,
 	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
 	Std_ReturnType err;
 
-	if (armv8a_device_accessed) {	/* a device asked for a tick after the next instruction */
-		armv8a_device_accessed = FALSE;
+	if (armv8a_tick_asked) {
+		armv8a_tick_asked = FALSE;
 		max_clocks = 1U;
 	}
 	if (cpu_is_woken(core_id)) {
 		core->is_halt = FALSE;
 	}
 	core->waits = FALSE;
-	armv8a_order_limit = order_limit;
+	core->order_limit = order_limit;
 	err = supply_clocks(core_id, max_clocks, clock, executed);
-	armv8a_order_limit = ~(uint64)0U;
+	core->order_limit = ARMV8A_ORDER_FREE;
 	*end = CpuBatchEnd_CLOCKS;
 	if (err == ARMV8A_E_ORDER) {
 		(*clock)--;
@@ -325,10 +331,11 @@ Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks,
 	else if (core->waits) {
 		*end = CpuBatchEnd_WAIT;
 	}
-	else if (armv8a_device_accessed) {
+	else if (core->device_accessed) {
 		*end = CpuBatchEnd_DEVICE;
 	}
-	armv8a_device_accessed = FALSE;
+	core->device_accessed = FALSE;
+	armv8a_tick_asked = FALSE;
 	return err;
 }
 

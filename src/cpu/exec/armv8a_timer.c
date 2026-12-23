@@ -40,7 +40,7 @@ static void drive_interrupts(TargetCoreType *core)
 void armv8a_timer_changed(TargetCoreType *core)
 {
 	drive_interrupts(core);
-	armv8a_device_accessed = TRUE;
+	core->device_accessed = TRUE;
 }
 
 /* The clocks until the counter has gone on by that many counts */

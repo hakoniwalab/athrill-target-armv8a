@@ -242,5 +242,5 @@ sint32 armv8a_host_console_write(void *target, uint32 channel, uint8 data)
 void armv8a_host_end_batch(void *target)
 {
 	(void)target;
-	armv8a_device_accessed = TRUE;
+	armv8a_tick_asked = TRUE;
 }

@@ -131,7 +131,7 @@ void A64WaitForEvent(TargetCoreType *core)
 {
 	if (cpu_config_get_core_id_num() > 1) {
 		core->waits = TRUE;
-		armv8a_device_accessed = TRUE;
+		core->device_accessed = TRUE;
 	}
 }
 
@@ -210,7 +210,7 @@ Std_ReturnType A64SystemRead(TargetCoreType *core, uint32 id, uint64 *value)
 	A64TimerRegisterType reg;
 	A64TimerType timer;
 
-	if (depends_on_clock(id) && !armv8a_in_order()) {
+	if (depends_on_clock(id) && !armv8a_in_order(core)) {
 		return ARMV8A_E_ORDER;
 	}
 	switch (id) {
@@ -345,7 +345,7 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 	if (id >= A64_SYSREG_NUM) {
 		return operation(core, id, value);
 	}
-	if (depends_on_clock(id) && !armv8a_in_order()) {
+	if (depends_on_clock(id) && !armv8a_in_order(core)) {
 		return ARMV8A_E_ORDER;
 	}
 	value &= a64_system_entry(id)->defined;

@@ -64,7 +64,7 @@ static Std_ReturnType bus_read(TargetCoreType *core, uint64 physical, uint32 siz
 	uint16 data16 = 0U;
 	Std_ReturnType err;
 
-	armv8a_device_accessed = TRUE;
+	core->device_accessed = TRUE;
 	switch (size) {
 	case 1U:
 		err = bus_get_data8(core->core_id, physical, &data8);
@@ -81,7 +81,7 @@ static Std_ReturnType bus_read(TargetCoreType *core, uint64 physical, uint32 siz
 
 static Std_ReturnType bus_write(TargetCoreType *core, uint64 physical, uint32 size, uint32 value)
 {
-	armv8a_device_accessed = TRUE;
+	core->device_accessed = TRUE;
 	switch (size) {
 	case 1U:
 		return bus_put_data8(core->core_id, physical, (uint8)value);
@@ -223,7 +223,7 @@ static Std_ReturnType prepare(TargetCoreType *core, uint64 address, uint32 size,
 		if ((entry->page & (write ? ARMV8A_TLB_WRITABLE : ARMV8A_TLB_MEMORY)) != 0U) {
 			parts[i].data = (uint8 *)(uintptr_t)(parts[i].address + entry->host);
 		}
-		else if (!armv8a_in_order()) {
+		else if (!armv8a_in_order(core)) {
 			if (write && (type == A64AccessType_EXCLUSIVE)) {
 				core->exclusive.valid = TRUE;	/* the store-exclusive has passed, and will again */
 			}

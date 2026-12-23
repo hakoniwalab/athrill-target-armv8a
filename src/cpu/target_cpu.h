@@ -139,6 +139,8 @@ typedef struct TargetCoreTypeTag {
 	uint64 vector;		/* the handler's address of the last exception */
 	std_bool event;		/* the event register of WFE */
 	std_bool waits;		/* a WFE ended the batch, with several cores */
+	std_bool device_accessed;	/* the batch ends: the devices have to see the clock of the access */
+	uint64 order_limit;	/* the clock up to which the core may do what has to happen in the clocks' order */
 	uint32 interrupt_lines;	/* the physical interrupts, as bits of PSTATE.<A,I,F> */
 	std_bool interrupts;	/* any interrupt, physical or virtual, may be pending */
 	uint32 timer_lines;	/* the timers' interrupts, a bit for each A64TimerType */
