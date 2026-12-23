@@ -96,7 +96,7 @@ static Std_ReturnType bus_write(TargetCoreType *core, uint64 physical, uint32 si
 /* Translation, through the TLB */
 
 /* The tags of the fast way. Writes to code the JIT has blocks from are not for it. */
-static void set_tags(const TargetCoreType *core, Armv8aTlbEntry *entry)
+static void set_tags(Armv8aTlbEntry *entry)
 {
 	uint64 page = entry->page & ~(uint64)ARMV8A_PAGE_MASK;
 	uint64 read = ARMV8A_TLB_READ | ARMV8A_TLB_MEMORY;
@@ -104,7 +104,7 @@ static void set_tags(const TargetCoreType *core, Armv8aTlbEntry *entry)
 
 	entry->read_tag = ((entry->page & read) == read) ? page : armv8a_tlb_none(page);
 	entry->write_tag = armv8a_tlb_none(page);
-	if (((entry->page & write) == write) && !a64_jit_has_code(core, entry->physical)) {
+	if (((entry->page & write) == write) && !a64_jit_has_code(entry->physical)) {
 		entry->write_tag = page;
 	}
 }
@@ -136,7 +136,7 @@ static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64Trans
 		entry->page |= ARMV8A_TLB_NOT_GLOBAL;
 		core->tlb_not_global = TRUE;
 	}
-	set_tags(core, entry);
+	set_tags(entry);
 }
 
 /* Whether the entry is of the address's page and allows to access it this way */
@@ -216,12 +216,18 @@ static Std_ReturnType prepare(TargetCoreType *core, uint64 address, uint32 size,
 			return a64_data_abort(core, parts[i].address, A64_FSC_ALIGNMENT, write);
 		}
 		if (write) {
-			set_tags(core, entry);	/* the blocks may be gone */
+			set_tags(entry);	/* the blocks may be gone */
 		}
 		parts[i].physical = entry->physical + (parts[i].address & ARMV8A_PAGE_MASK);
 		parts[i].data = NULL;
 		if ((entry->page & (write ? ARMV8A_TLB_WRITABLE : ARMV8A_TLB_MEMORY)) != 0U) {
 			parts[i].data = (uint8 *)(uintptr_t)(parts[i].address + entry->host);
+		}
+		else if (!armv8a_in_order()) {
+			if (write && (type == A64AccessType_EXCLUSIVE)) {
+				core->exclusive.valid = TRUE;	/* the store-exclusive has passed, and will again */
+			}
+			return ARMV8A_E_ORDER;
 		}
 	}
 	return STD_E_OK;
@@ -289,7 +295,7 @@ Std_ReturnType armv8a_memory_write_slow(TargetCoreType *core, uint64 address, ui
 		return err;
 	}
 	for (i = 0U; i < count; i++) {
-		a64_jit_memory_written(core, parts[i].physical, parts[i].size);
+		a64_jit_memory_written(parts[i].physical, parts[i].size);
 	}
 	if ((count == 1U) && (parts[0].data != NULL)) {
 		armv8a_host_write(parts[0].data, size, value);

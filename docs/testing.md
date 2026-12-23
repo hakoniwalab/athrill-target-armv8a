@@ -19,6 +19,10 @@ by ASID, global pages), the address space (two ASIDs in turn) and the exception
 level. They run with batches of 1 to 40 clocks and
 in one batch.
 
+Each program also runs as on one of several cores: with a limit after which an
+instruction that needs the order of the clocks has to wait. The result has to be
+the same.
+
 ```bash
 build/armv8a-jit-diff-test <programs> <seed>
 ```
@@ -155,8 +159,8 @@ test/run.sh build/athrill3 mmu
 Not compared: `PAR_EL1.NS` (UNKNOWN), and what QEMU 8.2 does not do. The
 program checks the latter itself (`test_beyond_qemu()`): the alignment Device
 memory needs, the faults of cache maintenance by address, and that
-HCR_EL2.TGE turns EL0's translation off. Not tested: that an Inner Shareable
-TLBI reaches other cores, as there is only one.
+HCR_EL2.TGE turns EL0's translation off. That an Inner Shareable TLBI reaches
+other cores is in `test/smp`.
 
 ## Interrupts and timers (`test/interrupt`)
 
@@ -186,8 +190,32 @@ priorities instead of 128, the fixed trigger of the PPIs, a zero byte written
 to GICD_SPENDSGIR, that a timer's interrupt comes at its count, and the interrupt
 of a device of the Devicetree, a serial port model of athrill-device.
 
-Not tested: a second core and SGIs to it (athrill-arm-common's
-`test/test_gicv2.c` has them with four CPUs).
+SGIs to other cores are in `test/smp`.
+
+## Several cores (`test/smp`)
+
+`smp.elf` runs on four cores at EL2 with the MMU on. Athrill has to print the
+same lines as QEMU, where the four run at the same time (CTest):
+
+| Part | What |
+|---|---|
+| Identity | MPIDR_EL1, the GIC's number of each core |
+| Exclusives | 20,000 additions of each core to one word and to a pair; a store of another core makes a store-exclusive fail |
+| A lock | tickets, with WFE and SEV; nobody else is between lock and unlock |
+| Interrupts | SGIs to one core, to all others and to itself, for cores in WFI; each core's own timer |
+| Translation | a core changes a page all have used: TLBI VAE2IS and ALLE2IS |
+| Code | a core changes a function all have run often |
+| Order | what a core reads from the system counter is not before what another one read; messages from each core to the next |
+
+```bash
+test/smp/build.sh
+test/run.sh build/athrill3 smp
+```
+
+The order in which cores are chosen has a unit test in Athrill's core
+(`test/core_scheduler`).
+
+Not tested: a write of a device into code that another core has run.
 
 ## A small operating system (`test/tasks`)
 

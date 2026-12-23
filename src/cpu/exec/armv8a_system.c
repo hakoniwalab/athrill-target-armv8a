@@ -9,6 +9,9 @@
 #include "arm_common/a64_pseudo_mmu.h"
 #include "arm_common/a64_pseudo_system.h"
 #include "arm_common/a64_pseudo_timer.h"
+#include "cpu.h"
+#include "cpu_config_ops.h"
+#include "device_access.h"
 
 #define PMCR_IDENTIFICATION 0x41023000U	/* IMP, IDCODE, N = 6 */
 #define PMCR_WRITABLE 0x59U		/* LC, X, D, E */
@@ -93,6 +96,8 @@ void armv8a_system_reset(TargetCoreType *core)
 	for (i = 0U; i < (sizeof(reset_values) / sizeof(reset_values[0])); i++) {
 		core->reg.system[reset_values[i].id] = reset_values[i].value;
 	}
+	core->reg.system[A64_SYSREG_MPIDR_EL1] |= core->core_id;	/* Aff0 */
+	core->reg.system[A64_SYSREG_VMPIDR_EL2] |= core->core_id;
 	core->reg.pstate.el = 2U;
 	core->reg.pstate.sp = 1U;
 	core->reg.pstate.daif = 0xFU;
@@ -104,6 +109,52 @@ void armv8a_interrupts_changed(TargetCoreType *core)
 	uint64 virtual_interrupts = core->reg.system[A64_SYSREG_HCR_EL2] & (A64_HCR_VSE | A64_HCR_VI | A64_HCR_VF);
 
 	core->interrupts = (core->interrupt_lines != 0U) || (virtual_interrupts != 0U);
+}
+
+/* SEV */
+void A64SendEvent(TargetCoreType *core)
+{
+	int i;
+
+	(void)core;
+	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
+		virtual_cpu.cores[i].core.event = TRUE;
+	}
+}
+
+/*
+ * WFE without an event. One core goes on at once: there is nobody to wait for.
+ * One of several ends its batch, and Athrill's core lets it go on when others
+ * have run: they may have cleared its monitor, which is an event too.
+ */
+void A64WaitForEvent(TargetCoreType *core)
+{
+	if (cpu_config_get_core_id_num() > 1) {
+		core->waits = TRUE;
+		armv8a_device_accessed = TRUE;
+	}
+}
+
+/* The system counter and the timers: they depend on the clock, which is common to all cores. */
+static std_bool depends_on_clock(uint32 id)
+{
+	switch (id) {
+	case A64_SYSREG_CNTPCT_EL0:
+	case A64_SYSREG_CNTVCT_EL0:
+	case A64_SYSREG_CNTVOFF_EL2:
+	case A64_SYSREG_CNTP_TVAL_EL0:
+	case A64_SYSREG_CNTP_CTL_EL0:
+	case A64_SYSREG_CNTP_CVAL_EL0:
+	case A64_SYSREG_CNTV_TVAL_EL0:
+	case A64_SYSREG_CNTV_CTL_EL0:
+	case A64_SYSREG_CNTV_CVAL_EL0:
+	case A64_SYSREG_CNTHP_TVAL_EL2:
+	case A64_SYSREG_CNTHP_CTL_EL2:
+	case A64_SYSREG_CNTHP_CVAL_EL2:
+		return TRUE;
+	default:
+		return FALSE;
+	}
 }
 
 /* The access is allowed, but this simulator does not have what it is for. */
@@ -159,6 +210,9 @@ Std_ReturnType A64SystemRead(TargetCoreType *core, uint32 id, uint64 *value)
 	A64TimerRegisterType reg;
 	A64TimerType timer;
 
+	if (depends_on_clock(id) && !armv8a_in_order()) {
+		return ARMV8A_E_ORDER;
+	}
 	switch (id) {
 	case A64_SYSREG_CCSIDR_EL1:
 		*value = cache_size(core);
@@ -290,6 +344,9 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 
 	if (id >= A64_SYSREG_NUM) {
 		return operation(core, id, value);
+	}
+	if (depends_on_clock(id) && !armv8a_in_order()) {
+		return ARMV8A_E_ORDER;
 	}
 	value &= a64_system_entry(id)->defined;
 	switch (id) {

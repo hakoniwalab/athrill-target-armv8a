@@ -105,12 +105,20 @@ typedef struct {
 	uint8 *data;
 } Armv8aMemoryWindow;
 
-/* The local exclusive monitor */
+/*
+ * The exclusive monitor. Stores of other cores and devices do not reach it:
+ * a store-exclusive looks whether the memory still has what the load found.
+ */
 typedef struct {
 	std_bool valid;
 	uint64 address;
 	uint32 size;
+	const uint8 *host;	/* NULL: not in the host's memory */
+	uint8 data[16];
 } Armv8aExclusiveMonitor;
+
+/* An instruction that has to wait for cores at an earlier clock; nothing of it was done. After A64_E_EXCEPTION. */
+#define ARMV8A_E_ORDER 9U
 
 typedef struct {
 	uint64 x[31];
@@ -130,6 +138,7 @@ typedef struct TargetCoreTypeTag {
 	uint64 instructions;	/* since reset, the ones that took an exception included */
 	uint64 vector;		/* the handler's address of the last exception */
 	std_bool event;		/* the event register of WFE */
+	std_bool waits;		/* a WFE ended the batch, with several cores */
 	uint32 interrupt_lines;	/* the physical interrupts, as bits of PSTATE.<A,I,F> */
 	std_bool interrupts;	/* any interrupt, physical or virtual, may be pending */
 	uint32 timer_lines;	/* the timers' interrupts, a bit for each A64TimerType */

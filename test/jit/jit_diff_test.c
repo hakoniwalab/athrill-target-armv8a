@@ -3,8 +3,9 @@
  * to leave the same registers, flags, memory, clock and exceptions behind.
  *   armv8a-jit-diff-test [programs] [seed]
  * The interpreter is cpu_supply_clock(), the JIT cpu_supply_clocks(). A
- * program runs four times: with the interpreter, with the JIT that finds the
- * blocks of the program before, and twice with the JIT that has its own. Most
+ * program runs five times: with the interpreter, with the JIT that finds the
+ * blocks of the program before, twice with the JIT that has its own, and once
+ * as on one of several cores, which stops where it has to wait for them. Most
  * programs run with address translation, at two addresses in turn, and the
  * ones of EL1 and EL0 at both levels. The scenarios are loops that change
  * code, translations and address spaces behind blocks that lead to each other.
@@ -44,6 +45,7 @@ static uint8 memory[RAM_SIZE];
 static uint8 initial_memory[RAM_SIZE];
 static uint32 batch_max;		/* clocks of one call of the JIT */
 static uint64 test_clock;
+static int core_num = 1;
 static uint64 device_writes;
 static uint64 device_clock;		/* of the last access */
 std_bool armv8a_device_accessed = FALSE;
@@ -53,7 +55,7 @@ std_bool armv8a_device_accessed = FALSE;
 
 int cpu_config_get_core_id_num(void)
 {
-	return 1;
+	return core_num;
 }
 
 uint64 cpuemu_get_clock(void)
@@ -341,6 +343,7 @@ typedef struct {
 } Outcome;
 
 static uint32 covered[A64_ID_NUM];
+static uint32 stops_for_order;
 
 static void set_up(const CpuRegisterType *reg)
 {
@@ -350,7 +353,7 @@ static void set_up(const CpuRegisterType *reg)
 	for (i = 0U; i < RAM_SIZE; i += 4U) {	/* as a device writes it: the JIT hears of what changes */
 		if (memcmp(&memory[i], &initial_memory[i], 4U) != 0) {
 			memcpy(&memory[i], &initial_memory[i], 4U);
-			a64_jit_memory_written(core, i, 4U);
+			a64_jit_memory_written(i, 4U);
 		}
 	}
 	core->reg = *reg;
@@ -428,6 +431,46 @@ static Std_ReturnType run_jit(uint32 clocks)
 	return err;
 }
 
+/*
+ * The JIT as on one of several cores: it stops before an access to a device
+ * or a read of the counter that is later than the limit, which then goes on.
+ */
+static Std_ReturnType run_jit_in_order(uint32 clocks)
+{
+	const TargetCoreType *core = &virtual_cpu.cores[0].core;
+	Std_ReturnType err = STD_E_OK;
+	CpuBatchEndType end;
+	uint64 limit;
+	uint64 before;
+	uint64 executed;
+	uint32 n = 0U;
+
+	while ((n < clocks) && !core->is_halt && (err == STD_E_OK)) {
+		executed = 0U;
+		device_clock = 0U;
+		before = test_clock;
+		limit = test_clock + 1U + random_below(20U);
+		err = cpu_supply_clocks_in_order(0U, ((clocks - n) < batch_max) ? (clocks - n) : batch_max, limit, &test_clock,
+			&executed, &end);
+		n += (uint32)executed;
+		if ((test_clock != (before + executed)) || (device_clock > limit) || (executed == 0U)) {
+			fprintf(stderr, "%llu clocks for %llu instructions, device access at %llu, limit %llu\n",
+				(unsigned long long)(test_clock - before), (unsigned long long)executed,
+				(unsigned long long)device_clock, (unsigned long long)limit);
+			return STD_E_INVALID;
+		}
+		if (end == CpuBatchEnd_ORDER) {
+			stops_for_order++;
+			if (test_clock < limit) {
+				fprintf(stderr, "stopped at %llu, before the limit %llu\n", (unsigned long long)test_clock,
+					(unsigned long long)limit);
+				return STD_E_INVALID;
+			}
+		}
+	}
+	return err;
+}
+
 static void print_difference(const Outcome *expected, const Outcome *actual)
 {
 	const uint8 *a = (const uint8 *)expected;
@@ -453,7 +496,7 @@ static void print_difference(const Outcome *expected, const Outcome *actual)
 	}
 }
 
-/* From one state: the interpreter once, the JIT twice; the result is whether they did the same. */
+/* From one state: the interpreter once, the JIT four times; the result is whether they did the same. */
 static std_bool compare(uint32 number, const CpuRegisterType *reg, uint32 clocks)
 {
 	static Outcome expected;
@@ -462,9 +505,9 @@ static std_bool compare(uint32 number, const CpuRegisterType *reg, uint32 clocks
 
 	set_up(reg);
 	record(&expected, interpret(clocks));
-	for (i = 1U; i <= 3U; i++) {
+	for (i = 1U; i <= 4U; i++) {
 		set_up(reg);
-		record(&actual, run_jit(clocks));
+		record(&actual, (i <= 3U) ? run_jit(clocks) : run_jit_in_order(clocks));
 		if (memcmp(&expected, &actual, sizeof(expected)) != 0) {
 			fprintf(stderr, "program %u, run %u with the JIT: %u clocks from pc %llx (interpreter/JIT)\n", number, i, clocks,
 				(unsigned long long)reg->pc);
@@ -794,6 +837,71 @@ static uint32 run_scenarios(const CpuRegisterType *reset)
 	return failures;
 }
 
+/* One instruction as on the first of two cores, which may go on up to the limit */
+static CpuBatchEndType run_one(uint32 insn, uint64 limit, uint64 *executed)
+{
+	CpuBatchEndType end = CpuBatchEnd_CLOCKS;
+
+	memcpy(&memory[CODE], &insn, 4U);
+	a64_jit_memory_written(CODE, 4U);
+	virtual_cpu.cores[0].core.reg.pc = CODE;
+	*executed = 0U;
+	if (cpu_supply_clocks_in_order(0U, 1U, limit, &test_clock, executed, &end) != STD_E_OK) {
+		return (CpuBatchEndType)-1;
+	}
+	return end;
+}
+
+static uint32 check(std_bool condition, const char *what)
+{
+	if (!condition) {
+		fprintf(stderr, "two cores: %s\n", what);
+	}
+	return condition ? 0U : 1U;
+}
+
+/* How a core's batch ends, and what it does to the other core */
+static uint32 run_two_cores(const CpuRegisterType *reset)
+{
+	TargetCoreType *core = &virtual_cpu.cores[0].core;
+	TargetCoreType *other = &virtual_cpu.cores[1].core;
+	uint64 never = ~(uint64)0U;
+	uint32 failures = 0U;
+	uint64 executed;
+	uint64 half;
+
+	core_num = 2;
+	cpu_init();
+	set_up(reset);
+	core->event = FALSE;
+	other->event = FALSE;
+	failures += check(run_one(0xD503205FU, never, &executed) == CpuBatchEnd_WAIT, "WFE without an event waits");
+	failures += check(executed == 1U, "WFE is done");
+	failures += check(run_one(0xD503209FU, never, &executed) == CpuBatchEnd_CLOCKS, "SEV does not end the batch");
+	failures += check(core->event && other->event, "SEV reaches both");
+	failures += check(run_one(0xD503205FU, never, &executed) == CpuBatchEnd_CLOCKS, "WFE with an event does not wait");
+	failures += check(!core->event && other->event, "WFE takes its own event only");
+	failures += check(run_one(0xD53BE040U, test_clock, &executed) == CpuBatchEnd_ORDER, "MRS CNTVCT_EL0 needs the order");
+	failures += check((executed == 0U) && (core->reg.pc == CODE), "MRS CNTVCT_EL0 has not run");
+	failures += check(run_one(0xD53BE040U, test_clock + 1U, &executed) == CpuBatchEnd_CLOCKS, "MRS CNTVCT_EL0 in its turn");
+	failures += check((executed == 1U) && (core->reg.pc == (CODE + 4U)), "MRS CNTVCT_EL0 has run");
+	core->reg.x[1] = DEVICE;
+	failures += check(run_one(0xB9000020U, test_clock, &executed) == CpuBatchEnd_ORDER, "STR to a device needs the order");
+	failures += check(run_one(0xB9000020U, never, &executed) == CpuBatchEnd_DEVICE, "STR to a device ends the batch");
+	core->reg.x[1] = DATA;
+	(void)run_one(0xC87F0C22U, never, &executed);	/* LDXP X2, X3, [X1] */
+	failures += check(run_one(0xC8240C22U, never, &executed) == CpuBatchEnd_CLOCKS, "STXP W4, X2, X3, [X1]");
+	failures += check(core->reg.x[4] == 0U, "STXP passes");
+	(void)run_one(0xC87F0C22U, never, &executed);
+	memcpy(&half, &memory[DATA + 8U], 8U);
+	half ^= 1ULL << 63U;
+	memcpy(&memory[DATA + 8U], &half, 8U);		/* the other core */
+	(void)run_one(0xC8240C22U, never, &executed);
+	failures += check(core->reg.x[4] == 1U, "STXP fails when the end of the pair has changed");
+	core_num = 1;
+	return failures;
+}
+
 /* Every instruction with host code of its own has to have run. */
 static uint32 report_coverage(void)
 {
@@ -889,13 +997,17 @@ int main(int argc, char **argv)
 	make_tables();
 	cpu_init();
 	reset = virtual_cpu.cores[0].core.reg;
-	failures = run_scenarios(&reset);
+	failures = run_two_cores(&reset);
+	failures += run_scenarios(&reset);
 	for (i = 0U; (i < programs) && (failures < REPORTS_MAX); i++) {
 		if (!run_program(i, &reset)) {
 			failures++;
 		}
 	}
-	fprintf(stderr, "%u programs, %u different\n", i, failures);
+	fprintf(stderr, "%u programs, %u different; %u stops to wait for other cores\n", i, failures, stops_for_order);
+	if (stops_for_order == 0U) {
+		failures++;
+	}
 	failures += report_coverage();
 	return (failures == 0U) ? 0 : 1;
 }

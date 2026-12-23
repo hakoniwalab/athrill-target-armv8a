@@ -4350,7 +4350,7 @@ static Std_ReturnType exec_SEV_HI_hints(TargetCoreType *core, uint32 insn)
 static Std_ReturnType exec_SEVL_HI_hints(TargetCoreType *core, uint32 insn)
 {
 	(void)insn;
-	return a64_pseudo_sev(core);
+	return a64_pseudo_sevl(core);
 }
 
 /* FMUL_S_floatdp2: FMUL <Sd>, <Sn>, <Sm> */

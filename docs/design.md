@@ -59,7 +59,7 @@ How it stays the same as the interpreter:
   the clock is set before an executor is called.
 - A write to a page with blocks takes the slow way. When it changes an
   instruction of a block, the run ends after the write, and the page's blocks
-  are thrown away. A device's write to the memory does the same.
+  are thrown away, those of every core. A device's write to the memory does the same.
 - An interrupt can only become possible at the end of a run: a device access,
   MSR, ERET and exceptions end one. The interpreter takes it.
 - An Illegal Execution state, a branch to itself and the idle function are the
@@ -121,11 +121,35 @@ and the pc go through the same TLB, also while translation is off:
 - The decode cache is indexed by the physical address, so changing the tables,
   the ASID or the level cannot mix up instructions.
 
-For more than one core later: the registers, the TLB, the decode cache and the
-exclusive monitor belong to a core; the memory with the tables is shared. A
-TLBI is what it does and whom it reaches, and an Inner Shareable one is
-applied to every core at once, as the cores run one after the other. Still
-missing for that: a store has to clear the other cores' exclusive monitors.
+## Several cores
+
+`-c 2` to `-c 4` give the machine that many cores. They all start at the
+program's entry; `MPIDR_EL1.Aff0` tells them apart. The registers, the TLB, the
+decode cache, the JIT's blocks and the exclusive monitor belong to a core, the
+memory and the devices to all.
+
+The cores run in turn in one thread of the host, each many instructions at a
+time (`src/main/athrill_core_scheduler.h` in Athrill's core). So several cores do
+not make a simulation faster: they make one with several cores possible. What
+the other cores do in the meantime is seen late:
+
+- A write to the memory is seen by the others up to a round late: 1,024 clocks,
+  or what `DEBUG_FUNC_MAX_BATCH_CLOCKS` says. 1 makes the cores take turns after
+  every instruction.
+- Accesses to devices and to the timers, and reads of the system counter,
+  happen in the order of the clocks. A core that is ahead of another one stops
+  before such an instruction (`ARMV8A_E_ORDER`) and does it when the others have
+  come as far. An interrupt from another core is seen like a write.
+
+Neither depends on the host, so two runs do exactly the same, with the JIT and
+without.
+
+- An Inner Shareable TLBI is applied to every core at once.
+- A store-exclusive looks whether the memory still has what the load-exclusive
+  found, instead of every store looking for monitors. A value that was changed
+  and changed back in between is not noticed; QEMU does the same.
+- SEV reaches every core. A WFE without an event ends the core's turn, and it
+  goes on when others have run.
 
 ## Interrupts and timers
 
@@ -174,7 +198,7 @@ python3 tools/generate_glue.py
 - Unaligned loads and stores work; the exclusive and ordered ones need
   alignment. SCTLR_ELx.A makes all of them need it, SCTLR_ELx.SA and SA0 an
   aligned SP as the base of an access.
-- WFE completes at once where it is not trapped.
+- WFE completes at once where it is not trapped, with several cores after others have run.
 - Of several pending interrupts the processor takes physical ones before
   virtual ones, then FIQ, IRQ and SError in this order.
 - CNTx_CTL.ISTATUS reads as 0 while a timer is disabled.
@@ -185,7 +209,7 @@ python3 tools/generate_glue.py
   16 KiB, which a Cortex-A72 does not have, is taken as 4 KiB.
 - A store-exclusive checks the alignment before the exclusive monitor.
 - A store-exclusive succeeds only for the address and size of the last
-  load-exclusive.
+  load-exclusive, and while the memory has what that one found.
 
 ## The console
 

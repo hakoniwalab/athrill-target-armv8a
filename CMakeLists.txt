@@ -36,6 +36,8 @@ set(BUILD_TESTING "${_build_testing}")
 set(ATHRILL_TARGET_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # Up to this many clocks without a device tick while no device event is due.
 add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=8192U)
+# Several cores run in turn, each up to this many clocks (docs/design.md).
+add_compile_definitions(ATHRILL_TARGET_MULTI_CORE_BATCH ATHRILL_TARGET_CORE_ROUND_CLOCKS=1024U)
 
 add_library(athrill_armv8a_config INTERFACE)
 target_compile_definitions(athrill_armv8a_config INTERFACE
@@ -139,7 +141,7 @@ if(BUILD_TESTING)
       set_tests_properties(${name}-jit PROPERTIES ENVIRONMENT "ATHRILL_TEST_JIT=${threshold}")
     endif()
   endfunction()
-  foreach(program hello insn fpsimd exception fptrap mmu interrupt tasks uart gpio)
+  foreach(program hello insn fpsimd exception fptrap mmu interrupt tasks uart gpio smp)
     add_athrill_test(${program} 0 "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()

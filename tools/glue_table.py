@@ -293,5 +293,5 @@ entry("SYS_CR_systeminstrs", "SYS #<op1>, <Cn>, <Cm>, #<op2>{, <Xt>}", "a64_pseu
       [("op0", "1U"), ("op1", "{op1}"), ("crn", "{CRn}"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "{Rt}")])
 entry("SYSL_RC_systeminstrs", "SYSL <Xt>, #<op1>, <Cn>, <Cm>, #<op2>", "a64_pseudo_mrs", "system",
       [("op0", "1U"), ("op1", "{op1}"), ("crn", "{CRn}"), ("crm", "{CRm}"), ("op2", "{op2}"), ("t", "{Rt}")])
-for name, call in (("WFI", "wfi"), ("WFE", "wfe"), ("SEV", "sev"), ("SEVL", "sev")):
+for name, call in (("WFI", "wfi"), ("WFE", "wfe"), ("SEV", "sev"), ("SEVL", "sevl")):
     entry("%s_HI_hints" % name, name, "a64_pseudo_" + call, None, [])

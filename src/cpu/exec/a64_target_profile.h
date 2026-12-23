@@ -112,6 +112,10 @@ static inline void A64EventRegisterWrite(TargetCoreType *core, std_bool set)
 	core->event = set;
 }
 
+/* armv8a_system.c */
+void A64SendEvent(TargetCoreType *core);
+void A64WaitForEvent(TargetCoreType *core);
+
 static inline uint32 A64InterruptLines(const TargetCoreType *core)
 {
 	return core->interrupt_lines;
@@ -164,14 +168,25 @@ static inline void A64SetExclusiveMonitors(TargetCoreType *core, uint64 address,
 	core->exclusive.valid = TRUE;
 	core->exclusive.address = address;
 	core->exclusive.size = size;
+	core->exclusive.host = armv8a_memory_pointer(core, address, size, A64AccessType_EXCLUSIVE, FALSE);
+	if (core->exclusive.host != NULL) {
+		memcpy(core->exclusive.data, core->exclusive.host, size);
+	}
 }
 
-/* A store-exclusive passes for the address and size of the last load-exclusive, once. */
+/*
+ * A store-exclusive passes once, for the address and size of the last
+ * load-exclusive, when the memory still has what that one found.
+ */
 static inline std_bool A64ExclusiveMonitorsPass(TargetCoreType *core, uint64 address, uint32 size)
 {
-	std_bool pass = core->exclusive.valid && (core->exclusive.address == address) && (core->exclusive.size == size);
+	const Armv8aExclusiveMonitor *monitor = &core->exclusive;
+	std_bool pass = monitor->valid && (monitor->address == address) && (monitor->size == size);
 
 	core->exclusive.valid = FALSE;
+	if (pass && (monitor->host != NULL)) {
+		pass = memcmp(monitor->data, monitor->host, size) == 0;
+	}
 	return pass;
 }
 

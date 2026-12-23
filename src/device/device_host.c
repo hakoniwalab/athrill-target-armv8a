@@ -182,7 +182,7 @@ sint32 armv8a_host_memory_write(void *target, uint64 address, const void *data, 
 	(void)target;
 	if (memory != NULL) {
 		memcpy(memory, data, size);
-		a64_jit_memory_written(&virtual_cpu.cores[0].core, address, size);
+		a64_jit_memory_written(address, size);
 		return 0;
 	}
 	for (i = 0U; i < size; i++) {
@@ -190,7 +190,7 @@ sint32 armv8a_host_memory_write(void *target, uint64 address, const void *data, 
 			return -1;
 		}
 	}
-	a64_jit_memory_written(&virtual_cpu.cores[0].core, address, size);
+	a64_jit_memory_written(address, size);
 	return 0;
 }
 
