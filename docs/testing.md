@@ -366,12 +366,13 @@ says how to build it and what the model's manifest needs):
 test/raspimouse/run.sh motors build/athrill3 athrill_raspimouse.so asset-manifest.json
 test/raspimouse/run.sh odometry build/athrill3 athrill_raspimouse.so asset-manifest.json
 test/raspimouse/run.sh sensors build/athrill3 athrill_raspimouse.so asset-manifest.json
+test/raspimouse/run.sh maze build/athrill3 athrill_raspimouse.so asset-manifest.json
 ```
 
 The model has to have the mouse's four distance sensors. If their implementation
 is in a library of its own, give it and the name of the function that registers it
 as two more arguments. CTest has the tests
-`raspimouse-motors`, `raspimouse-odometry` and `raspimouse-sensors` when `ATHRILL_RASPIMOUSE_PLUGIN`,
+`raspimouse-motors`, `raspimouse-odometry`, `raspimouse-sensors` and `raspimouse-maze` when `ATHRILL_RASPIMOUSE_PLUGIN`,
 `ATHRILL_RASPIMOUSE_MANIFEST` and, for sensors, `ATHRILL_RASPIMOUSE_SENSORS`
 (`<library>;<function>`) are given to CMake. Three runs have to give the same
 output and the same trace of the world, with all digits.
@@ -402,6 +403,17 @@ converter makes of the distance in the world. That distance is what the Robot
 Runtime's range sensor gives, so the test does not check the sensor itself, and
 the voltage for a distance is not that of a real mouse (athrill-device,
 `docs/raspimouse.md`).
+
+`maze` puts it all together. `maze.c`, a program on Linux, drives from the start
+of a maze of 16 by 16 cells to the goal in its middle, by the left-hand rule and
+with nothing but the files of the mouse's driver. The world must have such a maze:
+cells of 18 cm, the start at x = y = 0 with the way open in the direction of x,
+and the goal 7 cells ahead and 7 to the right. The mouse has to go through the
+cells that the program says, to end within 2 cm of the middle of the goal, and
+never to touch a wall. In the maze used so far these are 92 moves in 132 s of
+simulated time, and the mouse is never nearer to a wall than 6.6 mm; when it turns
+in the very middle of a cell, 9 mm are left. A model whose wheels do not follow
+the motors' steps closely enough does not get to the goal.
 
 ## The decoder
 

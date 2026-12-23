@@ -7,8 +7,8 @@
 # The result is test/linux/build/linux.elf, the kernel with its root file system
 # and Devicetree; with the driver's sources (src/drivers of
 # https://github.com/rt-net/RaspberryPiMouse) also linux-rtmouse.elf, which has
-# the driver as /root/rtmouse.ko and test/raspimouse/drive.c as /root/drive. The work files stay in the Docker volume
-# athrill-armv8a-linux: the sources need a file system that tells upper case
+# the driver as /root/rtmouse.ko, and drive.c and maze.c of test/raspimouse as
+# /root/drive and /root/maze. The work files stay in the Docker volume athrill-armv8a-linux: the sources need a file system that tells upper case
 # from lower case, which a Mac's does not.
 set -e
 [ $# = 1 ] || [ $# = 2 ] || { echo "usage: $0 <directory of fetch.sh> [<directory of rtmouse>]"; exit 1; }
