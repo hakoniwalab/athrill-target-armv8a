@@ -33,9 +33,12 @@ static inline uint64 A64PC(const TargetCoreType *core)
 	return core->reg.pc;
 }
 
+/* The address without an ignored top byte (armv8a_system.c) */
+uint64 armv8a_branch_address(const TargetCoreType *core, uint64 address);
+
 static inline void A64BranchTo(TargetCoreType *core, uint64 address)
 {
-	core->next_pc = address;
+	core->next_pc = core->top_byte_ignored ? armv8a_branch_address(core, address) : address;
 }
 
 static inline A64FlagsType A64Flags(const TargetCoreType *core)
@@ -67,6 +70,9 @@ static inline uint64 *armv8a_banked_sp(TargetCoreType *core, A64PstateType pstat
 
 static inline void A64PSTATEWrite(TargetCoreType *core, A64PstateType pstate)
 {
+	if (pstate.el != core->reg.pstate.el) {
+		core->code_address = ARMV8A_TLB_NONE;
+	}
 	*armv8a_banked_sp(core, core->reg.pstate) = core->reg.sp;
 	core->reg.pstate = pstate;
 	core->reg.sp = *armv8a_banked_sp(core, pstate);
@@ -103,59 +109,37 @@ static inline std_bool A64InterruptPending(const TargetCoreType *core)
 	return FALSE;
 }
 
-#define ARMV8A_SCTLR_M 0x1U
-#define ARMV8A_SCTLR_A 0x2U
 #define ARMV8A_SCTLR_SA 0x8U
 #define ARMV8A_SCTLR_SA0 0x10U
 
-/* SCTLR_ELx of the current translation regime */
-static inline uint64 armv8a_sctlr(const TargetCoreType *core)
-{
-	return core->reg.system[(core->reg.pstate.el == 2U) ? A64_SYSREG_SCTLR_EL2 : A64_SYSREG_SCTLR_EL1];
-}
+/* The exceptions of the alignment checks (armv8a_system.c) */
+Std_ReturnType armv8a_sp_alignment_fault(TargetCoreType *core);
+Std_ReturnType A64AlignmentFault(TargetCoreType *core, uint64 address, std_bool write);
 
 static inline Std_ReturnType A64CheckSPAlignment(TargetCoreType *core)
 {
+	uint64 sctlr;
 	uint64 check;
 
 	if ((core->reg.sp & 15U) == 0U) {
 		return STD_E_OK;
 	}
+	sctlr = core->reg.system[(core->reg.pstate.el == 2U) ? A64_SYSREG_SCTLR_EL2 : A64_SYSREG_SCTLR_EL1];
 	check = (core->reg.pstate.el == 0U) ? ARMV8A_SCTLR_SA0 : ARMV8A_SCTLR_SA;
-	if ((armv8a_sctlr(core) & check) == 0U) {
+	if ((sctlr & check) == 0U) {
 		return STD_E_OK;
 	}
 	return armv8a_sp_alignment_fault(core);
 }
 
-static inline Std_ReturnType A64AlignmentFault(TargetCoreType *core, uint64 address, std_bool write)
-{
-	return armv8a_alignment_fault(core, address, write);
-}
-
-/* An unaligned access faults when it is ordered or exclusive, and any one with SCTLR_ELx.A. */
-static inline std_bool armv8a_misaligned(const TargetCoreType *core, uint64 address, uint32 size, A64AccessType type)
-{
-	if ((address & (size - 1U)) == 0U) {
-		return FALSE;
-	}
-	return (type == A64AccessType_ORDERED) || (type == A64AccessType_EXCLUSIVE) || ((armv8a_sctlr(core) & ARMV8A_SCTLR_A) != 0U);
-}
-
 static inline Std_ReturnType A64MemRead(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 *value)
 {
-	if (armv8a_misaligned(core, address, size, type)) {
-		return armv8a_alignment_fault(core, address, FALSE);
-	}
-	return armv8a_memory_read(core, address, size, value);
+	return armv8a_memory_read(core, address, size, type, value);
 }
 
 static inline Std_ReturnType A64MemWrite(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 value)
 {
-	if (armv8a_misaligned(core, address, size, type)) {
-		return armv8a_alignment_fault(core, address, TRUE);
-	}
-	return armv8a_memory_write(core, address, size, value);
+	return armv8a_memory_write(core, address, size, type, value);
 }
 
 static inline void A64SetExclusiveMonitors(TargetCoreType *core, uint64 address, uint32 size)

@@ -40,7 +40,7 @@ Not in this test:
 `exception.elf` runs short pieces of code at EL0, EL1 and EL2 and prints how
 each ends: completed, or the level and vector of the exception with ESR, ELR,
 SPSR and FAR. QEMU's output is `exception.expected`, and Athrill has to print
-the same 5,058 lines (CTest).
+the same 5,102 lines (CTest).
 
 | Part | What |
 |---|---|
@@ -66,7 +66,7 @@ Not compared, and why:
   `DBGDTR_EL0` (missing in QEMU), `CNTPS_*_EL1` (EL3's timer, missing here).
 - Accesses the architecture leaves open: PMXEVCNTR_EL0 without a selected
   counter, a write of the read-only CBAR_EL1 with HCR_EL2.TIDCP.
-- The timer's registers and AT where they are allowed: not supported yet.
+- The timer's registers where they are allowed: not supported yet.
 - A return to AArch32, and WFI where nothing traps it.
 
 What QEMU 8.2 leaves out or does otherwise is checked by the program itself
@@ -75,6 +75,33 @@ alignment of SP, a store-exclusive to an unaligned address, the syndrome of a
 trapped MSR (immediate), MDCR_EL2.TPMCR, and MDCR_EL2.TPM where
 PMUSERENR_EL0 allows the access.
 
+## Address translation (`test/mmu`)
+
+`mmu.elf` runs at EL2 with its own translation on, builds tables for a window
+of addresses, and accesses it from EL0, EL1 and EL2. Athrill has to print the
+same 5,368 lines as QEMU (CTest).
+
+| Part | What |
+|---|---|
+| Permissions | every AP, UXN, PXN, APTable, UXNTable, PXNTable and WXN, the table's limits at two levels: 1,024 cases with 20 accesses or AT instructions each |
+| Walk | both granules, 11 sizes of the address range, each level: good, invalid, no access flag, output too large, table without memory |
+| Ranges | every TnSZ with TBI and EPD at 19 addresses; every IPS |
+| Random | 20,000 addresses in random tables with random registers, each with six AT instructions |
+| Accesses | over the end of a page with either page wrong; the order of the faults; tagged addresses in FAR and in branches |
+| Maintenance | every TLBI, blocks, changed code, ASIDs and global pages; the changes that need no TLBI |
+| Others | translation off, memory attributes in PAR_EL1, DC ZVA |
+
+```bash
+test/mmu/build.sh
+test/run.sh build/athrill3 mmu
+```
+
+Not compared: `PAR_EL1.NS` (UNKNOWN), and what QEMU 8.2 does not do. The
+program checks the latter itself (`test_beyond_qemu()`): the alignment Device
+memory needs, the faults of cache maintenance by address, and that
+HCR_EL2.TGE turns EL0's translation off. Not tested: that an Inner Shareable
+TLBI reaches other cores, as there is only one.
+
 ## The decoder
 
 athrill-arm-common's `tools/crosscheck_a64_decoder.py` compares the decoder
@@ -82,6 +109,6 @@ with GNU objdump and llvm-objdump (Cortex-A72).
 
 ## The pseudo-code
 
-athrill-arm-common's `test/test_a64.c` and `test/test_a64_system.c` check each function against values
+athrill-arm-common's `test/test_a64.c`, `test/test_a64_system.c` and `test/test_a64_mmu.c` check each function against values
 worked out by hand, with 100 % line and branch coverage
 (`tools/coverage.sh`).

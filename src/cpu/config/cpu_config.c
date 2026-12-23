@@ -21,13 +21,13 @@ CpuType virtual_cpu;
 
 static std_bool armv8a_branch_to_self(CoreIdType core_id, AthrillAddrType pc)
 {
-	uint8 *code;
+	const TargetCoreType *core = &virtual_cpu.cores[core_id].core;
 	uint32 insn;
 
-	if (bus_get_pointer(core_id, pc, &code) != STD_E_OK) {
+	if ((core->code_page == NULL) || ((pc & ~(uint64)ARMV8A_PAGE_MASK) != core->code_address)) {
 		return FALSE;
 	}
-	memcpy(&insn, code, 4U);
+	memcpy(&insn, &core->code_page->code[pc & ARMV8A_PAGE_MASK], 4U);
 	return insn == A64_INSN_BRANCH_TO_SELF;
 }
 
@@ -75,76 +75,39 @@ void cpu_reset(CoreIdType id)
 	armv8a_system_reset(core);
 }
 
-/* The decode cache's page for the pc; NULL when the pc is not in memory. */
-static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 pc)
+/* The instruction at the pc on the bus: its page is not wholly in memory. */
+static Std_ReturnType fetch_from_bus(TargetCoreType *core, uint32 *insn, A64Executor *execute)
 {
-	uint64 base = pc & ~(uint64)(ARMV8A_DECODE_PAGE_SIZE - 1U);
-	Armv8aDecodePage **slot = &core->decode_pages[(pc >> ARMV8A_DECODE_PAGE_SHIFT) % ARMV8A_DECODE_DIRECTORY_SIZE];
-	Armv8aDecodePage *page = *slot;
-	AthrillAddrType start;
-	AthrillAddrType size;
-	uint8 *data;
-	std_bool writable;
+	uint8 *code;
 
-	if ((page != NULL) && (page->base == base)) {
-		return page;
+	if (bus_get_pointer(core->core_id, core->code_physical + (core->reg.pc & ARMV8A_PAGE_MASK), &code) != STD_E_OK) {
+		return armv8a_fetch_abort(core, A64_FSC_EXTERNAL);
 	}
-	if (mpu_get_memory_window(core->core_id, pc, &start, &size, &data, &writable) != STD_E_OK) {
-		return NULL;
-	}
-	if ((base < start) || ((base + ARMV8A_DECODE_PAGE_SIZE) > (start + size))) {
-		return NULL;	/* memory regions are whole KiB: a part of a page is not cached */
-	}
-	if (page == NULL) {
-		page = malloc(sizeof(*page));
-		if (page == NULL) {
-			return NULL;
-		}
-		*slot = page;
-	}
-	memset(page, 0, sizeof(*page));
-	page->base = base;
-	page->code = data + (base - start);
-	return page;
-}
-
-/*
- * No memory at the pc: an Instruction Abort, unless the pc is the handler of
- * an exception. The processor would take that same exception for ever, so the
- * simulator stops the core.
- */
-static Std_ReturnType fetch_abort(TargetCoreType *core)
-{
-	if (core->reg.pc == core->vector) {
-		core->fault = "exception with no memory at its handler";
-		core->fault_address = core->reg.pc;
-		return STD_E_SEGV;
-	}
-	return a64_instruction_abort(core, A64_FSC_EXTERNAL);
+	memcpy(insn, code, 4U);
+	*execute = a64_find_executor(*insn);
+	return STD_E_OK;
 }
 
 /* Fetch and decode the instruction at the pc. */
-static Std_ReturnType fetch(TargetCoreType *core, uint32 *insn, A64Executor *execute)
+static inline Std_ReturnType fetch(TargetCoreType *core, uint32 *insn, A64Executor *execute)
 {
 	uint64 pc = core->reg.pc;
 	Armv8aDecodePage *page;
 	Armv8aDecodedInsn *entry;
-	uint8 *code;
+	Std_ReturnType err;
 
-	if ((pc & 3U) != 0U) {
-		return a64_pc_alignment_fault(core);
-	}
-	page = decode_page(core, pc);
-	if (page == NULL) {
-		if (bus_get_pointer(core->core_id, pc, &code) != STD_E_OK) {
-			return fetch_abort(core);
+	if ((pc & (~(uint64)ARMV8A_PAGE_MASK | 3U)) != core->code_address) {	/* another page, or not aligned */
+		err = armv8a_fetch_page(core);
+		if (err != STD_E_OK) {
+			return err;
 		}
-		memcpy(insn, code, 4U);
-		*execute = a64_find_executor(*insn);
-		return STD_E_OK;
 	}
-	memcpy(insn, &page->code[pc - page->base], 4U);
-	entry = &page->entries[(pc - page->base) / 4U];
+	page = core->code_page;
+	if (page == NULL) {
+		return fetch_from_bus(core, insn, execute);
+	}
+	memcpy(insn, &page->code[pc & ARMV8A_PAGE_MASK], 4U);
+	entry = &page->entries[(pc & ARMV8A_PAGE_MASK) / 4U];
 	if ((entry->execute == NULL) || (entry->insn != *insn)) {
 		entry->insn = *insn;
 		entry->execute = a64_find_executor(*insn);

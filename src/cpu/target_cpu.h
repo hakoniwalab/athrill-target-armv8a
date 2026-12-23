@@ -30,16 +30,18 @@ typedef struct {
 struct TargetCoreTypeTag;
 typedef Std_ReturnType (*A64Executor)(struct TargetCoreTypeTag *core, uint32 insn);
 
+#define ARMV8A_PAGE_SHIFT 12U
+#define ARMV8A_PAGE_SIZE (1U << ARMV8A_PAGE_SHIFT)
+#define ARMV8A_PAGE_MASK (ARMV8A_PAGE_SIZE - 1U)
+
 /*
- * Decode cache: for each 4 KiB page of code an array with one entry per
- * instruction, allocated when the page is first run and found through a
+ * Decode cache: for each physical 4 KiB page of code an array with one entry
+ * per instruction, allocated when the page is first run and found through a
  * directory indexed by the page number. Pages that share a slot replace
  * each other. An entry is used only while the instruction in memory is still
  * the one it was decoded from.
  */
-#define ARMV8A_DECODE_PAGE_SHIFT 12U
-#define ARMV8A_DECODE_PAGE_SIZE (1U << ARMV8A_DECODE_PAGE_SHIFT)
-#define ARMV8A_DECODE_PAGE_ENTRIES (ARMV8A_DECODE_PAGE_SIZE / 4U)
+#define ARMV8A_DECODE_PAGE_ENTRIES (ARMV8A_PAGE_SIZE / 4U)
 #define ARMV8A_DECODE_DIRECTORY_SIZE 4096U
 
 typedef struct {
@@ -53,7 +55,33 @@ typedef struct {
 	Armv8aDecodedInsn entries[ARMV8A_DECODE_PAGE_ENTRIES];
 } Armv8aDecodePage;
 
-/* The ROM or RAM region the core accessed last, for direct loads and stores */
+/*
+ * The TLB: for each exception level a table of 4 KiB pages, indexed by the
+ * page number. A tag is the virtual address of the page, and NONE when the
+ * level may not access it that way. It holds translations of the current
+ * ASID only: a write of TTBR0_EL1 or TTBR1_EL1 removes the ones that are not
+ * global.
+ */
+#define ARMV8A_LEVELS 3U
+#define ARMV8A_TLB_ENTRIES 256U
+#define ARMV8A_TLB_NONE 0x800ULL	/* no page address, whatever an access adds below its alignment */
+
+typedef struct {
+	uint64 read_tag;
+	uint64 write_tag;
+	uint64 execute_tag;
+	uint8 *read_data;	/* the page in the host; NULL: a device, or no memory */
+	uint8 *write_data;	/* NULL for ROM too */
+	uint64 physical;
+	uint64 mask;		/* the size of the page or block in the table, minus 1 */
+	uint64 page;		/* the virtual address, and the flags below */
+} Armv8aTlbEntry;
+
+#define ARMV8A_TLB_VALID 1U
+#define ARMV8A_TLB_NOT_GLOBAL 2U
+#define ARMV8A_TLB_DEVICE 4U	/* Device memory: accesses have to be aligned */
+
+/* The ROM or RAM region found last */
 typedef struct {
 	std_bool valid;
 	std_bool writable;
@@ -89,6 +117,12 @@ typedef struct TargetCoreTypeTag {
 	std_bool is_halt;
 	const char *fault;	/* why the simulator stopped the core; NULL: running */
 	uint64 fault_address;
+	uint64 code_address;	/* the page of the pc; NONE: to be looked up */
+	uint64 code_physical;
+	Armv8aDecodePage *code_page;	/* NULL: not in the decode cache */
+	std_bool top_byte_ignored;	/* TCR_EL1 or TCR_EL2 has a TBI bit set */
+	std_bool tlb_not_global;	/* the TLB has such entries */
+	Armv8aTlbEntry tlb[ARMV8A_LEVELS][ARMV8A_TLB_ENTRIES];
 	Armv8aMemoryWindow memory_window;
 	Armv8aExclusiveMonitor exclusive;
 	Armv8aDecodePage *decode_pages[ARMV8A_DECODE_DIRECTORY_SIZE];

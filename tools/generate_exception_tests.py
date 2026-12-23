@@ -41,7 +41,7 @@ NOT_COMPARED = {
 # one are left out too: QEMU keeps what is written to them.
 NOT_COMPARED_BITS = {
     "ID_AA64MMFR0_EL1": 0xF00,		# no big-endian data
-    "SCTLR_EL2": 0x1,			# M: translation comes later
+    "SCTLR_EL2": 0x1,			# M: test/mmu
     "SCTLR_EL1": 0x1,
     "HCR_EL2": 0x1001,			# VM, DC
 }
@@ -77,8 +77,6 @@ def main():
             kind = "SKIPPED"
         elif TIMER.match(name):
             kind = "TIMER"
-        elif name.startswith("AT_"):
-            kind = "TRANSLATION"
         elif group == "OP":
             kind = "OPERATION"
         elif name in NOT_COMPARED or IMPLEMENTATION_DEFINED.fullmatch(name):
