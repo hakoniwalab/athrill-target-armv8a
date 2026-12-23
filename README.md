@@ -8,25 +8,29 @@ Hakoniwa simulation.
 
 ## Status
 
-Stage 2 of 6: exceptions, system registers and virtual memory work; interrupts are next.
+Stage 2 of 6: exceptions, system registers, virtual memory, interrupts and the
+timers work; a small operating system with two tasks is next.
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
-| 2 | Exceptions, system registers and virtual memory (done), interrupts, timer | in progress |
+| 2 | Exceptions, system registers, virtual memory, interrupts and timers (done), two tasks | in progress |
 | 3 | Linux on one core | not started |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | not started |
 | 5 | Hakoniwa and MuJoCo | not started |
 | 6 | ROS 2 | not started |
 
-Not there yet: floating point and SIMD, interrupts and the
-timer (using one stops the run and says where), more than one core.
+Not there yet: floating point and SIMD (using them stops the run and says
+where), more than one core.
 
 ## Build and test
 
-`athrill` (the core) and
+Expected next to this checkout: `athrill` (the core),
 [athrill-arm-common](https://github.com/hakoniwalab/athrill-arm-common) (the
-meaning of the instructions) are expected next to this checkout.
+meaning of the instructions, the interrupt controller) and
+[athrill-device](https://github.com/hakoniwalab/athrill-device) (the board from
+a Devicetree), which needs libyaml (`brew install libyaml`,
+`apt install libyaml-dev`).
 
 ```bash
 cmake -S . -B build
@@ -40,10 +44,19 @@ Run the first program:
 ./build/athrill3 -c1 -m test/hello/memory.txt -t 3000000 test/hello/hello.elf
 ```
 
+A board comes from a Devicetree, which the device configuration names
+(`DEVICE_CONFIG_DEVICE_TREE <file>.dtb`, the path from the directory Athrill
+starts in). Without one there is no interrupt controller. An example is
+`test/interrupt`:
+
+```bash
+(cd test/interrupt && ../../build/athrill3 -c1 -m memory.txt -d device.txt -t 700000000 interrupt.elf)
+```
+
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources
-- [docs/testing.md](docs/testing.md): how the instructions, exceptions and address translation are checked
+- [docs/testing.md](docs/testing.md): how the instructions, exceptions, address translation and interrupts are checked
 
 ## Licence
 

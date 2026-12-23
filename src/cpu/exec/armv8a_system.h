@@ -12,4 +12,7 @@
  */
 void armv8a_system_reset(TargetCoreType *core);
 
+/* The interrupt lines or HCR_EL2 changed: whether the core has to look for an interrupt. */
+void armv8a_interrupts_changed(TargetCoreType *core);
+
 #endif

@@ -1,0 +1,173 @@
+#include "device_host.h"
+#include "bus.h"
+#include "concrete_executor/target/dbg_target_serial.h"
+#include "cpuemu_ops.h"
+#include "device_access.h"
+#include "gic.h"
+#include "mmio_region.h"
+#include "std_errno.h"
+
+#define DEVICES_MAX 64
+#define SPI 0U
+#define SPI_BASE 32U
+#define SPI_NUM 224U		/* a GIC-400 with 256 interrupts */
+
+/* A model's registers: its functions take addresses, not offsets. */
+typedef struct {
+	const AthrillDeviceMmioOps *ops;	/* NULL: free */
+	void *instance;
+	uint64 address;
+	sint32 region;
+} DeviceRegisters;
+
+static DeviceRegisters devices[DEVICES_MAX];
+
+static Std_ReturnType device_read(void *instance, CoreIdType core_id, uint64 offset, uint32 size, uint32 *value)
+{
+	const DeviceRegisters *device = instance;
+	uint64 data = 0U;
+
+	(void)core_id;
+	if (device->ops->read(device->instance, device->address + offset, size, &data) != 0) {
+		return STD_E_INVALID;
+	}
+	*value = (uint32)data;
+	return STD_E_OK;
+}
+
+static Std_ReturnType device_write(void *instance, CoreIdType core_id, uint64 offset, uint32 size, uint32 value)
+{
+	const DeviceRegisters *device = instance;
+
+	(void)core_id;
+	return (device->ops->write(device->instance, device->address + offset, size, value) == 0) ? STD_E_OK : STD_E_INVALID;
+}
+
+static const Armv8aMmioOps device_ops = { device_read, device_write };
+
+sint32 armv8a_host_mmio_register(void *target, uint64 address, uint64 size, const AthrillDeviceMmioOps *ops,
+	void *instance, AthrillDeviceMmioToken *token)
+{
+	uint32 i = 0U;
+
+	(void)target;
+	while ((i < DEVICES_MAX) && (devices[i].ops != NULL)) {
+		i++;
+	}
+	if (i == DEVICES_MAX) {
+		return -1;
+	}
+	devices[i].region = armv8a_mmio_register(address, size, &device_ops, &devices[i]);
+	if (devices[i].region < 0) {
+		return -1;
+	}
+	devices[i].ops = ops;
+	devices[i].instance = instance;
+	devices[i].address = address;
+	token->value = i;
+	return 0;
+}
+
+void armv8a_host_mmio_unregister(void *target, AthrillDeviceMmioToken token)
+{
+	(void)target;
+	armv8a_mmio_unregister(devices[token.value].region);
+	devices[token.value].ops = NULL;
+}
+
+/* <0 number flags>: an SPI of the GIC. Its trigger is what software writes to GICD_ICFGR. */
+sint32 armv8a_host_irq_resolve(void *target, const AthrillDeviceSpecifier *spec, AthrillDeviceIrqLine *line)
+{
+	(void)target;
+	if ((spec->cell_count != 3U) || (spec->cells[0] != SPI) || (spec->cells[1] >= SPI_NUM)) {
+		return -1;
+	}
+	line->value = SPI_BASE + spec->cells[1];
+	return 0;
+}
+
+sint32 armv8a_host_irq_set(void *target, AthrillDeviceIrqLine line, std_bool asserted)
+{
+	(void)target;
+	armv8a_gic_set_interrupt((uint32)line.value, asserted);
+	return 0;
+}
+
+std_bool armv8a_host_irq_is_active(void *target, AthrillDeviceIrqLine line)
+{
+	(void)target;
+	return armv8a_gic_is_asserted((uint32)line.value);
+}
+
+uint64 armv8a_host_time_now(void *target)
+{
+	(void)target;
+	return cpuemu_get_clock();
+}
+
+uint64 armv8a_host_time_frequency_hz(void *target)
+{
+	(void)target;
+	return (uint64)cpuemu_get_cpu_frequency() * 1000000U;
+}
+
+/* There is no clock tree: the models get the CPU's clock. */
+sint32 armv8a_host_clock_frequency_hz(void *target, AthrillDeviceNodeId node, const char *clock_name, uint64 *frequency)
+{
+	(void)node;
+	(void)clock_name;
+	*frequency = armv8a_host_time_frequency_hz(target);
+	return 0;
+}
+
+sint32 armv8a_host_memory_read(void *target, uint64 address, void *data, uint32 size)
+{
+	uint8 *bytes = data;
+	uint32 i;
+
+	(void)target;
+	for (i = 0U; i < size; i++) {
+		if (bus_get_data8(0U, address + i, &bytes[i]) != STD_E_OK) {
+			return -1;
+		}
+	}
+	return 0;
+}
+
+sint32 armv8a_host_memory_write(void *target, uint64 address, const void *data, uint32 size)
+{
+	const uint8 *bytes = data;
+	uint32 i;
+
+	(void)target;
+	for (i = 0U; i < size; i++) {
+		if (bus_put_data8(0U, address + i, bytes[i]) != STD_E_OK) {
+			return -1;
+		}
+	}
+	return 0;
+}
+
+sint32 armv8a_host_value(void *target, const char *key, const char **value)
+{
+	char *configured = NULL;
+
+	(void)target;
+	if (cpuemu_get_devcfg_string(key, &configured) != STD_E_OK) {
+		return -1;
+	}
+	*value = configured;
+	return 0;
+}
+
+sint32 armv8a_host_console_write(void *target, uint32 channel, uint8 data)
+{
+	(void)target;
+	return ((channel <= 0xFFU) && dbg_serial_putchar((uint8)channel, data)) ? 0 : -1;
+}
+
+void armv8a_host_end_batch(void *target)
+{
+	(void)target;
+	armv8a_device_accessed = TRUE;
+}

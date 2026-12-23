@@ -29,7 +29,7 @@ makes `detail.elf` for Athrill.
 
 Not in this test:
 
-- WFI, which would never end on a bare-metal QEMU
+- WFI, which needs an interrupt to end: `test/interrupt`
 - the hints that later architectures gave a meaning
 - operands the architecture leaves unpredictable
 - undefined operands: athrill-arm-common's unit tests cover them
@@ -40,7 +40,7 @@ Not in this test:
 `exception.elf` runs short pieces of code at EL0, EL1 and EL2 and prints how
 each ends: completed, or the level and vector of the exception with ESR, ELR,
 SPSR and FAR. QEMU's output is `exception.expected`, and Athrill has to print
-the same 5,102 lines (CTest).
+the same 5,202 lines (CTest).
 
 | Part | What |
 |---|---|
@@ -66,7 +66,7 @@ Not compared, and why:
   `DBGDTR_EL0` (missing in QEMU), `CNTPS_*_EL1` (EL3's timer, missing here).
 - Accesses the architecture leaves open: PMXEVCNTR_EL0 without a selected
   counter, a write of the read-only CBAR_EL1 with HCR_EL2.TIDCP.
-- The timer's registers where they are allowed: not supported yet.
+- The values of the timers' registers: `test/interrupt` has them.
 - A return to AArch32, and WFI where nothing traps it.
 
 What QEMU 8.2 leaves out or does otherwise is checked by the program itself
@@ -102,6 +102,37 @@ memory needs, the faults of cache maintenance by address, and that
 HCR_EL2.TGE turns EL0's translation off. Not tested: that an Inner Shareable
 TLBI reaches other cores, as there is only one.
 
+## Interrupts and timers (`test/interrupt`)
+
+`interrupt.elf` runs as Non-secure software at EL2 with a GIC and the timers.
+On QEMU it starts at EL3 (`secure=on`) and first does what the Raspberry Pi 4's
+firmware does. Athrill has to print the same 10,576 lines (CTest).
+
+| Part | What |
+|---|---|
+| Registers | enable, pending, active, priority, trigger and target bits, SGIs, the priority mask and the binary point |
+| Random | 6,000 random operations on 32 interrupts (enable, pend, priority, mask, acknowledge, end, deactivate, ...), and after each the presented interrupt, the running priority and ISR_EL1 |
+| Routing | physical and virtual interrupts at each level and stack pointer, with each route of HCR_EL2 and all 16 masks: 3,584 cases |
+| Instructions | unmasking in the middle of code, WFI with a masked interrupt, ISR_EL1 |
+| Nesting | handlers interrupted by handlers, with each binary point |
+| Timers | the registers; an interrupt to waiting code at each level; 60 interrupts of three periodic timers and their order |
+
+```bash
+python3 tools/generate_test_dtb.py
+test/interrupt/build.sh
+test/run.sh build/athrill3 interrupt
+```
+
+QEMU's timers run in real time, so the order and the number of their
+interrupts are compared and no times. What QEMU 8.2 has otherwise than a
+GIC-400 is checked by the program itself (`test_beyond_qemu()`): 16
+priorities instead of 128, the fixed trigger of the PPIs, a zero byte written
+to GICD_SPENDSGIR, that a timer's interrupt comes at its count, and the interrupt
+of a device of the Devicetree, a serial port model of athrill-device.
+
+Not tested: a second core and SGIs to it (athrill-arm-common's
+`test/test_gicv2.c` has them with four CPUs).
+
 ## The decoder
 
 athrill-arm-common's `tools/crosscheck_a64_decoder.py` compares the decoder
@@ -109,6 +140,6 @@ with GNU objdump and llvm-objdump (Cortex-A72).
 
 ## The pseudo-code
 
-athrill-arm-common's `test/test_a64.c`, `test/test_a64_system.c` and `test/test_a64_mmu.c` check each function against values
+athrill-arm-common's `test/test_a64*.c` and `test/test_gicv2.c` check each function against values
 worked out by hand, with 100 % line and branch coverage
 (`tools/coverage.sh`).

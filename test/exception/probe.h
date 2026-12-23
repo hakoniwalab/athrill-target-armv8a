@@ -160,7 +160,7 @@ static void put_exception(const struct probe *p)
 	}
 }
 
-static void report(const char *what, uint64_t spsr, const struct probe *p)
+static __attribute__((unused)) void report(const char *what, uint64_t spsr, const struct probe *p)
 {
 	put(what);
 	put_level(spsr);

@@ -102,12 +102,19 @@ static inline void A64EventRegisterWrite(TargetCoreType *core, std_bool set)
 	core->event = set;
 }
 
-/* There is no interrupt controller yet. */
-static inline std_bool A64InterruptPending(const TargetCoreType *core)
+static inline uint32 A64InterruptLines(const TargetCoreType *core)
 {
-	(void)core;
-	return FALSE;
+	return core->interrupt_lines;
 }
+
+/* The core halts; cpu_supply_clock() goes on when an interrupt is pending. */
+static inline void A64WaitForInterrupt(TargetCoreType *core)
+{
+	core->is_halt = TRUE;
+}
+
+/* armv8a_timer.c */
+uint64 A64PhysicalCounter(const TargetCoreType *core);
 
 #define ARMV8A_SCTLR_SA 0x8U
 #define ARMV8A_SCTLR_SA0 0x10U

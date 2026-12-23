@@ -4,7 +4,7 @@
  */
 #include "probe.h"
 
-enum kind { NORMAL, ACCESS_ONLY, OPERATION, TIMER, SKIPPED };
+enum kind { NORMAL, ACCESS_ONLY, OPERATION, SKIPPED };
 
 struct system_entry {
 	uint32_t encoding;	/* op0:op1:CRn:CRm:op2 */
@@ -26,31 +26,6 @@ static uint64_t data[32] __attribute__((aligned(256)));
 static uint32_t system_word(uint32_t encoding, int read, uint32_t t)
 {
 	return 0xD5000000U | (read ? (1U << 21) : 0U) | (encoding << 5) | t;
-}
-
-/* Where this simulator does not have the timer yet: only its traps are compared. */
-static int not_yet(const struct system_entry *entry, uint32_t el)
-{
-	uint32_t crm = (entry->encoding >> 3) & 15U;
-	uint32_t op1 = (entry->encoding >> 11) & 7U;
-	uint32_t op2 = entry->encoding & 7U;
-	uint64_t cnthctl = READ(cnthctl_el2);
-	uint64_t cntkctl = READ(cntkctl_el1);
-	int hyp = (op1 == 4U);
-	int allowed;
-
-	if (entry->kind != TIMER) {
-		return 0;
-	}
-	if (hyp || (el == 2U)) {
-		return el == 2U;
-	}
-	if (crm == 0U) {			/* CNTPCT_EL0, CNTVCT_EL0 */
-		allowed = (op2 == 2U) || ((cnthctl & 1U) != 0U);
-		return allowed && ((el == 1U) || ((cntkctl & ((op2 == 1U) ? 1U : 2U)) != 0U));
-	}
-	allowed = (crm == 3U) || ((cnthctl & 2U) != 0U);	/* CNTV_*, CNTP_* */
-	return allowed && ((el == 1U) || ((cntkctl & ((crm == 2U) ? 0x200U : 0x100U)) != 0U));
 }
 
 /*
@@ -100,7 +75,7 @@ static struct probe access(uint32_t encoding, int read, uint64_t spsr)
 	uint32_t word;
 	uint64_t value = 0U;
 
-	if (!read && (entry != 0) && (entry->kind != TIMER)) {
+	if (!read && (entry != 0)) {
 		if ((encoding >> 14) == 1U) {
 			value = (uint64_t)data;
 		}
@@ -144,7 +119,7 @@ static void test_all_encodings(void)
 			if ((encoding & 0xFFF8U) == 0xFF10U) {
 				continue;	/* CNTPS_*_EL1 of EL3, which QEMU has */
 			}
-			if ((entry != 0) && ((entry->kind == SKIPPED) || not_yet(entry, el))) {
+			if ((entry != 0) && (entry->kind == SKIPPED)) {
 				continue;
 			}
 			for (read = 0; read < 2; read++) {
@@ -194,9 +169,6 @@ static void sweep(const char *setting, int first)
 			continue;
 		}
 		for (el = 0U; el < 2U; el++) {
-			if (not_yet(entry, el)) {
-				continue;
-			}
 			for (read = 0; read < 2; read++) {
 				struct probe p;
 				uint64_t hash;
@@ -326,7 +298,7 @@ static void test_general_exceptions(void)
 	for (i = 0U; i < ARRAY_SIZE(system_entries); i++) {
 		const struct system_entry *entry = &system_entries[i];
 
-		if ((entry->kind == SKIPPED) || ((entry->encoding >> 14) == 0U) || not_yet(entry, 0U)) {
+		if ((entry->kind == SKIPPED) || ((entry->encoding >> 14) == 0U)) {
 			continue;
 		}
 		for (read = 0; read < 2; read++) {
