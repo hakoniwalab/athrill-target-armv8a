@@ -104,12 +104,21 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value);
 
 static inline std_bool A64EventRegister(const TargetCoreType *core)
 {
-	return core->event;
+	return armv8a_is_parallel(core) ? __atomic_load_n(&core->event, __ATOMIC_RELAXED) : core->event;
 }
 
+/*
+ * Another core in its own thread may send an event at the same moment: either
+ * it is still there after the clearing, or this core sees what came before it.
+ */
 static inline void A64EventRegisterWrite(TargetCoreType *core, std_bool set)
 {
-	core->event = set;
+	if (armv8a_is_parallel(core)) {
+		(void)__atomic_exchange_n(&core->event, set, __ATOMIC_ACQ_REL);
+	}
+	else {
+		core->event = set;
+	}
 }
 
 /* armv8a_system.c */

@@ -139,6 +139,11 @@ typedef struct TargetCoreTypeTag {
 	uint64 vector;		/* the handler's address of the last exception */
 	std_bool event;		/* the event register of WFE */
 	std_bool waits;		/* a WFE ended the batch, with several cores */
+	std_bool device_accessed;	/* the batch ends: the devices have to see the clock of the access */
+	uint64 order_limit;	/* the clock up to which the core may do what has to happen in the clocks' order */
+#ifdef ATHRILL_ENABLE_PARALLEL_CORES
+	std_bool parallel;	/* other cores run in other threads now */
+#endif
 	uint32 interrupt_lines;	/* the physical interrupts, as bits of PSTATE.<A,I,F> */
 	std_bool interrupts;	/* any interrupt, physical or virtual, may be pending */
 	uint32 timer_lines;	/* the timers' interrupts, a bit for each A64TimerType */
@@ -162,6 +167,21 @@ typedef struct TargetCoreTypeTag {
 	std_bool jit_map_global[ARMV8A_LEVELS][ARMV8A_TLB_ENTRIES];	/* the mapping is for all ASIDs */
 #endif
 } TargetCoreType;
+
+/*
+ * Whether other cores run in other threads at this moment. Then the core has
+ * to stop (ARMV8A_E_ORDER) before it uses a device, or reads or changes what
+ * belongs to another core or to all of them, but for the guest's memory.
+ */
+static inline std_bool armv8a_is_parallel(const TargetCoreType *core)
+{
+#ifdef ATHRILL_ENABLE_PARALLEL_CORES
+	return core->parallel;
+#else
+	(void)core;
+	return FALSE;
+#endif
+}
 
 static inline AthrillAddrType cpu_get_pc(const TargetCoreType *core)
 {

@@ -100,8 +100,11 @@ A64JitResult a64_jit_call(A64JitEmitter *e, uint32 insn);
 /* The same, and the run ends after it: the pc is the executor's. */
 A64JitResult a64_jit_call_last(A64JitEmitter *e, uint32 insn);
 
-/* The hints, barriers and prefetches of exec_no_operation() */
+/* The hints and prefetches of exec_no_operation() */
 A64JitResult a64_jit_no_operation(A64JitEmitter *e, uint32 insn);
+
+/* DMB, DSB */
+A64JitResult a64_jit_memory_barrier(A64JitEmitter *e, uint32 insn);
 
 /* ISB: what follows is fetched again, so the block ends */
 A64JitResult a64_jit_synchronize(A64JitEmitter *e, uint32 insn);

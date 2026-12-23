@@ -5,7 +5,8 @@
 #   test/linux/fetch.sh <directory>
 #   test/linux/build.sh <directory> [<directory of the Raspberry Pi Mouse's driver>]
 # The result is test/linux/build/linux.elf, the kernel with its root file system
-# and Devicetree, and linux-smp.elf, the same for four cores; with the driver's sources (src/drivers of
+# and Devicetree, and linux-smp.elf, the same for four cores, and linux-stress.elf, with
+# stress.c as /root/stress too; with the driver's sources (src/drivers of
 # https://github.com/rt-net/RaspberryPiMouse) also linux-rtmouse.elf, which has
 # the driver as /root/rtmouse.ko, and drive.c and maze.c of test/raspimouse as
 # /root/drive and /root/maze. The work files stay in the Docker volume athrill-armv8a-linux: the sources need a file system that tells upper case

@@ -154,6 +154,34 @@ without.
 - SEV reaches every core. A WFE without an event ends the core's turn, and it
   goes on when others have run.
 
+### Cores in threads of their own (experimental)
+
+With `DEBUG_FUNC_PARALLEL_CORES 1` each core has a thread of the host
+(`src/main/athrill_core_parallel.h` in Athrill's core). It is there to meet what
+really happens at the same time, as on the real chip; two runs are not the same.
+Without the line nothing changes, and `-DATHRILL_ENABLE_PARALLEL_CORES=OFF`
+leaves the code out.
+
+- Only computing and accesses to memory run at the same time. Before anything
+  that others could notice in Athrill's own data the core stops
+  (`armv8a_is_parallel()`), and does it when all the others stand still: an
+  access to a device or the timer, a TLBI, a new page of the decode cache, a new
+  block of the JIT, a write to a page that has blocks.
+- The load- and store-exclusives are other ones (`src/cpu/exec/a64_parallel.c`):
+  the store is a compare-and-swap of the host. The executors are chosen when an
+  instruction is decoded, so the usual ones have no additional check.
+- The order in which a core sees the writes of another one is that of the host
+  where the architecture has no rule, so it is not always the program's. The
+  barriers, LDAR, STLR, the exclusives, ISB and exceptions bring the host's
+  barrier, in the executors and in the JIT's code.
+- Small programs, locks, changed translations and changed code are tested
+  (`test/order`), and Linux with a load on its four cores
+  (`test/linux/run_parallel.sh`), and its network (`test/linux/network.py`).
+  ROS 2 nodes ran in it too, which is not a test of this repository.
+- It is there to be like the real board, not to be fast: the cores wait for each
+  other at each access to a device or the timer and at each TLBI. Under the
+  load program of the test it takes about twice the time of the standard mode.
+
 ## Interrupts and timers
 
 - `arm_common/a64_pseudo_interrupt.h` says which interrupt is taken and where

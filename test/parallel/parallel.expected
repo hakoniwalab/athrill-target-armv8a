@@ -1,0 +1,15 @@
+8 bits 64
+16 bits 3392
+32 bits 200000
+64 bits 214748364800000
+pair of 32 bits, low 200000
+pair of 32 bits, high 1000000
+pair of 64 bits, low 200000
+pair of 64 bits, high 600000
+halves of two times 0
+low half alone 60000
+high half alone 140000
+two sizes 343597383800000
+beside a stored byte 120000
+the stored byte 31
+end

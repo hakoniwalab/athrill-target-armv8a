@@ -217,6 +217,48 @@ The order in which cores are chosen has a unit test in Athrill's core
 
 Not tested: a write of a device into code that another core has run.
 
+## Cores in threads of their own (`test/parallel`)
+
+`parallel.elf` lets four cores add to the same numbers 20000 times each, with
+load- and store-exclusives of 8 to 128 bits. An addition that got lost changes a
+sum. It runs in turn (CTest `parallel`), and 20 times with a thread for each core
+(`parallel-threads`), as no two of these runs are the same:
+
+```bash
+test/parallel/build.sh
+ATHRILL_TEST_PARALLEL=20 test/run.sh build/athrill3 parallel
+```
+
+`order.elf` counts what one core may not see of the others:
+
+| Part | What |
+|---|---|
+| Order | 19 small programs ("litmus tests": MP, SB, LB, 2+2W, S, WRC, IRIW) with DMB, DSB, ISB, an exception, LDAR and STLR, exclusives, dependencies |
+| A lock | with nothing but LDAXR, STXR and STLR |
+| Translation | core 0 gives an address another page while the others read and write there; after the TLBI nobody reaches the old one |
+| Code | core 0 changes a branch the others run; who knows of the change does not run the old one |
+
+The expected counts are the architecture's, all 0. QEMU 8.2 does not reach that
+for STLR and LDAR (SB) and for the code. Lines with `# ` have the same programs
+without barriers. They have to find something now and then, or the cores did not
+meet. CTest: `order`, `order-threads`, and `order-threads-jit-visits`, where the
+JIT makes blocks beside the writes of the other cores.
+
+```bash
+test/order/build.sh
+ATHRILL_TEST_PARALLEL=8 test/run.sh build/athrill3 order
+```
+
+No host at hand shows a difference without the barriers of ISB, of exceptions and
+after a store-exclusive; the architecture asks for them.
+
+The threads themselves have a unit test in Athrill's core (`test/core_parallel`).
+To look for data races, build with `-DCMAKE_C_FLAGS=-fsanitize=thread` (and the
+same for C++ and the linker, `-DATHRILL_ENABLE_LTO=OFF`). Reports in
+`armv8a_host_read`, `armv8a_host_write`, `fetch` and `a64_parallel.c` are the
+program's own shared memory. One in `search_region` is a hint of which each value
+leads to a right region.
+
 ## A small operating system (`test/tasks`)
 
 `tasks.elf` uses all of the above together, laid out as Linux is: the kernel
@@ -334,6 +376,32 @@ compared with that of QEMU's four cores (`qemu-smp.expected`, by
 `test/linux/run_qemu.sh smp`), and the three runs have to be the same in every
 character, with the number of instructions of each core. The differences from
 QEMU are those above, the processor's once for each core.
+
+### Four cores in threads of their own
+
+`linux-stress.elf` and `linux-raspi4-stress.elf` have the load program `stress.c`
+too. `run_parallel.sh` boots them once in the standard mode and then again and
+again with a thread for each core. No two of these runs are the same, but the
+shell has to print the same 111 lines each time:
+
+```bash
+ATHRILL_TEST_JIT=16 test/linux/run_parallel.sh build/athrill3 raspi4 10
+```
+
+`stress.c` uses threads of the C library, and its right numbers do not depend on
+the order (`stress.expected`; Linux on a real Arm processor prints the same):
+
+| Part | What |
+|---|---|
+| locks | a mutex, a spin lock and an atomic counter, eight threads |
+| queue | threads that sleep and wake each other through condition variables |
+| mappings | an address gets another page while the other cores read and write there |
+| processes | `fork()` in four threads; parent and child write to the same addresses |
+| code | a function is written anew while the other cores call it |
+| moves | floating point that goes from core to core, with signals |
+
+CTest: `linux-virt-threads` and `linux-raspi4-threads`, with `-jit` too, and
+`linux-network-threads`, the network's test below with four cores.
 
 ### The Raspberry Pi 4's board
 

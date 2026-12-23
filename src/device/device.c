@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-std_bool armv8a_device_accessed = FALSE;
+std_bool armv8a_tick_asked = FALSE;
 
 /* At the end of a run: two runs that did the same have the same numbers. */
 static void print_instructions(void)

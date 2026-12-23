@@ -48,7 +48,7 @@ static uint64 test_clock;
 static int core_num = 1;
 static uint64 device_writes;
 static uint64 device_clock;		/* of the last access */
-std_bool armv8a_device_accessed = FALSE;
+std_bool armv8a_tick_asked = FALSE;
 
 /* ------------------------------------------------------------------ */
 /* What the processor needs from the simulator */
@@ -367,7 +367,7 @@ static void set_up(const CpuRegisterType *reg)
 	virtual_cpu.cores[0].elaps = 0U;
 	test_clock = 1000U;
 	device_writes = 0U;
-	armv8a_device_accessed = FALSE;
+	core->device_accessed = FALSE;
 	armv8a_interrupts_changed(core);
 	armv8a_tlb_flush(core);
 	(void)armv8a_fetch_page(core);	/* so that the JIT can begin with the first instruction */
@@ -412,12 +412,12 @@ static Std_ReturnType interpret(uint32 clocks)
 /* The JIT: a batch has to end with the instruction that accesses a device. */
 static Std_ReturnType run_jit(uint32 clocks)
 {
-	const TargetCoreType *core = &virtual_cpu.cores[0].core;
+	TargetCoreType *core = &virtual_cpu.cores[0].core;
 	Std_ReturnType err = STD_E_OK;
 	uint64 executed;
 	uint32 n = 0U;
 
-	armv8a_device_accessed = FALSE;
+	core->device_accessed = FALSE;
 	while ((n < clocks) && !core->is_halt && (err == STD_E_OK)) {
 		executed = 0U;
 		device_clock = 0U;

@@ -91,7 +91,18 @@ typedef struct {
 	Mapping *map[ARMV8A_TLB_ENTRIES];
 } AddressSpace;
 
+/* What the report at the end of the run tells */
+typedef struct {
+	uint64 blocks_made;
+	uint64 blocks_failed;
+	uint64 blocks_dropped;
+	uint64 runs;
+	uint64 instructions;
+	uint64 code_bytes;
+} Counts;
+
 struct Armv8aJitCoreTag {
+	Counts counts;
 	uint64 ttbr[2];				/* the current space */
 	uint32 next_space;
 	AddressSpace spaces[SPACES];
@@ -104,18 +115,30 @@ struct Armv8aJitCoreTag {
 
 static uint32 threshold;
 static std_bool enabled;
-static uint64 blocks_made;
-static uint64 blocks_failed;
-static uint64 blocks_dropped;
-static uint64 runs;
-static uint64 instructions_run;
-static uint64 code_bytes;
+static Counts total;		/* of the cores whose part is gone */
+
+static void add_to_total(const Counts *counts)
+{
+	total.blocks_made += counts->blocks_made;
+	total.blocks_failed += counts->blocks_failed;
+	total.blocks_dropped += counts->blocks_dropped;
+	total.runs += counts->runs;
+	total.instructions += counts->instructions;
+	total.code_bytes += counts->code_bytes;
+}
 
 static void report(void)
 {
+	int i;
+
+	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
+		if (virtual_cpu.cores[i].core.jit != NULL) {
+			add_to_total(&virtual_cpu.cores[i].core.jit->counts);
+		}
+	}
 	fprintf(stderr, "INFO: JIT: %llu blocks (%llu bytes) made, %llu failed, %llu dropped; %llu runs with %llu instructions\n",
-		(unsigned long long)blocks_made, (unsigned long long)code_bytes, (unsigned long long)blocks_failed,
-		(unsigned long long)blocks_dropped, (unsigned long long)runs, (unsigned long long)instructions_run);
+		(unsigned long long)total.blocks_made, (unsigned long long)total.code_bytes, (unsigned long long)total.blocks_failed,
+		(unsigned long long)total.blocks_dropped, (unsigned long long)total.runs, (unsigned long long)total.instructions);
 }
 
 /* DEVICE_CONFIG_ARMV8A_JIT 1; DEVICE_CONFIG_ARMV8A_JIT_THRESHOLD is for the tests */
@@ -155,14 +178,14 @@ static void free_block(Block *block)
 	free(block);
 }
 
-static void free_mapping(Mapping *mapping)
+static void free_mapping(TargetCoreType *core, Mapping *mapping)
 {
 	uint32 i;
 
 	for (i = 0U; i < ARMV8A_DECODE_PAGE_ENTRIES; i++) {
 		if (mapping->blocks[i] != NULL) {
 			free_block(mapping->blocks[i]);
-			blocks_dropped++;
+			core->jit->counts.blocks_dropped++;
 		}
 	}
 	free(mapping);
@@ -302,7 +325,7 @@ void a64_jit_forget_page(TargetCoreType *core, Armv8aDecodePage *page)
 	}
 	while (jit->mappings != NULL) {
 		next = jit->mappings->next;
-		free_mapping(jit->mappings);
+		free_mapping(core, jit->mappings);
 		jit->mappings = next;
 	}
 	free(jit);
@@ -319,6 +342,7 @@ void a64_jit_forget_core(TargetCoreType *core)
 		for (el = 0U; el < ARMV8A_LEVELS; el++) {
 			athrill_jit_state_destroy(core->jit->links[el]);
 		}
+		add_to_total(&core->jit->counts);
 		free(core->jit);
 		core->jit = NULL;
 	}
@@ -347,11 +371,24 @@ static struct Armv8aJitCoreTag *core_part(TargetCoreType *core)
 	return core->jit;
 }
 
+static Mapping *existing_mapping(const Armv8aDecodePage *page, uint64 address, uint32 el)
+{
+	Mapping *mapping = (page->jit != NULL) ? page->jit->mappings : NULL;
+
+	while ((mapping != NULL) && ((mapping->address != address) || (mapping->el != el))) {
+		mapping = mapping->next;
+	}
+	return mapping;
+}
+
 /* The page's mapping for the virtual address and the level, made when it is not there; NULL: no memory */
 static Mapping *find_mapping(TargetCoreType *core, Armv8aDecodePage *page, uint64 address, uint32 el)
 {
 	Mapping *mapping;
 
+	if (armv8a_is_parallel(core)) {		/* only one that is there: see must_be_alone() */
+		return existing_mapping(page, address, el);
+	}
 	if ((page->jit != NULL) && (page->jit->mapping_num >= MAPPINGS_MAX)) {
 		for (mapping = page->jit->mappings; mapping != NULL; mapping = mapping->next) {
 			if ((mapping->address == address) && (mapping->el == el)) {
@@ -515,7 +552,7 @@ static int run_called(void *core_pointer, void *context, const void *argument)
 		return 1;
 	}
 	core->reg.pc = core->next_pc;
-	return (armv8a_device_accessed || core->jit_code_written) ? 1 : 0;
+	return (core->device_accessed || core->jit_code_written) ? 1 : 0;
 }
 
 /* Calls the executor of the emitter's instruction. */
@@ -679,7 +716,7 @@ static uint32 translate(TargetCoreType *core, Block *block, const Mapping *mappi
 	if (block->code == NULL) {
 		fprintf(stderr, "WARNING: JIT: no code for pc=0x%llx: %s\n", (unsigned long long)pc,
 			athrill_jit_state_error(core->jit->links[mapping->el]));
-		blocks_failed++;
+		core->jit->counts.blocks_failed++;
 		return 0U;
 	}
 	return count;
@@ -709,8 +746,8 @@ static Block *make_block(TargetCoreType *core, const Mapping *mapping, uint64 pc
 		return NULL;
 	}
 	cover(mapping->page, index, count);
-	blocks_made++;
-	code_bytes += athrill_jit_code_size(block->code);
+	core->jit->counts.blocks_made++;
+	core->jit->counts.code_bytes += athrill_jit_code_size(block->code);
 	return block;
 }
 
@@ -833,9 +870,32 @@ static uint64 run_block(TargetCoreType *core, const Block *block, uint64 max_clo
 			core->jit->open_link_mapping = core->jit_map[core->reg.pstate.el][(core->reg.pc >> ARMV8A_PAGE_SHIFT) % ARMV8A_TLB_ENTRIES];
 		}
 	}
-	runs++;
-	instructions_run += count;
+	core->jit->counts.runs++;
+	core->jit->counts.instructions += count;
 	return count;
+}
+
+/*
+ * Other cores look into a page's JIT part when they write to memory, and a new
+ * block changes their TLBs: while they run in other threads, no part, mapping or
+ * block is made, and none goes. The core stops before the instruction then.
+ */
+static uint64 must_be_alone(uint64 *clock, Std_ReturnType *err)
+{
+	(*clock)++;
+	*err = ARMV8A_E_ORDER;
+	return 1U;
+}
+
+static std_bool will_translate(const Mapping *mapping, uint32 index)
+{
+	uint32 insn;
+
+	if (mapping->visits[index] == REFUSED) {
+		memcpy(&insn, &mapping->page->code[4U * index], 4U);
+		return (mapping->refused[index] != insn) && (threshold == 0U);
+	}
+	return mapping->visits[index] >= threshold;
 }
 
 uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_bool *start, Std_ReturnType *err)
@@ -852,6 +912,9 @@ uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_b
 		return 0U;
 	}
 	if (core->jit_code_written) {
+		if (armv8a_is_parallel(core)) {
+			return must_be_alone(clock, err);
+		}
 		forget_written_pages(core);
 	}
 	if ((core->interrupts && interrupt_taken(core)) || (core->reg.pstate.il != 0U) || ((pc & 3U) != 0U)) {
@@ -859,10 +922,16 @@ uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_b
 	}
 	mapping = mapping_of_pc(core, pc);
 	if (mapping == NULL) {
+		if (armv8a_is_parallel(core) && (core->code_page != NULL) && (core->code_address == (pc & ~(uint64)ARMV8A_PAGE_MASK))) {
+			return must_be_alone(clock, err);
+		}
 		return 0U;
 	}
 	block = mapping->blocks[index];
 	if ((block == NULL) && may_start) {
+		if (armv8a_is_parallel(core) && will_translate(mapping, index)) {
+			return must_be_alone(clock, err);
+		}
 		block = visit(core, mapping, pc, index, start);
 	}
 	if (block == NULL) {

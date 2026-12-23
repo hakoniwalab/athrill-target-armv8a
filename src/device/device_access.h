@@ -4,22 +4,18 @@
 #ifndef ATHRILL_ARMV8A_DEVICE_ACCESS_H
 #define ATHRILL_ARMV8A_DEVICE_ACCESS_H
 
-#include "std_types.h"
 #include "cpuemu_ops.h"
+#include "target_cpu.h"
 
-/* Set by every access through the bus: it ends the batch, so that the devices see the clock of the access. */
-extern std_bool armv8a_device_accessed;
+#define ARMV8A_ORDER_FREE (~(uint64)0U)	/* an order_limit: no other core is behind this one */
 
-/*
- * With several cores, the clock up to which the running one may do what has
- * to happen in the order of the clocks: the others are not behind it then.
- */
-extern uint64 armv8a_order_limit;
+/* A device asks for a tick after the next instruction, whichever core has it. */
+extern std_bool armv8a_tick_asked;
 
-/* FALSE: the instruction has to wait (ARMV8A_E_ORDER). */
-static inline std_bool armv8a_in_order(void)
+/* FALSE: the instruction has to wait for cores at an earlier clock (ARMV8A_E_ORDER). */
+static inline std_bool armv8a_in_order(const TargetCoreType *core)
 {
-	return cpuemu_get_clock() <= armv8a_order_limit;
+	return !armv8a_is_parallel(core) && (cpuemu_get_clock() <= core->order_limit);
 }
 
 #endif
