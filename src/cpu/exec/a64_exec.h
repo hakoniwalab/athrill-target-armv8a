@@ -13,7 +13,13 @@ extern const A64Executor a64_generated_executors[A64_ID_NUM];
 #ifdef ATHRILL_ENABLE_PARALLEL_CORES
 /* a64_find_executor() gives those of a64_parallel.c from now on, where there is one. */
 void a64_use_parallel_executors(void);
+std_bool a64_uses_parallel_executors(void);
 A64Executor a64_find_parallel_executor(A64DecodeId id);
+#else
+static inline std_bool a64_uses_parallel_executors(void)
+{
+	return FALSE;
+}
 #endif
 
 /* The instruction's executor; never NULL (an undefined one reports itself). */

@@ -1,0 +1,24 @@
+MP dmb, dmb 0
+MP dmb st, dmb ld 0
+MP dsb, address 0
+MP dmb, isb 0
+MP dmb, exception 0
+MP stlr, ldar 0
+MP stlxr, ldaxr 0
+SB dmb 0
+SB stlr, ldar 0
+SB stlxr, ldar 0
+SB stxr, ldar of the same 0
+LB ldar 0
+LB stlr, data 0
+2+2W dmb 0
+S dmb, data 0
+WRC dmb, dmb 0
+WRC stlr, ldar 0
+IRIW ldar 0
+IRIW dmb 0
+additions lost with a lock 0
+reads of a page that is gone 0
+writes to a page that is gone 0
+calls of old code 0
+end

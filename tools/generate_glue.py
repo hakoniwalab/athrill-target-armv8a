@@ -88,6 +88,10 @@ def translator(entry, fields, function):
     return "\n".join(lines)
 
 
+# exec_no_operation() is enough for them where the cores run in one thread.
+BARRIERS = {"DMB": "memory_barrier", "DSB": "memory_barrier", "ISB": "synchronize"}
+
+
 def jit_text(fields):
     functions = jit_functions()
     unused = set(functions) - {e.call for e in glue_table.ENTRIES}
@@ -105,7 +109,7 @@ def jit_text(fields):
         elif e.call not in ENDS_BLOCK:
             out.append("\t[A64_%s] = %s," % (e.id, "a64_jit_call_last" if e.call in LAST_IN_BLOCK else "a64_jit_call"))
     for i in sorted(hand_ids("no_operation")):
-        out.append("\t[A64_%s] = a64_jit_%s," % (i, "synchronize" if i.startswith("ISB") else "no_operation"))
+        out.append("\t[A64_%s] = a64_jit_%s," % (i, BARRIERS.get(i[:3], "no_operation")))
     out += ["};", ""]
     return "\n".join(out)
 

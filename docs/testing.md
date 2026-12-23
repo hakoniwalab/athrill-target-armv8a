@@ -229,6 +229,29 @@ test/parallel/build.sh
 ATHRILL_TEST_PARALLEL=20 test/run.sh build/athrill3 parallel
 ```
 
+`order.elf` counts what one core may not see of the others:
+
+| Part | What |
+|---|---|
+| Order | 19 small programs ("litmus tests": MP, SB, LB, 2+2W, S, WRC, IRIW) with DMB, DSB, ISB, an exception, LDAR and STLR, exclusives, dependencies |
+| A lock | with nothing but LDAXR, STXR and STLR |
+| Translation | core 0 gives an address another page while the others read and write there; after the TLBI nobody reaches the old one |
+| Code | core 0 changes a branch the others run; who knows of the change does not run the old one |
+
+The expected counts are the architecture's, all 0. QEMU 8.2 does not reach that
+for STLR and LDAR (SB) and for the code. Lines with `# ` have the same programs
+without barriers. They have to find something now and then, or the cores did not
+meet. CTest: `order`, `order-threads`, and `order-threads-jit-visits`, where the
+JIT makes blocks beside the writes of the other cores.
+
+```bash
+test/order/build.sh
+ATHRILL_TEST_PARALLEL=8 test/run.sh build/athrill3 order
+```
+
+No host at hand shows a difference without the barriers of ISB, of exceptions and
+after a store-exclusive; the architecture asks for them.
+
 The threads themselves have a unit test in Athrill's core (`test/core_parallel`).
 To look for data races, build with `-DCMAKE_C_FLAGS=-fsanitize=thread` (and the
 same for C++ and the linker, `-DATHRILL_ENABLE_LTO=OFF`). Reports in

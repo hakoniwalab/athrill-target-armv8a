@@ -1,8 +1,18 @@
 /*
- * The load- and store-exclusives for cores that run at the same time, each in
- * a thread of the host (DEBUG_FUNC_PARALLEL_CORES 1).
+ * The instructions that matter between cores which run at the same time, each
+ * in a thread of the host (DEBUG_FUNC_PARALLEL_CORES 1): the load- and
+ * store-exclusives, and those that make an order.
  *
- * The usual ones (athrill-arm-common) look whether the memory still has what
+ * The order: a guest's load is one load of the host and a store is one store,
+ * so the host's order holds where the guest has no rule. For the rules there is
+ * the host's barrier
+ * - in DMB, DSB, ISB and ERET;
+ * - after LDAR, before STLR, and also after STLR and each store-exclusive, as a
+ *   later LDAR may not come before them. LDAR itself then needs nothing before it.
+ * Whatever makes the core stop orders everything: the threads wait for each
+ * other. That is so for devices, TLBI and new code (armv8a_is_parallel()).
+ *
+ * The usual exclusives (athrill-arm-common) look whether the memory still has what
  * the load found, and then write: another thread may write in between. Here
  * both are one atomic operation of the host. And the monitor keeps the very
  * value the program got, not one read a second time.
@@ -217,15 +227,60 @@ static Std_ReturnType exec_store_exclusive(TargetCoreType *core, uint32 insn)
 			return ARMV8A_E_ORDER;
 		}
 		status = store(core, &in, host) ? 0U : 1U;
+		__atomic_thread_fence(__ATOMIC_SEQ_CST);
 	}
 	core->exclusive.valid = FALSE;
 	A64XZRWrite(core, in.s, 32U, status);
 	return STD_E_OK;
 }
 
+/* DMB and DSB of any kind, and ISB: always the strongest one */
+static Std_ReturnType exec_barrier(TargetCoreType *core, uint32 insn)
+{
+	(void)core;
+	(void)insn;
+	__atomic_thread_fence(__ATOMIC_SEQ_CST);
+	return STD_E_OK;
+}
+
+/* LDAR and ERET: what follows is read later. */
+static Std_ReturnType exec_then_barrier(TargetCoreType *core, uint32 insn)
+{
+	Std_ReturnType err = run_usual(core, insn);
+
+	__atomic_thread_fence(__ATOMIC_ACQUIRE);
+	return err;
+}
+
+/* STLR */
+static Std_ReturnType exec_store_release(TargetCoreType *core, uint32 insn)
+{
+	Std_ReturnType err;
+
+	__atomic_thread_fence(__ATOMIC_SEQ_CST);
+	err = run_usual(core, insn);
+	__atomic_thread_fence(__ATOMIC_SEQ_CST);
+	return err;
+}
+
 A64Executor a64_find_parallel_executor(A64DecodeId id)
 {
 	switch (id) {
+	case A64_DMB_BO_barriers:
+	case A64_DSB_BO_barriers:
+	case A64_ISB_BI_barriers:
+		return exec_barrier;
+	case A64_LDARB_LR32_ldstord:
+	case A64_LDARH_LR32_ldstord:
+	case A64_LDAR_LR32_ldstord:
+	case A64_LDAR_LR64_ldstord:
+	case A64_ERET_64E_branch_reg:
+		return exec_then_barrier;
+	case A64_STLRB_SL32_ldstord:
+	case A64_STLRH_SL32_ldstord:
+	case A64_STLR_SL32_ldstord:
+	case A64_STLR_SL64_ldstord:
+		return exec_store_release;
 	case A64_LDXP_LP32_ldstexclp:
 	case A64_LDAXP_LP32_ldstexclp:
 	case A64_LDXP_LP64_ldstexclp:

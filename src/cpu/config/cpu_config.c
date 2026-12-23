@@ -88,9 +88,6 @@ static Std_ReturnType fetch_from_bus(TargetCoreType *core, uint32 *insn, A64Exec
 {
 	uint8 *code;
 
-	if (armv8a_is_parallel(core)) {
-		return ARMV8A_E_ORDER;
-	}
 	if (bus_get_pointer(core->core_id, core->code_physical + (core->reg.pc & ARMV8A_PAGE_MASK), &code) != STD_E_OK) {
 		return armv8a_fetch_abort(core, A64_FSC_EXTERNAL);
 	}
@@ -140,13 +137,28 @@ static void report_stop(const TargetCoreType *core, uint32 insn)
 		core->reg.system[el2 ? A64_SYSREG_FAR_EL2 : A64_SYSREG_FAR_EL1]);
 }
 
+/* An exception is a context synchronization event as ISB is: what the core reads after it, it reads later. */
+static void synchronize_context(const TargetCoreType *core)
+{
+	if (armv8a_is_parallel(core)) {
+		__atomic_thread_fence(__ATOMIC_ACQUIRE);
+	}
+}
+
+/* The core goes on in the interrupt's handler. In a function of its own: the loop is faster without it. */
+static __attribute__((noinline)) void enter_handler(TargetCoreType *core)
+{
+	synchronize_context(core);
+	core->vector = core->next_pc;
+	core->reg.pc = core->next_pc;
+	armv8a_interrupts_changed(core);
+}
+
 /* An interrupt before the next instruction; its handler starts with this clock. */
 static void take_interrupt(TargetCoreType *core)
 {
 	if (a64_take_interrupt(core)) {
-		core->vector = core->next_pc;
-		core->reg.pc = core->next_pc;
-		armv8a_interrupts_changed(core);
+		enter_handler(core);
 	}
 }
 
@@ -163,6 +175,7 @@ static __attribute__((noinline)) Std_ReturnType complete_failed(TargetCoreType *
 		report_stop(core, insn);
 		return err;
 	}
+	synchronize_context(core);
 	core->vector = core->next_pc;
 	core->reg.pc = core->next_pc;
 	return STD_E_OK;
@@ -361,6 +374,9 @@ Std_ReturnType cpu_supply_clocks_in_parallel(CoreIdType core_id, uint64 max_cloc
 	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
 	Std_ReturnType err;
 
+	if (core->code_page == NULL) {
+		core->code_address = ARMV8A_TLB_NONE;	/* code on the bus: armv8a_fetch_page() stops the core */
+	}
 	core->parallel = TRUE;
 	err = supply_clocks_of_one(core_id, max_clocks, clock, executed, end);
 	core->parallel = FALSE;

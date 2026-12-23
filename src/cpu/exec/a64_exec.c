@@ -18,7 +18,8 @@ static Std_ReturnType exec_undefined(TargetCoreType *core, uint32 insn)
 
 /*
  * NOP, YIELD, CSDB, the unallocated hints, the prefetches and the barriers:
- * one core that runs its instructions in order sees no effect.
+ * one core that runs its instructions in order sees no effect. Cores in
+ * threads of their own have other barriers (a64_parallel.c).
  */
 static Std_ReturnType exec_no_operation(TargetCoreType *core, uint32 insn)
 {
@@ -48,28 +49,40 @@ static const A64Executor a64_hand_executors[A64_ID_NUM] = {
 };
 
 #ifdef ATHRILL_ENABLE_PARALLEL_CORES
-static std_bool parallel_executors = FALSE;
+/*
+ * The generated table or, for cores in threads of their own, a copy with other
+ * executors in it. So the interpreter's loop is the same with and without them.
+ */
+static const A64Executor *first_executors = a64_generated_executors;
+static A64Executor parallel_executors[A64_ID_NUM];
 
 void a64_use_parallel_executors(void)
 {
-	parallel_executors = TRUE;
+	A64Executor execute;
+	uint32 id;
+
+	for (id = 0U; id < (uint32)A64_ID_NUM; id++) {
+		execute = a64_find_parallel_executor((A64DecodeId)id);
+		parallel_executors[id] = (execute != NULL) ? execute : a64_generated_executors[id];
+	}
+	first_executors = parallel_executors;
 }
+
+std_bool a64_uses_parallel_executors(void)
+{
+	return first_executors == parallel_executors;
+}
+#else
+#define first_executors a64_generated_executors
 #endif
 
 /* Every instruction of the decoder is in one of the two tables: tools/generate_glue.py checks it. */
 A64Executor a64_find_executor(uint32 insn)
 {
 	uint32 id = (uint32)a64_decode(insn);
-#ifdef ATHRILL_ENABLE_PARALLEL_CORES
-	A64Executor execute = parallel_executors ? a64_find_parallel_executor((A64DecodeId)id) : NULL;
 
-	if (execute != NULL) {
-		return execute;
-	}
-#endif
-
-	if (a64_generated_executors[id] != NULL) {
-		return a64_generated_executors[id];
+	if (first_executors[id] != NULL) {
+		return first_executors[id];
 	}
 	return a64_hand_executors[id];
 }

@@ -170,10 +170,12 @@ leaves the code out.
 - The load- and store-exclusives are other ones (`src/cpu/exec/a64_parallel.c`):
   the store is a compare-and-swap of the host. The executors are chosen when an
   instruction is decoded, so the usual ones have no additional check.
-- **Not done yet: the order in which a core sees the writes of another one.**
-  The barriers, LDAR and STLR do not reach the host. Numbers that are changed
-  with exclusives alone are right; a program that hands over other data with
-  them, as every lock does, may fail. So Linux is not for this mode yet.
+- The order in which a core sees the writes of another one is that of the host
+  where the architecture has no rule, so it is not always the program's. The
+  barriers, LDAR, STLR, the exclusives, ISB and exceptions bring the host's
+  barrier, in the executors and in the JIT's code.
+- Small programs, locks, changed translations and changed code are tested
+  (`test/order`). **Linux is not tested in this mode yet.**
 
 ## Interrupts and timers
 

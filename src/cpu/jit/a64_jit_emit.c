@@ -8,6 +8,7 @@
  * sense in a program, are left to the executor (A64_JIT_CALL).
  */
 #include "a64_jit_emit.h"
+#include "a64_exec.h"
 #include "armv8a_memory.h"
 #include <stddef.h>
 
@@ -819,6 +820,24 @@ static void write_back(A64JitEmitter *e, uint32 n, uint64 offset, A64IndexType i
 	e->sp_aligned = sp_aligned;
 }
 
+/*
+ * Only cores in threads of their own need the host's barrier. Blocks are made
+ * after that is known. What a64_parallel.c says about the order holds here too.
+ */
+static void emit_barrier(A64JitEmitter *e)
+{
+	if (a64_uses_parallel_executors()) {
+		athrill_jit_memory_barrier(e->b);
+	}
+}
+
+static void emit_barrier_of(A64JitEmitter *e, A64AccessType access)
+{
+	if (access == A64AccessType_ORDERED) {
+		emit_barrier(e);
+	}
+}
+
 A64JitResult a64_jit_ldr_imm(A64JitEmitter *e, const a64_ls_imm_input_type *in)
 {
 	const A64JitRareCase *rare = new_rare_case(e);
@@ -826,6 +845,7 @@ A64JitResult a64_jit_ldr_imm(A64JitEmitter *e, const a64_ls_imm_input_type *in)
 	base_address(e, in->n, (in->index == A64Index_POST) ? 0U : in->offset, rare);
 	find_host_memory(e, in->datasize / 8U, 1U, in->access, FALSE, rare);
 	load_register(e, in->t, in->datasize / 8U, in->regsize, in->is_signed);
+	emit_barrier_of(e, in->access);
 	write_back(e, in->n, in->offset, in->index);
 	athrill_jit_label_place(e->b, rare->resume);
 	return A64_JIT_DONE;
@@ -837,7 +857,9 @@ A64JitResult a64_jit_str_imm(A64JitEmitter *e, const a64_ls_imm_input_type *in)
 
 	base_address(e, in->n, (in->index == A64Index_POST) ? 0U : in->offset, rare);
 	find_host_memory(e, in->datasize / 8U, 1U, in->access, TRUE, rare);
+	emit_barrier_of(e, in->access);
 	athrill_jit_store_host(e->b, source(in->t, 8U), T0(8U), T1(8U), (uint8)(in->datasize / 8U));
+	emit_barrier_of(e, in->access);
 	write_back(e, in->n, in->offset, in->index);
 	athrill_jit_label_place(e->b, rare->resume);
 	return A64_JIT_DONE;
@@ -958,9 +980,17 @@ A64JitResult a64_jit_no_operation(A64JitEmitter *e, uint32 insn)
 	return A64_JIT_DONE;
 }
 
+A64JitResult a64_jit_memory_barrier(A64JitEmitter *e, uint32 insn)
+{
+	(void)insn;
+	emit_barrier(e);
+	return A64_JIT_DONE;
+}
+
 A64JitResult a64_jit_synchronize(A64JitEmitter *e, uint32 insn)
 {
 	(void)insn;
+	emit_barrier(e);
 	a64_jit_exit_to(e, e->pc + 4U);
 	return A64_JIT_END;
 }
