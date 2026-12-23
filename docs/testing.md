@@ -277,8 +277,9 @@ file system's place, the PL011 as the console) and differs in these things:
   same reason.
 
 Athrill's own board is `test/raspi4/board.dtb` (`tools/generate_test_dtb.py`):
-the GIC, the timer, the PL011, GPIO and SPI 0 at the Raspberry Pi 4's addresses,
-the Raspberry Pi Mouse's A/D converter and distance sensors, and as
+the GIC, the timer, the PL011, GPIO, SPI 0 and I2C 1 at the Raspberry Pi 4's
+addresses, the Raspberry Pi Mouse's A/D converter, distance sensors and pulse
+counters, and as
 registers without a function the clocks (CPRMAN) and AUX. The clocks have
 the values that give the UART 48 MHz and the VPU 500 MHz. Devices that Linux
 has no driver for in this configuration are not there.
@@ -303,6 +304,14 @@ board's Devicetree: 0.1 V with the left LED off is 0.1 / 3.3 * 4096 = 124, and
 0.5 V with it on 620. QEMU 8.2 has nothing behind SPI's addresses, so the SPI
 model is not compared with it; its tests, and those of the converter's bits, are
 athrill-device's `tests/test_bcm2835_spi.c` and `tests/test_raspimouse_sensors.c`.
+
+The pulse counters are found on the I2C bus (`i2cdetect`), read and written with
+Linux's own I2C driver as the mouse's driver does it. They count the pulses on
+the clock lines of the motor drivers, GPIO 12 and 13. The commands make these
+pulses with GPIO, because the PWM that makes them on the mouse is not there yet:
+three for the left wheel and one for the right one. QEMU 8.2 has nothing behind
+the addresses of I2C either; the model's own tests are in athrill-device's
+`tests/test_bcm2835_i2c.c`.
 
 ## The decoder
 

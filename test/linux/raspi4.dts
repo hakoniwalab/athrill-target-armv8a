@@ -62,3 +62,7 @@
 };
 
 /delete-node/ &spidev0;
+
+&i2c1 {
+	status = "okay";
+};

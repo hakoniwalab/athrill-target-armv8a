@@ -18,8 +18,8 @@ mcp3204
 148
 161
 athrill# devmem 0xfe200000
-0x21200000
-athrill# devmem 0xfe200000 32 0x21201000; devmem 0xfe200008 32 0x8040
+0x21200900
+athrill# devmem 0xfe200000 32 0x21201900; devmem 0xfe200008 32 0x8040
 athrill# devmem 0xfe20001c 32 0x10; cat in_voltage?_raw
 620
 136
@@ -31,4 +31,26 @@ athrill# cat in_voltage?_raw
 136
 148
 2147
+athrill# i2cdetect -y 1
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:          -- -- -- -- -- -- -- -- -- -- -- -- -- 
+10: 10 11 -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+40: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- 
+70: -- -- -- -- -- -- -- --                         
+athrill# devmem 0xfe200004 32 0x24264
+athrill# p() { devmem 0xfe20001c 32 $1; devmem 0xfe200028 32 $1; }
+athrill# p 0x1000; p 0x1000; p 0x1000; p 0x2000
+athrill# i2cget -y 1 0x10 0x11; i2cget -y 1 0x11 0x11
+0x03
+0x01
+athrill# i2cset -y 1 0x10 0x10 0x12; i2cset -y 1 0x10 0x11 0xff; p 0x1000
+athrill# i2cget -y 1 0x10 0x10; i2cget -y 1 0x10 0x11
+0x13
+0x00
+athrill# i2cget -y 1 0x12 0x10
+i2cget: read failed: Input/output error
 athrill# 

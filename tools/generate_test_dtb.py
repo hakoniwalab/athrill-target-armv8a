@@ -121,6 +121,24 @@ def raspi4_board():
                 "value-source": [LIGHT_SENSORS],
             },
         },
+        "i2c@fe804000": {		# the pulses to the Raspberry Pi Mouse's motors, left and right
+            "compatible": ("brcm,bcm2835-i2c",),
+            "reg": [0, 0xFE804000, 0, 0x1000],
+            "interrupts": [SPI, 117, LEVEL_HIGH],
+            "clock-frequency": [100000],
+            "#address-cells": [1],
+            "#size-cells": [0],
+            "counter@10": {
+                "compatible": ("athrill,raspimouse-pulse-counter",),
+                "reg": [0x10],
+                "pulse-gpios": [GPIO, 12, 0],
+            },
+            "counter@11": {
+                "compatible": ("athrill,raspimouse-pulse-counter",),
+                "reg": [0x11],
+                "pulse-gpios": [GPIO, 13, 0],
+            },
+        },
         # The Raspberry Pi Mouse's distance sensors: left, left front, right front, right
         "light-sensors": {
             "compatible": ("athrill,raspimouse-light-sensors",),
