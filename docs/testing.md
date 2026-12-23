@@ -277,7 +277,8 @@ file system's place, the PL011 as the console) and differs in these things:
   same reason.
 
 Athrill's own board is `test/raspi4/board.dtb` (`tools/generate_test_dtb.py`):
-the GIC, the timer, the PL011 and GPIO at the Raspberry Pi 4's addresses, and as
+the GIC, the timer, the PL011, GPIO and SPI 0 at the Raspberry Pi 4's addresses,
+the Raspberry Pi Mouse's A/D converter and distance sensors, and as
 registers without a function the clocks (CPRMAN) and AUX. The clocks have
 the values that give the UART 48 MHz and the VPU 500 MHz. Devices that Linux
 has no driver for in this configuration are not there.
@@ -293,6 +294,15 @@ functions of the UART's pins and of the green LED's, the LED is switched with
 `/sys/class/leds`, and an LED of the Raspberry Pi Mouse with the registers that
 the mouse's driver uses. The expected values (`raspi4.expected`) are worked out
 by hand.
+
+The distance sensors are read with Linux's own drivers of SPI and of the
+MCP3204, at the 100 kHz of the mouse's driver, where the SPI driver works with
+interrupts. A sensor is an infrared LED on a GPIO and an input of the converter,
+whose voltage is higher while the LED is on. The voltages are fixed in the
+board's Devicetree: 0.1 V with the left LED off is 0.1 / 3.3 * 4096 = 124, and
+0.5 V with it on 620. QEMU 8.2 has nothing behind SPI's addresses, so the SPI
+model is not compared with it; its tests, and those of the converter's bits, are
+athrill-device's `tests/test_bcm2835_spi.c` and `tests/test_raspimouse_sensors.c`.
 
 ## The decoder
 

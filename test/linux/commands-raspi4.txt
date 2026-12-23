@@ -5,3 +5,9 @@ echo 0 > /sys/class/leds/ACT/brightness; devmem 0xfe200038
 devmem 0xfe200008 32 0x8000
 devmem 0xfe20001c 32 0x2000000; devmem 0xfe200034
 devmem 0xfe200028 32 0x2000000; devmem 0xfe200034
+cd /sys/bus/iio/devices/iio:device0; cat name in_voltage?_raw
+devmem 0xfe200000
+devmem 0xfe200000 32 0x21201000; devmem 0xfe200008 32 0x8040
+devmem 0xfe20001c 32 0x10; cat in_voltage?_raw
+devmem 0xfe200028 32 0x10; devmem 0xfe20001c 32 0x400000
+cat in_voltage?_raw

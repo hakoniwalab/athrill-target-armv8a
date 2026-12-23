@@ -15,7 +15,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GIC, CLOCK = 1, 2	# the phandles
+GIC, CLOCK, GPIO, LIGHT_SENSORS = 1, 2, 3, 4	# the phandles
 SPI, PPI, LEVEL_HIGH, LEVEL_LOW = 0, 1, 4, 0xF08
 
 CPUS = {
@@ -104,6 +104,30 @@ def raspi4_board():
             "reg": [0, 0xFE200000, 0, 0xF4],
             "gpio-controller": [],
             "#gpio-cells": [2],
+            "phandle": [GPIO],
+        },
+        "spi@fe204000": {
+            "compatible": ("brcm,bcm2835-spi",),
+            "reg": [0, 0xFE204000, 0, 0x200],
+            "interrupts": [SPI, 118, LEVEL_HIGH],
+            "#address-cells": [1],
+            "#size-cells": [0],
+            "cs-gpios": [GPIO, 8, 1],
+            "adc@0": {
+                "compatible": ("microchip,mcp3204",),
+                "reg": [0],
+                "spi-max-frequency": [1000000],
+                "athrill,vref-microvolt": [3300000],
+                "value-source": [LIGHT_SENSORS],
+            },
+        },
+        # The Raspberry Pi Mouse's distance sensors: left, left front, right front, right
+        "light-sensors": {
+            "compatible": ("athrill,raspimouse-light-sensors",),
+            "led-gpios": [GPIO, 4, 0, GPIO, 17, 0, GPIO, 27, 0, GPIO, 22, 0],
+            "athrill,ambient-microvolt": [100000, 110000, 120000, 130000],
+            "athrill,reflection-microvolt": [400000, 800000, 1200000, 1600000],
+            "phandle": [LIGHT_SENSORS],
         },
         "aux@fe215000": {		# which of the mini UART and the SPI 1 and 2 are on: none
             "compatible": ("athrill,register-block", "brcm,bcm2835-aux"),

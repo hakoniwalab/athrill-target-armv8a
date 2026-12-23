@@ -1,5 +1,5 @@
 athrill# devmem 0xfe200004
-0x00024000
+0x00024024
 athrill# devmem 0xfe200010
 0x00000040
 athrill# echo 1 > /sys/class/leds/ACT/brightness; devmem 0xfe200038
@@ -8,7 +8,27 @@ athrill# echo 0 > /sys/class/leds/ACT/brightness; devmem 0xfe200038
 0x00000000
 athrill# devmem 0xfe200008 32 0x8000
 athrill# devmem 0xfe20001c 32 0x2000000; devmem 0xfe200034
-0x02000000
+0x02000180
 athrill# devmem 0xfe200028 32 0x2000000; devmem 0xfe200034
-0x00000000
+0x00000180
+athrill# cd /sys/bus/iio/devices/iio:device0; cat name in_voltage?_raw
+mcp3204
+124
+136
+148
+161
+athrill# devmem 0xfe200000
+0x21200000
+athrill# devmem 0xfe200000 32 0x21201000; devmem 0xfe200008 32 0x8040
+athrill# devmem 0xfe20001c 32 0x10; cat in_voltage?_raw
+620
+136
+148
+161
+athrill# devmem 0xfe200028 32 0x10; devmem 0xfe20001c 32 0x400000
+athrill# cat in_voltage?_raw
+124
+136
+148
+2147
 athrill# 
