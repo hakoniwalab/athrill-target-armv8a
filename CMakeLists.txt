@@ -142,9 +142,11 @@ if(BUILD_TESTING)
     set(ATHRILL_RASPIMOUSE_MANIFEST "" CACHE FILEPATH "The Robot Runtime's manifest of the mouse")
     set(ATHRILL_RASPIMOUSE_SENSORS "" CACHE STRING "Optional: a sensor library and its function (a list)")
     if(ATHRILL_RASPIMOUSE_PLUGIN AND ATHRILL_RASPIMOUSE_MANIFEST)
-      add_test(NAME raspimouse-world
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/raspimouse/run.sh" $<TARGET_FILE:athrill3>
-          "${ATHRILL_RASPIMOUSE_PLUGIN}" "${ATHRILL_RASPIMOUSE_MANIFEST}" ${ATHRILL_RASPIMOUSE_SENSORS})
+      foreach(test motors odometry)
+        add_test(NAME raspimouse-${test}
+          COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/raspimouse/run.sh" ${test} $<TARGET_FILE:athrill3>
+            "${ATHRILL_RASPIMOUSE_PLUGIN}" "${ATHRILL_RASPIMOUSE_MANIFEST}" ${ATHRILL_RASPIMOUSE_SENSORS})
+      endforeach()
     endif()
   endif()
 endif()

@@ -84,11 +84,14 @@ build_rtmouse() {
   sed -i "s/^#define RASPBERRYPI 2$/#define RASPBERRYPI 4/" /b/rtmouse/rtmouse.h
   grep -qx "#define RASPBERRYPI 4" /b/rtmouse/rtmouse.h || { echo "rtmouse.h: where is RASPBERRYPI?"; exit 1; }
   $make M=/b/rtmouse modules
+  ${CROSS}gcc -O2 -Wall -Wextra -Werror -static -Wl,--build-id=none -o /b/rtmouse/drive /raspimouse/drive.c -lm
+  ${CROSS}strip /b/rtmouse/drive
 }
 
 if [ -d /rtmouse ]; then
   build_rtmouse > /b/rtmouse.log 2>&1 || { tail -30 /b/rtmouse.log; exit 1; }
-  { cat /test/root.list; echo "file /root/rtmouse.ko /b/rtmouse/rtmouse.ko 0644 0 0"; } > /tmp/root.list
+  { cat /test/root.list; echo "file /root/rtmouse.ko /b/rtmouse/rtmouse.ko 0644 0 0"
+    echo "file /root/drive /b/rtmouse/drive 0755 0 0"; } > /tmp/root.list
   /b/o/usr/gen_init_cpio -t "$SOURCE_DATE_EPOCH" /tmp/root.list > /out/rootfs-rtmouse.cpio
   raspi4_devicetree /out/rootfs-rtmouse.cpio /out/rtmouse-linux.dtb
   one_file linux-rtmouse.elf rtmouse-linux.dtb rootfs-rtmouse.cpio 0 0xfe201000
