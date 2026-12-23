@@ -11,16 +11,16 @@ docker run --rm -v "$(dirname "$PWD"):/work" -w /work/tasks athrill-armv8a-toolc
   set -e
   o=$(mktemp -d)
   compile() {
-    aarch64-linux-gnu-gcc -mcpu=cortex-a72 -mgeneral-regs-only -mstrict-align -O2 -Wall -Wextra -Werror \
+    aarch64-linux-gnu-gcc -mcpu=cortex-a72 -mstrict-align -O2 -Wall -Wextra -Werror \
       -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns -fno-pic -static -nostdlib -Wl,--build-id=none -Wl,-x "$@"
   }
   for p in a b; do
     # program_b uses up its stack on purpose
-    compile -Wno-infinite-recursion -T user.ld -o $o/$p.elf user.S program_$p.c
+    compile -Wno-infinite-recursion -O3 -fno-math-errno -T user.ld -o $o/$p.elf user.S program_$p.c
     aarch64-linux-gnu-objcopy -O binary -j .text $o/$p.elf $o/${p}_code.bin
     aarch64-linux-gnu-objcopy -O binary -j .data $o/$p.elf $o/${p}_data.bin
   done
-  compile -Wa,-I$o -T link.ld -o tasks.elf ../interrupt/firmware.S entry.S programs.S kernel.c
+  compile -mgeneral-regs-only -Wa,-I$o -T link.ld -o tasks.elf ../interrupt/firmware.S entry.S programs.S kernel.c
   # the program loops for ever after its end line: stop QEMU then, or after 60 s
   timeout 60 qemu-system-aarch64 -M virt,secure=on,virtualization=on -cpu cortex-a72 -nic none -kernel tasks.elf \
     -display none -serial file:/tmp/qemu.out -monitor none &

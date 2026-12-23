@@ -99,6 +99,7 @@ typedef struct {
 
 typedef struct {
 	uint64 x[31];
+	A64VectorType v[32];
 	uint64 sp;		/* the current one of the stack pointers */
 	uint64 pc;
 	A64FlagsType flags;

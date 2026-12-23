@@ -118,11 +118,11 @@ install(TARGETS athrill3 RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  foreach(generator generate_glue generate_insn_tests generate_exception_tests generate_test_dtb)
+  foreach(generator generate_glue generate_insn_tests generate_fpsimd_tests generate_exception_tests generate_test_dtb)
     add_test(NAME ${generator}-up-to-date
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/${generator}.py" --check)
   endforeach()
-  foreach(program hello insn exception mmu interrupt tasks)
+  foreach(program hello insn fpsimd exception fptrap mmu interrupt tasks)
     add_test(NAME ${program} COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()

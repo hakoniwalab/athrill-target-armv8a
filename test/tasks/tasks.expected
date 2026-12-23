@@ -1,28 +1,30 @@
 two tasks
 A: primes 35a5f3cf094eaad8
+A: areas 73789dc7043ac5aa
 A: mixed up 0000000000000000
 A: wrong while B was stopped 0000000000000000
 A: primes 35a5f3cf094eaad8
 exit 0a
 B: sorted 689614c874b1ce5e
+B: matrix 5244e4013e973e9d
 B: mixed up 0000000000000000
 exit 00
 B: reads the kernel
-stopped: ESR 9200000d pc 00010638 address ffffff8040200000
+stopped: ESR 9200000d pc 00011470 address ffffff8040200000
 B: reads nothing
-stopped: ESR 92000007 pc 0001057c address 0000000000040000
+stopped: ESR 92000007 pc 00011114 address 0000000000040000
 B: reads a device
-stopped: ESR 92000006 pc 000105ec address 0000000009000000
+stopped: ESR 92000006 pc 000114d0 address 0000000009000000
 B: writes its code
-stopped: ESR 9200004f pc 000105d4 address 0000000000010000
+stopped: ESR 9200004f pc 0001136c address 0000000000010000
 B: runs its data
 stopped: ESR 8200000f pc 00021008 address 0000000000021008
 B: uses all its stack
-stopped: ESR 92000047 pc 000102e0 address 000000000002ffe0
+stopped: ESR 92000047 pc 00010e70 address 000000000002fff0
 B: reads a register of the kernel
-stopped: ESR 02000000 pc 000103a8
+stopped: ESR 02000000 pc 000110d0
 B: masks the interrupts
-stopped: ESR 60000000 pc 0001061c
+stopped: ESR 60000000 pc 00011408
 B: jumps to an odd address
 stopped: ESR 8a000000 pc 00010002 address 0000000000010002
 B: write from the kernel ffffffffffffffff

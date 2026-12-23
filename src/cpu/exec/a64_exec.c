@@ -16,14 +16,6 @@ static Std_ReturnType exec_undefined(TargetCoreType *core, uint32 insn)
 	return STD_E_DECODE;
 }
 
-/* An instruction the decoder knows and this target does not have yet */
-static Std_ReturnType exec_unsupported(TargetCoreType *core, uint32 insn)
-{
-	core->fault = "instruction not supported yet";
-	core->fault_address = insn;
-	return STD_E_EXEC;
-}
-
 /*
  * NOP, YIELD, CSDB, the unallocated hints, the prefetches and the barriers:
  * one core that runs its instructions in order sees no effect.
@@ -55,6 +47,7 @@ static const A64Executor a64_hand_executors[A64_ID_NUM] = {
 	[A64_PRFM_P_ldst_pos] = exec_no_operation,
 };
 
+/* Every instruction of the decoder is in one of the two tables: tools/generate_glue.py checks it. */
 A64Executor a64_find_executor(uint32 insn)
 {
 	uint32 id = (uint32)a64_decode(insn);
@@ -62,8 +55,5 @@ A64Executor a64_find_executor(uint32 insn)
 	if (a64_generated_executors[id] != NULL) {
 		return a64_generated_executors[id];
 	}
-	if (a64_hand_executors[id] != NULL) {
-		return a64_hand_executors[id];
-	}
-	return exec_unsupported;
+	return a64_hand_executors[id];
 }
