@@ -95,9 +95,23 @@ static Std_ReturnType bus_write(TargetCoreType *core, uint64 physical, uint32 si
 /* ------------------------------------------------------------------ */
 /* Translation, through the TLB */
 
-static uint64 tag_when(uint32 allowed, A64PermissionType permission, uint64 page)
+/* The tags of the fast way. Writes to code the JIT has blocks from are not for it. */
+static void set_tags(const TargetCoreType *core, Armv8aTlbEntry *entry)
 {
-	return ((allowed & A64_ALLOWED(permission)) != 0U) ? page : ARMV8A_TLB_NONE;
+	uint64 page = entry->page & ~(uint64)ARMV8A_PAGE_MASK;
+	uint64 read = ARMV8A_TLB_READ | ARMV8A_TLB_MEMORY;
+	uint64 write = ARMV8A_TLB_WRITE | ARMV8A_TLB_WRITABLE;
+
+	entry->read_tag = ((entry->page & read) == read) ? page : armv8a_tlb_none(page);
+	entry->write_tag = armv8a_tlb_none(page);
+	if (((entry->page & write) == write) && !a64_jit_has_code(core, entry->physical)) {
+		entry->write_tag = page;
+	}
+}
+
+static uint64 flag_when(std_bool condition, uint64 flag)
+{
+	return condition ? flag : 0U;
 }
 
 static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64TranslationType *translation, Armv8aTlbEntry *entry)
@@ -107,41 +121,34 @@ static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64Trans
 	std_bool writable = FALSE;
 	const uint8 *data;
 
-	entry->read_tag = tag_when(allowed, A64Permission_READ, page);
-	entry->write_tag = tag_when(allowed, A64Permission_WRITE, page);
-	entry->execute_tag = tag_when(allowed, A64Permission_EXECUTE, page);
+	entry->execute_tag = ((allowed & A64_ALLOWED(A64Permission_EXECUTE)) != 0U) ? page : armv8a_tlb_none(page);
 	entry->physical = translation->address & ~(uint64)ARMV8A_PAGE_MASK;
 	entry->mask = translation->mask;
 	data = host_memory(core, entry->physical, ARMV8A_PAGE_SIZE, &writable);
-	if (data == NULL) {
-		entry->read_tag |= ARMV8A_TLB_SLOW;
-	}
-	if ((data == NULL) || !writable) {	/* ROM too */
-		entry->write_tag |= ARMV8A_TLB_SLOW;
-	}
-	entry->read_host = (uint64)(uintptr_t)data - page;
-	entry->write_host = entry->read_host;
+	entry->host = (uint64)(uintptr_t)data - page;
 	entry->page = page | ARMV8A_TLB_VALID;
+	entry->page |= flag_when((allowed & A64_ALLOWED(A64Permission_READ)) != 0U, ARMV8A_TLB_READ);
+	entry->page |= flag_when((allowed & A64_ALLOWED(A64Permission_WRITE)) != 0U, ARMV8A_TLB_WRITE);
+	entry->page |= flag_when(data != NULL, ARMV8A_TLB_MEMORY);
+	entry->page |= flag_when((data != NULL) && writable, ARMV8A_TLB_WRITABLE);
+	entry->page |= flag_when(!translation->disabled && a64_is_device_memory(translation), ARMV8A_TLB_DEVICE);
 	if (!translation->global) {
 		entry->page |= ARMV8A_TLB_NOT_GLOBAL;
 		core->tlb_not_global = TRUE;
 	}
-	if (!translation->disabled && a64_is_device_memory(translation)) {
-		entry->page |= ARMV8A_TLB_DEVICE;
-	}
+	set_tags(core, entry);
 }
 
-/* The page that the entry allows to access this way */
-static uint64 tag_of(const Armv8aTlbEntry *entry, A64PermissionType permission)
+/* Whether the entry is of the address's page and allows to access it this way */
+static std_bool allows(const Armv8aTlbEntry *entry, uint64 address, A64PermissionType permission)
 {
-	switch (permission) {
-	case A64Permission_READ:
-		return entry->read_tag & ~ARMV8A_TLB_SLOW;
-	case A64Permission_WRITE:
-		return entry->write_tag & ~ARMV8A_TLB_SLOW;
-	default:
-		return entry->execute_tag;
+	uint64 flag = (permission == A64Permission_READ) ? ARMV8A_TLB_READ : ARMV8A_TLB_WRITE;
+	uint64 page = address & ~(uint64)ARMV8A_PAGE_MASK;
+
+	if (permission == A64Permission_EXECUTE) {
+		return entry->execute_tag == page;
 	}
+	return ((entry->page & flag) != 0U) && ((entry->page & ~(uint64)ARMV8A_PAGE_MASK) == page);
 }
 
 /* The entry that allows the access; A64_FSC_NONE, or the fault */
@@ -152,7 +159,7 @@ static uint32 look_up(TargetCoreType *core, uint32 el, uint64 address, A64Permis
 	uint32 fault;
 
 	*found = entry;
-	if (tag_of(entry, permission) == (address & ~(uint64)ARMV8A_PAGE_MASK)) {
+	if (allows(entry, address, permission)) {
 		return A64_FSC_NONE;
 	}
 	a64_translate(core, el, address, &translation);
@@ -208,10 +215,13 @@ static Std_ReturnType prepare(TargetCoreType *core, uint64 address, uint32 size,
 		if (!aligned && ((entry->page & ARMV8A_TLB_DEVICE) != 0U)) {
 			return a64_data_abort(core, parts[i].address, A64_FSC_ALIGNMENT, write);
 		}
+		if (write) {
+			set_tags(core, entry);	/* the blocks may be gone */
+		}
 		parts[i].physical = entry->physical + (parts[i].address & ARMV8A_PAGE_MASK);
 		parts[i].data = NULL;
-		if (((write ? entry->write_tag : entry->read_tag) & ARMV8A_TLB_SLOW) == 0U) {
-			parts[i].data = (uint8 *)(uintptr_t)(parts[i].address + (write ? entry->write_host : entry->read_host));
+		if ((entry->page & (write ? ARMV8A_TLB_WRITABLE : ARMV8A_TLB_MEMORY)) != 0U) {
+			parts[i].data = (uint8 *)(uintptr_t)(parts[i].address + entry->host);
 		}
 	}
 	return STD_E_OK;
@@ -277,6 +287,9 @@ Std_ReturnType armv8a_memory_write_slow(TargetCoreType *core, uint64 address, ui
 	err = prepare(core, address, size, type, TRUE, parts, &count);
 	if (err != STD_E_OK) {
 		return err;
+	}
+	for (i = 0U; i < count; i++) {
+		a64_jit_memory_written(core, parts[i].physical, parts[i].size);
 	}
 	if ((count == 1U) && (parts[0].data != NULL)) {
 		armv8a_host_write(parts[0].data, size, value);
@@ -369,7 +382,7 @@ static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 physical)
 		*slot = page;
 	}
 	else {
-		a64_jit_forget_page(page);
+		a64_jit_forget_page(core, page);
 	}
 	memset(page, 0, sizeof(*page));
 	page->base = physical;

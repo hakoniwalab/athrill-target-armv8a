@@ -4,6 +4,7 @@
  * own.
  */
 #include "armv8a_tlb.h"
+#include "a64_jit.h"
 #include "arm_common/a64_system.h"
 #include "cpu.h"
 #include "cpu_config_ops.h"
@@ -11,11 +12,13 @@
 #define VA_COMPARED 0x00FFFFFFFFFFF000ULL	/* by address: VA[55:12] */
 #define HCR_FB (1ULL << 9U)			/* EL1's maintenance is Inner Shareable */
 
-static void forget(Armv8aTlbEntry *entry)
+static void forget(Armv8aTlbEntry *entry, uint32 index)
 {
-	entry->read_tag = ARMV8A_TLB_NONE;
-	entry->write_tag = ARMV8A_TLB_NONE;
-	entry->execute_tag = ARMV8A_TLB_NONE;
+	uint64 none = armv8a_tlb_none((uint64)index << ARMV8A_PAGE_SHIFT);
+
+	entry->read_tag = none;
+	entry->write_tag = none;
+	entry->execute_tag = none;
 	entry->page = 0U;
 }
 
@@ -26,11 +29,12 @@ void armv8a_tlb_flush(TargetCoreType *core)
 
 	for (el = 0U; el < ARMV8A_LEVELS; el++) {
 		for (i = 0U; i < ARMV8A_TLB_ENTRIES; i++) {
-			forget(&core->tlb[el][i]);
+			forget(&core->tlb[el][i], i);
 		}
 	}
 	core->tlb_not_global = FALSE;
 	core->code_address = ARMV8A_TLB_NONE;
+	a64_jit_forget_addresses(core);
 }
 
 void armv8a_tlb_flush_not_global(TargetCoreType *core)
@@ -42,7 +46,7 @@ void armv8a_tlb_flush_not_global(TargetCoreType *core)
 		for (el = 0U; el < 2U; el++) {
 			for (i = 0U; i < ARMV8A_TLB_ENTRIES; i++) {
 				if ((core->tlb[el][i].page & ARMV8A_TLB_NOT_GLOBAL) != 0U) {
-					forget(&core->tlb[el][i]);
+					forget(&core->tlb[el][i], i);
 				}
 			}
 		}
@@ -62,7 +66,7 @@ static void flush_address(TargetCoreType *core, uint64 address)
 			Armv8aTlbEntry *entry = &core->tlb[el][i];
 
 			if (((entry->page ^ address) & VA_COMPARED & ~entry->mask) == 0U) {
-				forget(entry);
+				forget(entry, i);
 			}
 		}
 	}
@@ -118,14 +122,32 @@ static MaintenanceType decode_maintenance(uint32 id, std_bool *shareable)
 	}
 }
 
-static void maintain_one(TargetCoreType *core, MaintenanceType maintenance, uint64 value)
+static std_bool is_for_all_asids(uint32 id)
 {
+	switch (id) {
+	case A64_SYSOP_TLBI_VAAE1IS:
+	case A64_SYSOP_TLBI_VAALE1IS:
+	case A64_SYSOP_TLBI_VAAE1:
+	case A64_SYSOP_TLBI_VAALE1:
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
+/* The ASID in the operand matters to the JIT only: the TLB has the current one's translations. */
+static void maintain_one(TargetCoreType *core, uint32 id, MaintenanceType maintenance, uint64 value)
+{
+	uint32 asid = is_for_all_asids(id) ? A64_JIT_ALL_ASIDS : (uint32)(value >> 48U);
+
 	switch (maintenance) {
 	case Maintenance_ADDRESS:
 		flush_address(core, value << 12U);
+		a64_jit_forget_address(core, value << 12U, asid);
 		break;
 	case Maintenance_ASID:
 		armv8a_tlb_flush_not_global(core);
+		a64_jit_forget_asid(core, asid);
 		break;
 	default:
 		armv8a_tlb_flush(core);
@@ -151,10 +173,10 @@ void armv8a_tlb_maintain(TargetCoreType *core, uint32 id, uint64 value)
 		shareable = TRUE;
 	}
 	if (!shareable) {
-		maintain_one(core, maintenance, value);
+		maintain_one(core, id, maintenance, value);
 		return;
 	}
 	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
-		maintain_one(&virtual_cpu.cores[i].core, maintenance, value);
+		maintain_one(&virtual_cpu.cores[i].core, id, maintenance, value);
 	}
 }

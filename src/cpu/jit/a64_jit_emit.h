@@ -8,6 +8,7 @@
 #define ATHRILL_ARMV8A_A64_JIT_EMIT_H
 
 #include "target_cpu.h"
+#include "arm_common/a64_pseudo_system.h"
 #include "a64_decode.h"
 #include "athrill_jit.h"
 #include "arm_common/a64_pseudo_dp.h"
@@ -20,13 +21,18 @@ typedef enum {
 	A64_JIT_DONE = 0,	/* host code; the block goes on */
 	A64_JIT_END,		/* host code, and the block ends here: the pc is set */
 	A64_JIT_CALL,		/* the block calls the instruction's executor */
+	A64_JIT_CALL_LAST,	/* the same, and the run ends after it */
 	A64_JIT_STOP,		/* not in a block: the interpreter runs it */
 } A64JitResult;
 
 /* What a running block needs besides the core */
 typedef struct {
 	uint64 *clock;
-	uint64 start_clock;	/* when the block began */
+	uint64 start_clock;	/* when the first block began */
+	uint64 budget;		/* instructions that may run */
+	uint64 done;		/* the ones of the blocks before, for a called executor */
+	uint64 chain_slot;	/* the run ended at this link to a block that was not there yet */
+	uint64 look_up;		/* 1: it ended before a block that has to be looked up by the pc */
 	Std_ReturnType err;	/* of a called executor: the core stops */
 	uint64 scratch;
 	uint64 scratch2;
@@ -36,7 +42,7 @@ typedef struct {
 typedef struct {
 	AthrillJitLabel *label;
 	uint32 count;		/* the instructions up to it */
-	std_bool to_target;	/* a taken branch; FALSE: the pc is set already */
+	std_bool to_target;	/* a taken branch; FALSE: the pc is set already, and the run ends */
 	uint64 target;
 } A64JitExit;
 
@@ -57,6 +63,7 @@ typedef struct {
 	AthrillJitBuilder *b;
 	TargetCoreType *core;
 	uint32 el;		/* the exception level it is for */
+	uint64 page;		/* the virtual address of its page */
 	uint32 insn;
 	uint64 pc;		/* the instruction's virtual address */
 	uint32 count;		/* the block's instructions, this one included */
@@ -64,6 +71,7 @@ typedef struct {
 	uint32 exit_num;
 	A64JitRareCase rare_cases[A64_JIT_BLOCK_MAX];
 	uint32 rare_case_num;
+	std_bool sp_aligned;	/* SP is a multiple of 16 here, or that does not matter */
 } A64JitEmitter;
 
 typedef A64JitResult (*A64JitTranslator)(A64JitEmitter *e, uint32 insn);
@@ -71,7 +79,16 @@ typedef A64JitResult (*A64JitTranslator)(A64JitEmitter *e, uint32 insn);
 /* a64_jit_gen.c; NULL: not in a block */
 extern const A64JitTranslator a64_jit_translators[A64_ID_NUM];
 
-/* Leaves the block with the pc at a known address. */
+/* The number by which a branch to a register looks up its target: half of an address that is a multiple of 4 */
+static inline uint64 a64_jit_look_up_key(uint64 pc)
+{
+	return pc >> 1U;
+}
+
+/* In the tag of a link, whose rest is the target's address: the target is in the page of the block that leaves. */
+#define A64_JIT_SAME_PAGE 1U
+
+/* Leaves the block for a known address: the next block there follows at once when the two are linked. */
 void a64_jit_exit_to(A64JitEmitter *e, uint64 target);
 
 /* Leaves the block in its middle: the label to jump to for it. */
@@ -80,12 +97,16 @@ AthrillJitLabel *a64_jit_new_exit(A64JitEmitter *e, std_bool to_target, uint64 t
 /* Any instruction whose executor changes only registers and memory */
 A64JitResult a64_jit_call(A64JitEmitter *e, uint32 insn);
 
+/* The same, and the run ends after it: the pc is the executor's. */
+A64JitResult a64_jit_call_last(A64JitEmitter *e, uint32 insn);
+
 /* The hints, barriers and prefetches of exec_no_operation() */
 A64JitResult a64_jit_no_operation(A64JitEmitter *e, uint32 insn);
 
 /* ISB: what follows is fetched again, so the block ends */
 A64JitResult a64_jit_synchronize(A64JitEmitter *e, uint32 insn);
 
+A64JitResult a64_jit_mrs(A64JitEmitter *e, const a64_system_input_type *in);
 A64JitResult a64_jit_addsub_imm(A64JitEmitter *e, const a64_addsub_imm_input_type *in);
 A64JitResult a64_jit_addsub_shift(A64JitEmitter *e, const a64_addsub_shift_input_type *in);
 A64JitResult a64_jit_addsub_ext(A64JitEmitter *e, const a64_addsub_ext_input_type *in);

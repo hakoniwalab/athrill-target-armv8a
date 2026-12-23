@@ -5,6 +5,7 @@
 #include "armv8a_system.h"
 #include "armv8a_timer.h"
 #include "armv8a_tlb.h"
+#include "a64_jit.h"
 #include "arm_common/a64_pseudo_mmu.h"
 #include "arm_common/a64_pseudo_system.h"
 #include "arm_common/a64_pseudo_timer.h"
@@ -307,6 +308,7 @@ Std_ReturnType A64SystemWrite(TargetCoreType *core, uint32 id, uint64 value)
 		if (system[id] != value) {
 			system[id] = value;
 			armv8a_tlb_flush_not_global(core);
+			a64_jit_change_space(core);
 		}
 		return STD_E_OK;
 	case A64_SYSREG_HCR_EL2:

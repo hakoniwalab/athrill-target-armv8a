@@ -3,10 +3,11 @@
  * to leave the same registers, flags, memory, clock and exceptions behind.
  *   armv8a-jit-diff-test [programs] [seed]
  * The interpreter is cpu_supply_clock(), the JIT cpu_supply_clocks(). A
- * program runs three times: with the interpreter, with the JIT that finds
- * the blocks of the program before, and with the JIT that has its own. Most
+ * program runs four times: with the interpreter, with the JIT that finds the
+ * blocks of the program before, and twice with the JIT that has its own. Most
  * programs run with address translation, at two addresses in turn, and the
- * ones of EL1 and EL0 at both levels.
+ * ones of EL1 and EL0 at both levels. The scenarios are loops that change
+ * code, translations and address spaces behind blocks that lead to each other.
  * The test also fails when an instruction that has a translation of its own
  * did not run.
  */
@@ -16,10 +17,12 @@
 #include "device_access.h"
 #include "gic.h"
 #include "mpu_ops.h"
+#include "a64_jit.h"
 #include "a64_jit_emit.h"
 #include "armv8a_memory.h"
 #include "arm_common/a64_pseudo_mmu.h"
 #include "armv8a_tlb.h"
+#include "armv8a_system.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +42,7 @@
 
 static uint8 memory[RAM_SIZE];
 static uint8 initial_memory[RAM_SIZE];
+static uint32 batch_max;		/* clocks of one call of the JIT */
 static uint64 test_clock;
 static uint64 device_writes;
 static uint64 device_clock;		/* of the last access */
@@ -232,6 +236,21 @@ static const Family families[] = {
 	{ 0xD503309FU, 0x00000F20U },	/* DSB, DMB */
 	{ 0xD50330DFU, 0x00000F00U },	/* ISB */
 	{ 0xD5380000U, 0x000000FFU },	/* MRS */
+	{ 0xD538D080U, 0x0000001FU },	/* MRS TPIDR_EL1, SP_EL0, TPIDR_EL0 */
+	{ 0xD5384100U, 0x0000001FU },
+	{ 0xD53BD040U, 0x0000001FU },
+	{ 0xD518D080U, 0x0000001FU },	/* MSR to them */
+	{ 0xD5184100U, 0x0000001FU },
+	{ 0xD51BD040U, 0x0000001FU },
+	{ 0xD5184000U, 0x0000003FU },	/* MSR SPSR_EL1, ELR_EL1 */
+	{ 0xD500409FU, 0x00000120U },	/* MSR SPSel */
+	{ 0xD50340DFU, 0x00000F20U },	/* MSR DAIFSet, DAIFClr */
+	{ 0xD508871FU, 0x00000000U },	/* TLBI VMALLE1 */
+	{ 0xD5088720U, 0x0000005FU },	/* TLBI VAE1, ASIDE1 */
+	{ 0xD50B7420U, 0x0000001FU },	/* DC ZVA */
+	{ 0xD5287400U, 0x0000001FU },	/* a SYSL */
+	{ 0xD4000001U, 0x001FFFE0U },	/* SVC */
+	{ 0xD69F03E0U, 0x00000000U },	/* ERET */
 };
 #define FAMILY_NUM (sizeof(families) / sizeof(families[0]))
 
@@ -326,8 +345,14 @@ static uint32 covered[A64_ID_NUM];
 static void set_up(const CpuRegisterType *reg)
 {
 	TargetCoreType *core = &virtual_cpu.cores[0].core;
+	uint32 i;
 
-	memcpy(memory, initial_memory, RAM_SIZE);
+	for (i = 0U; i < RAM_SIZE; i += 4U) {	/* as a device writes it: the JIT hears of what changes */
+		if (memcmp(&memory[i], &initial_memory[i], 4U) != 0) {
+			memcpy(&memory[i], &initial_memory[i], 4U);
+			a64_jit_memory_written(core, i, 4U);
+		}
+	}
 	core->reg = *reg;
 	core->top_byte_ignored = ((reg->system[A64_SYSREG_TCR_EL1] & A64_TCR_TBI0) != 0U)
 		|| ((reg->system[A64_SYSREG_TCR_EL2] & A64_TCR_EL2_TBI) != 0U);
@@ -340,6 +365,7 @@ static void set_up(const CpuRegisterType *reg)
 	test_clock = 1000U;
 	device_writes = 0U;
 	armv8a_device_accessed = FALSE;
+	armv8a_interrupts_changed(core);
 	armv8a_tlb_flush(core);
 	(void)armv8a_fetch_page(core);	/* so that the JIT can begin with the first instruction */
 }
@@ -392,7 +418,7 @@ static Std_ReturnType run_jit(uint32 clocks)
 	while ((n < clocks) && !core->is_halt && (err == STD_E_OK)) {
 		executed = 0U;
 		device_clock = 0U;
-		err = cpu_supply_clocks(0U, clocks - n, &test_clock, &executed);
+		err = cpu_supply_clocks(0U, ((clocks - n) < batch_max) ? (clocks - n) : batch_max, &test_clock, &executed);
 		n += (uint32)executed;
 		if ((device_clock != 0U) && (device_clock != test_clock)) {
 			fprintf(stderr, "%llu clocks went on after a device access\n", (unsigned long long)(test_clock - device_clock));
@@ -436,10 +462,7 @@ static std_bool compare(uint32 number, const CpuRegisterType *reg, uint32 clocks
 
 	set_up(reg);
 	record(&expected, interpret(clocks));
-	if (memcmp(&expected.memory[CODE], &initial_memory[CODE], ARMV8A_PAGE_SIZE) != 0) {
-		return TRUE;	/* changed its own code without the barriers that needs */
-	}
-	for (i = 1U; i <= 2U; i++) {
+	for (i = 1U; i <= 3U; i++) {
 		set_up(reg);
 		record(&actual, run_jit(clocks));
 		if (memcmp(&expected, &actual, sizeof(expected)) != 0) {
@@ -473,6 +496,7 @@ static std_bool run_program(uint32 number, const CpuRegisterType *reset)
 	reg.flags.c = (uint8)random_below(2U);
 	reg.flags.v = (uint8)random_below(2U);
 	reg.pc = CODE + (4U * random_below(CODE_WORDS));
+	batch_max = (random_below(2U) == 0U) ? CLOCKS_MAX : (1U + random_below(CLOCKS_MAX));
 	reg.system[A64_SYSREG_VBAR_EL2] = VECTORS;
 	reg.system[A64_SYSREG_VBAR_EL1] = VECTORS;
 	reg.system[A64_SYSREG_SCTLR_EL1] |= random_below(16U) << 1U;	/* A, C, SA, SA0 */
@@ -501,18 +525,273 @@ static std_bool run_program(uint32 number, const CpuRegisterType *reset)
 	}
 	reg.system[A64_SYSREG_TTBR0_EL1] = TABLES;
 	reg.system[A64_SYSREG_SCTLR_EL1] |= A64_SCTLR_M;
+	if (random_below(8U) == 0U) {	/* a virtual interrupt that waits for its mask to go */
+		reg.system[A64_SYSREG_HCR_EL2] |= A64_HCR_VI | A64_HCR_IMO;
+	}
 	if (random_below(3U) != 0U) {	/* the same code at EL1, then at EL0 */
 		reg.pstate.el = 1U;
 		if (!compare(number, &reg, clocks)) {
 			return FALSE;
 		}
 		reg.pstate.el = 0U;
+		reg.pstate.sp = 0U;
 	}
 	if (!compare(number, &reg, clocks)) {
 		return FALSE;
 	}
 	reg.pc += ALIAS;
 	return compare(number, &reg, clocks);
+}
+
+static void write_descriptor(uint32 table, uint32 index, uint64 value)
+{
+	memcpy(&initial_memory[TABLES + (table * ARMV8A_PAGE_SIZE) + (8U * index)], &value, 8U);
+}
+
+/* ------------------------------------------------------------------ */
+/* Scenarios: what the blocks were made for changes */
+
+#define FUNCTION_ADDRESS 0xB000U	/* the page that changes; the code of the scenarios branches there */
+#define FUNCTION_1 0x9000U		/* the two functions in the physical memory */
+#define FUNCTION_2 0xA000U
+#define SPACE_2 0x3000U			/* the tables of the second address space */
+#define SPACE_2_LEVEL_2 0xB000U
+#define SPACE_2_LEVEL_3 0xC000U
+#define ASID(n) ((uint64)(n) << 48U)
+#define SCENARIO_CLOCKS 3000U
+
+static const uint32 function_1[] = { 0x91000421U, 0xD65F03C0U };	/* ADD X1, X1, #1; RET */
+static const uint32 function_2[] = { 0x91019021U, 0xD65F03C0U };	/* ADD X1, X1, #100; RET */
+
+/* The page of the function gets another translation between two calls, direct and through X2. */
+static const uint32 remap_code[] = {
+	0x94002800U,	/* loop: BL FUNCTION_ADDRESS */
+	0xD63F0040U,	/* BLR X2 */
+	0xF9000083U,	/* STR X3, [X4] */
+	0xD5033A9FU,	/* DSB ISHST */
+	0xD5088725U,	/* TLBI VAE1, X5 */
+	0xD5033B9FU,	/* DSB ISH */
+	0xD5033FDFU,	/* ISB */
+	0x940027F9U,	/* BL FUNCTION_ADDRESS */
+	0xD63F0040U,	/* BLR X2 */
+	0xCA060063U,	/* EOR X3, X3, X6 */
+	0xF10004E7U,	/* SUBS X7, X7, #1 */
+	0x54FFFEA1U,	/* B.NE loop */
+	0x14000000U,	/* B . */
+};
+
+/* Two address spaces in turn; the system call changes from one to the other. */
+static const uint32 spaces_code[] = {
+	0x94002800U,	/* loop: BL FUNCTION_ADDRESS */
+	0xD4000001U,	/* SVC #0 */
+	0xF10004E7U,	/* SUBS X7, X7, #1 */
+	0x54FFFFA1U,	/* B.NE loop */
+	0x14000000U,	/* B . */
+};
+
+/* With X14, every fourth call gives the page at X4 another translation: X7 says in which space. */
+static const uint32 spaces_handler[] = {
+	0xD518200AU,	/* MSR TTBR0_EL1, X10 */
+	0xD5033FDFU,	/* ISB */
+	0xCA0B014AU,	/* EOR X10, X10, X11 */
+	0xB400012EU,	/* CBZ X14, out */
+	0xF24004FFU,	/* TST X7, #3 */
+	0x540000E1U,	/* B.NE out */
+	0xF9000083U,	/* STR X3, [X4] */
+	0xD5033A9FU,	/* DSB ISHST */
+	0xD5088725U,	/* TLBI VAE1, X5 */
+	0xD5033B9FU,	/* DSB ISH */
+	0xD5033FDFU,	/* ISB */
+	0xCA060063U,	/* EOR X3, X3, X6 */
+	0xD69F03E0U,	/* out: ERET */
+};
+
+#define TLBI_IN_HANDLER 8U
+#define TLBI_ASIDE1_X5 0xD5088745U
+
+/* The same function at EL1 and at EL0, where its MRS is undefined */
+static const uint32 levels_code[] = {
+	0xD63F0040U,	/* loop: BLR X2 */
+	0xD518401FU,	/* MSR SPSR_EL1, XZR */
+	0xD518402CU,	/* MSR ELR_EL1, X12 */
+	0xD69F03E0U,	/* ERET */
+	0xD63F0040U,	/* X12: BLR X2 */
+	0xD4000001U,	/* SVC #0 */
+	0xF10004E7U,	/* X14: SUBS X7, X7, #1 */
+	0x54FFFF21U,	/* B.NE loop */
+	0x14000000U,	/* B . */
+};
+
+/* The system call goes back to EL1, any other exception to the next instruction. */
+static const uint32 levels_handler[] = {
+	0xD538520FU,	/* MRS X15, ESR_EL1 */
+	0xD35AFDEFU,	/* LSR X15, X15, #26 */
+	0xF10055FFU,	/* CMP X15, #0x15 */
+	0x540000C0U,	/* B.EQ call */
+	0xD538402FU,	/* MRS X15, ELR_EL1 */
+	0x910011EFU,	/* ADD X15, X15, #4 */
+	0xD518402FU,	/* MSR ELR_EL1, X15 */
+	0x91000421U,	/* ADD X1, X1, #1 */
+	0xD69F03E0U,	/* ERET */
+	0xD518400DU,	/* call: MSR SPSR_EL1, X13 */
+	0xD518402EU,	/* MSR ELR_EL1, X14 */
+	0xD69F03E0U,	/* ERET */
+};
+
+static const uint32 levels_function[] = { 0xD538D089U, 0xD65F03C0U };	/* MRS X9, TPIDR_EL1; RET */
+
+/* Code that is written: in the block that writes, and in another page */
+static const uint32 patch_code[] = {
+	0xB9000083U,	/* loop: STR W3, [X4] */
+	0xB90000A3U,	/* STR W3, [X5] */
+	0xD50B7B24U,	/* DC CVAU, X4 */
+	0xD5033B9FU,	/* DSB ISH */
+	0xD50B7524U,	/* IC IVAU, X4 */
+	0xD5033B9FU,	/* DSB ISH */
+	0xD5033FDFU,	/* ISB */
+	0x91000421U,	/* ADD X1, X1, #1: X4 */
+	0xD63F0040U,	/* BLR X2: X5 is the function's ADD */
+	0x4A060063U,	/* EOR W3, W3, W6 */
+	0xF10004E7U,	/* SUBS X7, X7, #1 */
+	0x54FFFEA1U,	/* B.NE loop */
+	0x14000000U,	/* B . */
+};
+
+static void write_code(uint32 address, const uint32 *code, uint32 size)
+{
+	memcpy(&initial_memory[address], code, size);
+}
+
+/* A page of code: readable for all, writable for nobody, of one ASID */
+static uint64 function_descriptor(uint32 physical)
+{
+	return physical | 0x300U | A64_DESC_AF | A64_DESC_AP1 | A64_DESC_AP2 | A64_DESC_NG | A64_DESC_TABLE | A64_DESC_VALID;
+}
+
+/* The second space is the first one with the other function. */
+static void make_spaces(void)
+{
+	uint64 descriptor;
+
+	descriptor = function_descriptor(FUNCTION_1);
+	write_descriptor(2U, FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT, descriptor);
+	memset(&initial_memory[SPACE_2], 0, ARMV8A_PAGE_SIZE);
+	memset(&initial_memory[SPACE_2_LEVEL_2], 0, ARMV8A_PAGE_SIZE);
+	descriptor = SPACE_2_LEVEL_2 | 3U;
+	memcpy(&initial_memory[SPACE_2], &descriptor, 8U);
+	descriptor = SPACE_2_LEVEL_3 | 3U;
+	memcpy(&initial_memory[SPACE_2_LEVEL_2], &descriptor, 8U);
+	memcpy(&initial_memory[SPACE_2_LEVEL_3], &initial_memory[TABLES + (2U * ARMV8A_PAGE_SIZE)], ARMV8A_PAGE_SIZE);
+	descriptor = function_descriptor(FUNCTION_2);
+	memcpy(&initial_memory[SPACE_2_LEVEL_3 + (8U * (FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT))], &descriptor, 8U);
+}
+
+/* A scenario, which counts X7 down to 0, with batches of all the clocks, and with short ones that end anywhere */
+static uint32 run_scenario(const char *name, const CpuRegisterType *reg)
+{
+	uint32 failures = 0U;
+
+	for (batch_max = SCENARIO_CLOCKS; batch_max > 0U; batch_max = (batch_max == SCENARIO_CLOCKS) ? 40U : (batch_max - 1U)) {
+		if (!compare(batch_max, reg, SCENARIO_CLOCKS)) {
+			fprintf(stderr, "scenario %s, with batches of %u clocks at EL%u\n", name, batch_max, reg->pstate.el);
+			failures++;
+		}
+		if (virtual_cpu.cores[0].core.reg.x[7] != 0U) {
+			fprintf(stderr, "scenario %s at EL%u did not come to its end\n", name, reg->pstate.el);
+			failures++;
+		}
+	}
+	return failures;
+}
+
+static uint32 run_at_both_levels(const char *name, const CpuRegisterType *reg)
+{
+	CpuRegisterType at_el0 = *reg;
+
+	at_el0.pstate.el = 0U;
+	at_el0.pstate.sp = 0U;	/* else a return to this state is illegal */
+	return run_scenario(name, reg) + run_scenario(name, &at_el0);
+}
+
+static uint32 run_scenarios(const CpuRegisterType *reset)
+{
+	static const uint32 aside1 = TLBI_ASIDE1_X5;
+	uint64 descriptor;
+	static uint8 saved[RAM_SIZE];
+	CpuRegisterType reg = *reset;
+	uint32 failures = 0U;
+
+	memcpy(saved, initial_memory, RAM_SIZE);
+	write_code(FUNCTION_1, function_1, sizeof(function_1));
+	write_code(FUNCTION_2, function_2, sizeof(function_2));
+	reg.pc = CODE;
+	reg.system[A64_SYSREG_VBAR_EL1] = VECTORS;
+	reg.system[A64_SYSREG_VBAR_EL2] = VECTORS;
+	reg.x[7] = 60U;
+
+	/* at EL2, without translation */
+	write_code(CODE, patch_code, sizeof(patch_code));
+	reg.x[2] = FUNCTION_1;
+	reg.x[3] = function_2[0];
+	reg.x[4] = CODE + 0x1CU;
+	reg.x[5] = FUNCTION_1;
+	reg.x[6] = function_1[0] ^ function_2[0];
+	failures += run_scenario("patch", &reg);
+
+	make_spaces();
+	reg.system[A64_SYSREG_MAIR_EL1] = 0xFFU;
+	reg.system[A64_SYSREG_TCR_EL1] = 25U | A64_TCR_EPD1;
+	reg.system[A64_SYSREG_TTBR0_EL1] = TABLES | ASID(1U);
+	reg.system[A64_SYSREG_SCTLR_EL1] |= A64_SCTLR_M;
+	reg.pstate.el = 1U;
+	write_code(CODE, remap_code, sizeof(remap_code));
+	reg.x[2] = FUNCTION_ADDRESS;
+	reg.x[3] = function_descriptor(FUNCTION_2);
+	reg.x[4] = TABLES + (2U * ARMV8A_PAGE_SIZE) + (8U * (FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT));
+	reg.x[5] = (FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT) | ASID(1U);
+	reg.x[6] = FUNCTION_1 ^ FUNCTION_2;
+	failures += run_scenario("remap", &reg);
+
+	write_code(CODE, spaces_code, sizeof(spaces_code));
+	write_code(VECTORS + 0x200U, spaces_handler, sizeof(spaces_handler));
+	write_code(VECTORS + 0x400U, spaces_handler, sizeof(spaces_handler));
+	reg.x[3] = function_descriptor(FUNCTION_1);
+	reg.x[4] = SPACE_2_LEVEL_3 + (8U * (FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT));
+	reg.x[5] = (FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT) | ASID(2U);
+	reg.x[10] = SPACE_2 | ASID(2U);
+	reg.x[11] = (SPACE_2 | ASID(2U)) ^ (TABLES | ASID(1U));
+	reg.x[14] = 0U;
+	failures += run_at_both_levels("spaces", &reg);
+	reg.x[14] = 1U;
+	failures += run_at_both_levels("spaces, remap in the current one", &reg);
+	reg.x[7] = 61U;
+	failures += run_at_both_levels("spaces, remap in the other one", &reg);
+	write_code(VECTORS + 0x200U + (4U * TLBI_IN_HANDLER), &aside1, sizeof(aside1));
+	write_code(VECTORS + 0x400U + (4U * TLBI_IN_HANDLER), &aside1, sizeof(aside1));
+	failures += run_at_both_levels("spaces, TLBI ASIDE1 for the other one", &reg);
+
+	/* both spaces have the first one's tables, and the function's page is global */
+	descriptor = (TABLES + ARMV8A_PAGE_SIZE) | 3U;
+	memcpy(&initial_memory[SPACE_2], &descriptor, 8U);
+	write_descriptor(2U, FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT, function_descriptor(FUNCTION_1) & ~(uint64)A64_DESC_NG);
+	write_code(VECTORS + 0x200U, spaces_handler, sizeof(spaces_handler));
+	write_code(VECTORS + 0x400U, spaces_handler, sizeof(spaces_handler));
+	reg.x[3] = function_descriptor(FUNCTION_2) & ~(uint64)A64_DESC_NG;
+	reg.x[4] = TABLES + (2U * ARMV8A_PAGE_SIZE) + (8U * (FUNCTION_ADDRESS >> ARMV8A_PAGE_SHIFT));
+	failures += run_at_both_levels("spaces, a global page", &reg);
+	reg.x[7] = 60U;
+	failures += run_at_both_levels("spaces, a global page", &reg);
+
+	write_code(CODE, levels_code, sizeof(levels_code));
+	write_code(FUNCTION_1, levels_function, sizeof(levels_function));
+	write_code(VECTORS + 0x400U, levels_handler, sizeof(levels_handler));
+	reg.x[12] = CODE + 0x10U;
+	reg.x[13] = 5U;		/* EL1h */
+	reg.x[14] = CODE + 0x18U;
+	reg.pstate.el = 1U;
+	failures += run_scenario("levels", &reg);
+	memcpy(initial_memory, saved, RAM_SIZE);
+	return failures;
 }
 
 /* Every instruction with host code of its own has to have run. */
@@ -554,11 +833,6 @@ static void make_vectors(void)
 		insn = 0x14000000U | (((CODE + 0x40U - (address + 4U)) / 4U) & 0x03FFFFFFU);	/* B */
 		memcpy(&initial_memory[address + 4U], &insn, 4U);
 	}
-}
-
-static void write_descriptor(uint32 table, uint32 index, uint64 value)
-{
-	memcpy(&initial_memory[TABLES + (table * ARMV8A_PAGE_SIZE) + (8U * index)], &value, 8U);
 }
 
 /*
@@ -615,6 +889,7 @@ int main(int argc, char **argv)
 	make_tables();
 	cpu_init();
 	reset = virtual_cpu.cores[0].core.reg;
+	failures = run_scenarios(&reset);
 	for (i = 0U; (i < programs) && (failures < REPORTS_MAX); i++) {
 		if (!run_program(i, &reset)) {
 			failures++;

@@ -64,7 +64,13 @@ until the device configuration says
 DEVICE_CONFIG_ARMV8A_JIT 1
 ```
 
-Results, clocks and output are the same with it and without.
+Results, clocks and output are the same with it and without. With
+
+```text
+DEVICE_CONFIG_DEVICE_TICK_SKIP 1
+```
+
+the devices that support it are asked again only when their next event is due.
 
 ## Documents
 

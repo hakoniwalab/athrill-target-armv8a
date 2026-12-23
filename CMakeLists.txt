@@ -27,13 +27,15 @@ get_filename_component(ATHRILL_DEVICE_DIR "${ATHRILL_DEVICE_DIR}" ABSOLUTE BASE_
 if(NOT EXISTS "${ATHRILL_DEVICE_DIR}/include/athrill_device_if.h")
   message(FATAL_ERROR "athrill-device is required: set ATHRILL_DEVICE_DIR (${ATHRILL_DEVICE_DIR})")
 endif()
+# Models are left out of a tick that does nothing for them, with DEVICE_CONFIG_DEVICE_TICK_SKIP 1.
+set(ATHRILL_DEVICE_ENABLE_TICK_SKIP ON CACHE BOOL "Tick skipping in athrill-device")
 set(_build_testing "${BUILD_TESTING}")
 set(BUILD_TESTING OFF)
 add_subdirectory("${ATHRILL_DEVICE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/athrill-device" EXCLUDE_FROM_ALL)
 set(BUILD_TESTING "${_build_testing}")
 set(ATHRILL_TARGET_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # Up to this many clocks without a device tick while no device event is due.
-add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=1024U)
+add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=8192U)
 
 add_library(athrill_armv8a_config INTERFACE)
 target_compile_definitions(athrill_armv8a_config INTERFACE

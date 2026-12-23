@@ -9,13 +9,15 @@
 
 #include "target_cpu.h"
 
+#define A64_JIT_ALL_ASIDS 0x10000U
+
 #ifdef ATHRILL_ENABLE_JIT
 
 /* DEVICE_CONFIG_ARMV8A_JIT */
 std_bool a64_jit_enabled(void);
 
 /*
- * Runs the block at the pc, up to max_clocks instructions, and advances the
+ * Runs blocks from the pc on, up to max_clocks instructions, and advances the
  * clock. The result is the number of instructions; 0: the interpreter has to
  * run the next one. *start says whether a block may begin at the pc; when the
  * result is 0 it is set for the instruction after the next one, if that comes
@@ -23,14 +25,78 @@ std_bool a64_jit_enabled(void);
  */
 uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_bool *start, Std_ReturnType *err);
 
-/* Forgets the blocks of a page of the decode cache, before the page is used for other code. */
-void a64_jit_forget_page(Armv8aDecodePage *page);
+/* Before a page of the decode cache is used for other code: its blocks go. No block may be running. */
+void a64_jit_forget_page(TargetCoreType *core, Armv8aDecodePage *page);
+
+/* Before the core is reset: all blocks are gone already. */
+void a64_jit_forget_core(TargetCoreType *core);
+
+/*
+ * Translations are not valid any more: all, the ones of an ASID, or the ones
+ * of an address (with A64_JIT_ALL_ASIDS or an ASID). No block may lead to one
+ * there without a new look.
+ */
+void a64_jit_forget_addresses(TargetCoreType *core);
+void a64_jit_forget_asid(TargetCoreType *core, uint32 asid);
+void a64_jit_forget_address(TargetCoreType *core, uint64 address, uint32 asid);
+
+/* TTBR0_EL1 or TTBR1_EL1 has a new value. What is known of the old address space is kept for its return. */
+void a64_jit_change_space(TargetCoreType *core);
+
+/* Whether blocks were made from the physical page. Writes to it must not go past a64_jit_memory_written(). */
+std_bool a64_jit_has_code(const TargetCoreType *core, uint64 physical);
+
+/* A write to physical memory: blocks made from it end after this instruction and are not used again. */
+void a64_jit_memory_written(TargetCoreType *core, uint64 physical, uint32 size);
 
 #else
 
-static inline void a64_jit_forget_page(Armv8aDecodePage *page)
+static inline void a64_jit_forget_page(TargetCoreType *core, Armv8aDecodePage *page)
 {
+	(void)core;
 	(void)page;
+}
+
+static inline void a64_jit_forget_core(TargetCoreType *core)
+{
+	(void)core;
+}
+
+static inline void a64_jit_forget_addresses(TargetCoreType *core)
+{
+	(void)core;
+}
+
+static inline void a64_jit_forget_asid(TargetCoreType *core, uint32 asid)
+{
+	(void)core;
+	(void)asid;
+}
+
+static inline void a64_jit_forget_address(TargetCoreType *core, uint64 address, uint32 asid)
+{
+	(void)core;
+	(void)address;
+	(void)asid;
+}
+
+static inline void a64_jit_change_space(TargetCoreType *core)
+{
+	(void)core;
+}
+
+static inline std_bool a64_jit_has_code(const TargetCoreType *core, uint64 physical)
+{
+	(void)core;
+	(void)physical;
+	return FALSE;
+}
+
+static inline void a64_jit_memory_written(TargetCoreType *core, uint64 physical, uint32 size)
+{
+	(void)core;
+	(void)physical;
+	(void)size;
 }
 
 #endif

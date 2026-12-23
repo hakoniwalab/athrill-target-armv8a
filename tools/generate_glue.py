@@ -25,9 +25,10 @@ import glue_table  # noqa: E402
 import glue_table_fp  # noqa: E402,F401  (adds its entries)
 
 
-# In a64_pseudo_system.h and a64_pseudo_exception.h: a block ends before them.
-ENDS_BLOCK = {"a64_pseudo_" + name for name in
-              ("svc", "hvc", "smc", "brk", "eret", "mrs", "msr", "msr_imm", "wfi", "wfe", "sev")}
+# In a64_pseudo_system.h and a64_pseudo_exception.h: a block ends before them,
+ENDS_BLOCK = {"a64_pseudo_" + name for name in ("hvc", "smc", "brk", "wfi", "wfe", "sev")}
+# or after them: they may change what the blocks behind them were made for.
+LAST_IN_BLOCK = {"a64_pseudo_" + name for name in ("svc", "eret", "msr", "msr_imm")}
 
 
 def decoder_fields():
@@ -102,7 +103,7 @@ def jit_text(fields):
         if e.call in functions:
             out.append("\t[A64_%s] = translate_%s," % (e.id, e.id))
         elif e.call not in ENDS_BLOCK:
-            out.append("\t[A64_%s] = a64_jit_call," % e.id)
+            out.append("\t[A64_%s] = %s," % (e.id, "a64_jit_call_last" if e.call in LAST_IN_BLOCK else "a64_jit_call"))
     for i in sorted(hand_ids("no_operation")):
         out.append("\t[A64_%s] = a64_jit_%s," % (i, "synchronize" if i.startswith("ISB") else "no_operation"))
     out += ["};", ""]

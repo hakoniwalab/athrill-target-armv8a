@@ -30,7 +30,7 @@ static void update_cores(void)
 
 void armv8a_gic_set_interrupt(uint32 id, std_bool asserted)
 {
-	if (attached) {
+	if (attached && (armv8a_gic_is_asserted(id) != asserted)) {
 		gicv2_set_line(&gic, 0U, id, asserted);
 		update_cores();
 	}
@@ -43,7 +43,7 @@ std_bool armv8a_gic_is_asserted(uint32 id)
 
 void armv8a_gic_set_timer(CoreIdType core_id, uint32 timer, std_bool asserted)
 {
-	if (attached) {
+	if (attached && ((gicv2_interrupt(&gic, core_id, gic_config.timers[timer])->line != 0U) != asserted)) {
 		gicv2_set_line(&gic, core_id, gic_config.timers[timer], asserted);
 		update_cores();
 	}

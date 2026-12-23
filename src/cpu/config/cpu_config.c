@@ -49,7 +49,7 @@ static void clear_decode_cache(TargetCoreType *core)
 
 	for (i = 0U; i < ARMV8A_DECODE_DIRECTORY_SIZE; i++) {
 		if (core->decode_pages[i] != NULL) {
-			a64_jit_forget_page(core->decode_pages[i]);
+			a64_jit_forget_page(core, core->decode_pages[i]);
 			free(core->decode_pages[i]);
 			core->decode_pages[i] = NULL;
 		}
@@ -72,6 +72,7 @@ void cpu_reset(CoreIdType id)
 	TargetCoreType *core = &virtual_cpu.cores[id].core;
 
 	clear_decode_cache(core);
+	a64_jit_forget_core(core);
 	memset(core, 0, sizeof(*core));
 	core->core_id = id;
 	armv8a_system_reset(core);
@@ -216,7 +217,7 @@ static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, u
 {
 	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
 	Std_ReturnType err = STD_E_OK;
-	std_bool start = FALSE;		/* a batch can begin anywhere */
+	std_bool start = TRUE;		/* a batch often begins in the middle of a block, and again there */
 	uint64 n = 0U;
 
 	while ((n < max_clocks) && !core->is_halt && !armv8a_device_accessed) {

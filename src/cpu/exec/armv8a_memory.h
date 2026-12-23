@@ -55,7 +55,7 @@ static inline uint8 *armv8a_memory_pointer(TargetCoreType *core, uint64 address,
 	if ((write ? entry->write_tag : entry->read_tag) != page) {
 		return NULL;
 	}
-	return (uint8 *)(uintptr_t)(address + (write ? entry->write_host : entry->read_host));
+	return (uint8 *)(uintptr_t)(address + entry->host);
 }
 
 /* Little endian, as the hosts. Each size is its own copy: one host load. */

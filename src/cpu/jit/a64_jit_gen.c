@@ -3195,6 +3195,34 @@ static A64JitResult translate_LDAR_LR64_ldstord(A64JitEmitter *e, uint32 insn)
 	return a64_jit_ldr_imm(e, &in);
 }
 
+/* MRS_RS_systemmove: MRS <Xt>, <systemreg> */
+static A64JitResult translate_MRS_RS_systemmove(A64JitEmitter *e, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 2U + a64_MRS_RS_systemmove_o0(insn);
+	in.op1 = a64_MRS_RS_systemmove_op1(insn);
+	in.crn = a64_MRS_RS_systemmove_CRn(insn);
+	in.crm = a64_MRS_RS_systemmove_CRm(insn);
+	in.op2 = a64_MRS_RS_systemmove_op2(insn);
+	in.t = a64_MRS_RS_systemmove_Rt(insn);
+	return a64_jit_mrs(e, &in);
+}
+
+/* SYSL_RC_systeminstrs: SYSL <Xt>, #<op1>, <Cn>, <Cm>, #<op2> */
+static A64JitResult translate_SYSL_RC_systeminstrs(A64JitEmitter *e, uint32 insn)
+{
+	a64_system_input_type in;
+
+	in.op0 = 1U;
+	in.op1 = a64_SYSL_RC_systeminstrs_op1(insn);
+	in.crn = a64_SYSL_RC_systeminstrs_CRn(insn);
+	in.crm = a64_SYSL_RC_systeminstrs_CRm(insn);
+	in.op2 = a64_SYSL_RC_systeminstrs_op2(insn);
+	in.t = a64_SYSL_RC_systeminstrs_Rt(insn);
+	return a64_jit_mrs(e, &in);
+}
+
 const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ADD_32_addsub_imm] = translate_ADD_32_addsub_imm,
 	[A64_ADDS_32S_addsub_imm] = translate_ADDS_32S_addsub_imm,
@@ -3475,6 +3503,13 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_LDXP_LP64_ldstexclp] = a64_jit_call,
 	[A64_LDAXP_LP64_ldstexclp] = a64_jit_call,
 	[A64_CLREX_BN_barriers] = a64_jit_call,
+	[A64_SVC_EX_exception] = a64_jit_call_last,
+	[A64_ERET_64E_branch_reg] = a64_jit_call_last,
+	[A64_MRS_RS_systemmove] = translate_MRS_RS_systemmove,
+	[A64_MSR_SR_systemmove] = a64_jit_call_last,
+	[A64_MSR_SI_pstate] = a64_jit_call_last,
+	[A64_SYS_CR_systeminstrs] = a64_jit_call_last,
+	[A64_SYSL_RC_systeminstrs] = translate_SYSL_RC_systeminstrs,
 	[A64_FMUL_S_floatdp2] = a64_jit_call,
 	[A64_FDIV_S_floatdp2] = a64_jit_call,
 	[A64_FADD_S_floatdp2] = a64_jit_call,

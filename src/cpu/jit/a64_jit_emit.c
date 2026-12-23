@@ -73,6 +73,7 @@ static void write_register_or_sp(A64JitEmitter *e, uint32 d, AthrillJitOperand v
 {
 	if (d == A64_REG_ZR) {
 		athrill_jit_mov(e->b, stack_pointer(8U), value);
+		e->sp_aligned = FALSE;
 	}
 	else {
 		write_register(e, d, value);
@@ -273,7 +274,12 @@ A64JitResult a64_jit_addsub_imm(A64JitEmitter *e, const a64_addsub_imm_input_typ
 	uint32 size = in->datasize / 8U;
 	AthrillJitOperand operand2 = IMM((uint64)in->imm12 << (12U * in->sh));
 
-	return add_or_subtract(e, in->d, size, source_or_sp(in->n, size), operand2, in->sub_op, in->setflags, !in->setflags);
+	std_bool sp_aligned = e->sp_aligned && (in->n == A64_REG_ZR) && ((in->imm12 & 15U) == 0U) && (size == 8U);
+	A64JitResult result;
+
+	result = add_or_subtract(e, in->d, size, source_or_sp(in->n, size), operand2, in->sub_op, in->setflags, !in->setflags);
+	e->sp_aligned = e->sp_aligned || sp_aligned;
+	return result;
 }
 
 A64JitResult a64_jit_addsub_shift(A64JitEmitter *e, const a64_addsub_shift_input_type *in)
@@ -604,17 +610,16 @@ A64JitResult a64_jit_condsel(A64JitEmitter *e, const a64_condsel_input_type *in)
 /* ------------------------------------------------------------------ */
 /* Branches */
 
-/* The pc is set: count the block's instructions and leave. */
-static void leave(A64JitEmitter *e)
-{
-	athrill_jit_count(e->b, e->count);
-	athrill_jit_exit(e->b);
-}
-
+/* A run that ends here has no pc yet: the link's tag is it (a64_jit_run()). */
 void a64_jit_exit_to(A64JitEmitter *e, uint64 target)
 {
-	athrill_jit_mov(e->b, PC, IMM(target));
-	leave(e);
+	uint64 tag = target;
+
+	if ((target & ~(uint64)ARMV8A_PAGE_MASK) == e->page) {
+		tag |= A64_JIT_SAME_PAGE;
+	}
+	athrill_jit_count(e->b, e->count);
+	athrill_jit_chain_exit(e->b, athrill_jit_ctx((uint32)offsetof(A64JitContext, chain_slot), 8U), tag);
 }
 
 AthrillJitLabel *a64_jit_new_exit(A64JitEmitter *e, std_bool to_target, uint64 target)
@@ -712,12 +717,20 @@ static A64JitResult branch_to_register(A64JitEmitter *e, uint32 n, std_bool link
 		athrill_jit_alu(e->b, ATHRILL_JIT_ADD, T1(8U), T1(8U), IMM(1));
 		athrill_jit_jump_if(e->b, ATHRILL_JIT_GTU, T1(8U), IMM(1), rare->label);
 	}
-	athrill_jit_mov(e->b, PC, T0(8U));
+	athrill_jit_alu(e->b, ATHRILL_JIT_AND, T1(8U), T0(8U), IMM(3U));
+	athrill_jit_jump_if(e->b, ATHRILL_JIT_NE, T1(8U), IMM(0), rare->label);
 	if (link) {
 		write_register(e, A64_REG_LR, IMM(e->pc + 4U));
 	}
-	athrill_jit_label_place(e->b, rare->resume);
-	leave(e);
+	athrill_jit_count(e->b, e->count);
+	athrill_jit_alu(e->b, ATHRILL_JIT_SHR, T1(8U), T0(8U), IMM(1U));	/* a64_jit_look_up_key() */
+	athrill_jit_chain_indirect(e->b, T1(8U));
+	athrill_jit_mov(e->b, PC, T0(8U));
+	athrill_jit_mov(e->b, athrill_jit_ctx((uint32)offsetof(A64JitContext, look_up), 8U), IMM(1));
+	athrill_jit_exit(e->b);
+	athrill_jit_label_place(e->b, rare->resume);	/* the executor has set the pc */
+	athrill_jit_count(e->b, e->count);
+	athrill_jit_exit(e->b);
 	return A64_JIT_END;
 }
 
@@ -734,47 +747,39 @@ A64JitResult a64_jit_blr(A64JitEmitter *e, const a64_br_input_type *in)
 /* ------------------------------------------------------------------ */
 /* Loads and stores */
 
+typedef char a64_pstate_sp_is_the_second_byte[(offsetof(A64PstateType, sp) == 1U) ? 1 : -1];
 typedef char a64_tlb_entry_is_64_bytes[(sizeof(Armv8aTlbEntry) == 64U) ? 1 : -1];
-
-/* T1 = the offset of the TLB's entry for the address in T0 */
-static void find_entry(A64JitEmitter *e)
-{
-	athrill_jit_alu(e->b, ATHRILL_JIT_SHR, T1(8U), T0(8U), IMM(ARMV8A_PAGE_SHIFT - 6U));
-	athrill_jit_alu(e->b, ATHRILL_JIT_AND, T1(8U), T1(8U), IMM((ARMV8A_TLB_ENTRIES - 1U) << 6U));
-}
 
 /*
  * armv8a_memory_pointer(): T1 = what to add to the address in T0 to get the
  * host's. An access of count times size bytes lies in one page, or it is a
  * rare case, as what is not aligned, not in the TLB, or a device.
+ *
+ * The exclusive or of the address and the tag of its page is the offset in the page.
  */
 static void find_host_memory(A64JitEmitter *e, uint32 size, uint32 count, A64AccessType type, std_bool write,
 	const A64JitRareCase *rare)
 {
 	uint32 level = ((type == A64AccessType_UNPRIV) && (e->el == 1U)) ? 0U : e->el;
-	const Armv8aTlbEntry *entries = e->core->tlb[level];
-	uint64 page_mask = ~(uint64)ARMV8A_PAGE_MASK | (size - 1U);
+	AthrillJitTable tlb;
 
-	if (count == 1U) {
-		athrill_jit_alu(e->b, ATHRILL_JIT_AND, S0(8U), T0(8U), IMM(page_mask));
-	}
-	else {	/* the last part's page has to be the one of the first part's entry */
-		athrill_jit_alu(e->b, ATHRILL_JIT_ADD, T1(8U), T0(8U), IMM(size * (count - 1U)));
-		athrill_jit_alu(e->b, ATHRILL_JIT_AND, S0(8U), T1(8U), IMM(page_mask));
-	}
-	find_entry(e);
-	athrill_jit_load_host(e->b, T1(8U), T1(8U), IMM((uintptr_t)(write ? &entries->write_tag : &entries->read_tag)), 8U, FALSE);
-	athrill_jit_jump_if(e->b, ATHRILL_JIT_NE, T1(8U), S0(8U), rare->label);
-	find_entry(e);
-	athrill_jit_load_host(e->b, T1(8U), T1(8U), IMM((uintptr_t)(write ? &entries->write_host : &entries->read_host)), 8U, FALSE);
+	tlb.entries = (uint32)(offsetof(TargetCoreType, tlb) + (level * sizeof(e->core->tlb[0])));
+	tlb.address_shift = ARMV8A_PAGE_SHIFT - 6U;
+	tlb.offset_mask = (ARMV8A_TLB_ENTRIES - 1U) << 6U;
+	tlb.tag = (uint32)(write ? offsetof(Armv8aTlbEntry, write_tag) : offsetof(Armv8aTlbEntry, read_tag));
+	tlb.bias = (uint32)offsetof(Armv8aTlbEntry, host);
+	tlb.compared = ~(uint64)ARMV8A_PAGE_MASK | (size - 1U);
+	tlb.maximum = (count == 1U) ? 0U : (ARMV8A_PAGE_SIZE - (size * count));
+	athrill_jit_look_up(e->b, T1(8U), T0(8U), &tlb, rare->label);
 }
 
 /* T0 = the base register plus a constant; a misaligned SP may be an exception. */
 static void base_address(A64JitEmitter *e, uint32 n, uint64 offset, const A64JitRareCase *rare)
 {
-	if (n == A64_REG_ZR) {
+	if ((n == A64_REG_ZR) && !e->sp_aligned) {
 		athrill_jit_alu(e->b, ATHRILL_JIT_AND, T1(8U), stack_pointer(8U), IMM(15U));
 		athrill_jit_jump_if(e->b, ATHRILL_JIT_NE, T1(8U), IMM(0), rare->label);
+		e->sp_aligned = TRUE;	/* else the executor has allowed it, and allows it again */
 	}
 	if (offset == 0U) {
 		athrill_jit_mov(e->b, T0(8U), source_or_sp(n, 8U));
@@ -802,6 +807,8 @@ static void load_register(A64JitEmitter *e, uint32 t, uint32 size, uint32 regsiz
 /* The base register after the access: T0 is the address of the access. */
 static void write_back(A64JitEmitter *e, uint32 n, uint64 offset, A64IndexType index)
 {
+	std_bool sp_aligned = e->sp_aligned && ((n != A64_REG_ZR) || ((offset & 15U) == 0U));
+
 	if (index == A64Index_OFFSET) {
 		return;
 	}
@@ -809,6 +816,7 @@ static void write_back(A64JitEmitter *e, uint32 n, uint64 offset, A64IndexType i
 		athrill_jit_alu(e->b, ATHRILL_JIT_ADD, T0(8U), T0(8U), IMM(offset));
 	}
 	write_register_or_sp(e, n, T0(8U));
+	e->sp_aligned = sp_aligned;
 }
 
 A64JitResult a64_jit_ldr_imm(A64JitEmitter *e, const a64_ls_imm_input_type *in)
@@ -922,6 +930,27 @@ A64JitResult a64_jit_stp(A64JitEmitter *e, const a64_ls_pair_input_type *in)
 	return A64_JIT_DONE;
 }
 
+/* MRS of the registers that only keep a value. Reading SP_EL0 while it is the current SP is UNDEFINED. */
+A64JitResult a64_jit_mrs(A64JitEmitter *e, const a64_system_input_type *in)
+{
+	const A64SystemEntryType *entry = a64_find_system(A64_SYSTEM_ENCODING(in->op0, in->op1, in->crn, in->crm, in->op2));
+	const A64JitRareCase *rare;
+	uint32 selected = 0xFF00U;	/* pstate.sp in the first word of pstate */
+
+	if ((entry == NULL) || ((entry->id != A64_SYSREG_TPIDR_EL0)
+		&& ((e->el == 0U) || ((entry->id != A64_SYSREG_TPIDR_EL1) && (entry->id != A64_SYSREG_SP_EL0))))) {
+		return A64_JIT_CALL;
+	}
+	rare = new_rare_case(e);
+	if (entry->id == A64_SYSREG_SP_EL0) {
+		athrill_jit_alu(e->b, ATHRILL_JIT_AND, T1(4U), athrill_jit_core((uint32)offsetof(TargetCoreType, reg.pstate), 4U), IMM(selected));
+		athrill_jit_jump_if(e->b, ATHRILL_JIT_EQ, T1(4U), IMM(0), rare->label);
+	}
+	write_register(e, in->t, athrill_jit_core((uint32)(offsetof(TargetCoreType, reg.system) + (8U * entry->id)), 8U));
+	athrill_jit_label_place(e->b, rare->resume);
+	return A64_JIT_DONE;
+}
+
 A64JitResult a64_jit_no_operation(A64JitEmitter *e, uint32 insn)
 {
 	(void)e;
@@ -938,7 +967,14 @@ A64JitResult a64_jit_synchronize(A64JitEmitter *e, uint32 insn)
 
 A64JitResult a64_jit_call(A64JitEmitter *e, uint32 insn)
 {
-	(void)e;
+	e->sp_aligned = FALSE;
 	(void)insn;
 	return A64_JIT_CALL;
+}
+
+A64JitResult a64_jit_call_last(A64JitEmitter *e, uint32 insn)
+{
+	(void)e;
+	(void)insn;
+	return A64_JIT_CALL_LAST;
 }

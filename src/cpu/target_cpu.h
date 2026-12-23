@@ -60,30 +60,41 @@ typedef struct {
 
 /*
  * The TLB: for each exception level a table of 4 KiB pages, indexed by the
- * page number. A tag is the virtual address of the page, and NONE when the
- * level may not access it that way. It holds translations of the current
- * ASID only: a write of TTBR0_EL1 or TTBR1_EL1 removes the ones that are not
- * global.
+ * page number. It holds translations of the current ASID only: a write of
+ * TTBR0_EL1 or TTBR1_EL1 removes the ones that are not global.
+ *
+ * read_tag and write_tag are for the fast way: the virtual address of the
+ * page when such an access may go to the host's memory at once, else
+ * armv8a_tlb_none(). What the level may do is in the flags of page.
  */
 #define ARMV8A_LEVELS 3U
 #define ARMV8A_TLB_ENTRIES 256U
 #define ARMV8A_TLB_NONE 0x800ULL	/* no page address, whatever an access adds below its alignment */
-#define ARMV8A_TLB_SLOW 0x400ULL	/* in a tag: the level may access the page, but it is no memory of the host */
 
 typedef struct {
 	uint64 read_tag;
 	uint64 write_tag;
 	uint64 execute_tag;
-	uint64 read_host;	/* the host's address of the page minus the virtual one; not with TLB_SLOW */
-	uint64 write_host;
+	uint64 host;		/* the host's address of the page minus the virtual one; with TLB_MEMORY */
 	uint64 physical;
 	uint64 mask;		/* the size of the page or block in the table, minus 1 */
 	uint64 page;		/* the virtual address, and the flags below */
+	uint64 unused;		/* 64 bytes: the JIT's code shifts by it */
 } Armv8aTlbEntry;
 
 #define ARMV8A_TLB_VALID 1U
 #define ARMV8A_TLB_NOT_GLOBAL 2U
 #define ARMV8A_TLB_DEVICE 4U	/* Device memory: accesses have to be aligned */
+#define ARMV8A_TLB_READ 8U	/* the level may read, write */
+#define ARMV8A_TLB_WRITE 0x10U
+#define ARMV8A_TLB_MEMORY 0x20U	/* ROM or RAM: the host has it */
+#define ARMV8A_TLB_WRITABLE 0x40U	/* RAM */
+
+/* In a tag of the entry for the address: a page of another entry, so no access that comes here has it */
+static inline uint64 armv8a_tlb_none(uint64 address)
+{
+	return (~address & ARMV8A_PAGE_SIZE) | ARMV8A_TLB_NONE;
+}
 
 /* The ROM or RAM region found last */
 typedef struct {
@@ -134,6 +145,13 @@ typedef struct TargetCoreTypeTag {
 	Armv8aMemoryWindow memory_window;
 	Armv8aExclusiveMonitor exclusive;
 	Armv8aDecodePage *decode_pages[ARMV8A_DECODE_DIRECTORY_SIZE];
+#ifdef ATHRILL_ENABLE_JIT
+	struct Armv8aJitCoreTag *jit;	/* a64_jit.c */
+	std_bool jit_code_written;	/* there are blocks to be thrown away */
+	/* The mapping whose blocks run at a page's virtual address; NULL: look again */
+	struct Armv8aJitMappingTag *jit_map[ARMV8A_LEVELS][ARMV8A_TLB_ENTRIES];
+	std_bool jit_map_global[ARMV8A_LEVELS][ARMV8A_TLB_ENTRIES];	/* the mapping is for all ASIDs */
+#endif
 } TargetCoreType;
 
 static inline AthrillAddrType cpu_get_pc(const TargetCoreType *core)
