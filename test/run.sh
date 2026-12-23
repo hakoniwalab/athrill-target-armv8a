@@ -1,13 +1,13 @@
 #!/bin/sh
 # Runs a test program on Athrill and compares its output with the expected
 # output, which QEMU made (test/<program>/build.sh):
-#   test/run.sh <athrill3> <hello|insn|exception|mmu|interrupt|tasks>
+#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks>
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 program="$2"
 dir="$(cd "$(dirname "$0")" && pwd)/$program"
 # The programs loop for ever at their end: how long each one needs, with a margin.
 case "$program" in
-  exception|mmu|interrupt) clocks=700000000 ;;
+  fpsimd|exception|fptrap|mmu|interrupt) clocks=700000000 ;;
   *) clocks=100000000 ;;
 esac
 # Athrill writes its log where it starts, and the configuration of a

@@ -30,5 +30,8 @@
 #define TASK_PC 256
 #define TASK_PSTATE 264
 #define TASK_TPIDR 272
+#define TASK_FPCR 280
+#define TASK_FPSR 288
+#define TASK_V 304
 
 #endif

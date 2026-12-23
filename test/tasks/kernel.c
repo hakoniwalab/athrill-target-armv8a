@@ -29,6 +29,9 @@ struct task {
 	uint64_t pc;
 	uint64_t pstate;
 	uint64_t tpidr;
+	uint64_t fpcr;
+	uint64_t fpsr;
+	uint64_t v[64] __attribute__((aligned(16)));
 	uint64_t space;			/* TTBR0_EL1: the tables and the ASID */
 	enum state state;
 	uint64_t wake;			/* SLEEPING: the tick */
@@ -43,6 +46,9 @@ _Static_assert(__builtin_offsetof(struct task, sp) == TASK_SP, "entry.S");
 _Static_assert(__builtin_offsetof(struct task, pc) == TASK_PC, "entry.S");
 _Static_assert(__builtin_offsetof(struct task, pstate) == TASK_PSTATE, "entry.S");
 _Static_assert(__builtin_offsetof(struct task, tpidr) == TASK_TPIDR, "entry.S");
+_Static_assert(__builtin_offsetof(struct task, fpcr) == TASK_FPCR, "entry.S");
+_Static_assert(__builtin_offsetof(struct task, fpsr) == TASK_FPSR, "entry.S");
+_Static_assert(__builtin_offsetof(struct task, v) == TASK_V, "entry.S");
 
 /* The first two GiB: devices, memory. Not for EL0; the memory's code is for EL1. */
 uint64_t kernel_table[512] __attribute__((aligned(PAGE))) = {
@@ -204,6 +210,11 @@ static void start(struct task *task)
 	task->pc = USER_CODE;
 	task->pstate = 0U;		/* EL0, interrupts on */
 	task->tpidr = 0U;
+	task->fpcr = 0U;
+	task->fpsr = 0U;
+	for (i = 0U; i < 64U; i++) {
+		task->v[i] = 0U;
+	}
 	task->state = READY;
 	task->run++;
 }
@@ -287,6 +298,9 @@ static struct task *schedule(struct task *current)
 		remember(current->pc);
 		for (i = 0U; i < 31U; i++) {
 			remember(current->x[i]);
+		}
+		for (i = 0U; i < 64U; i++) {
+			remember(current->v[i]);
 		}
 		WRITE(ttbr0_el1, next->space);	/* the ASID keeps the translations apart */
 	}

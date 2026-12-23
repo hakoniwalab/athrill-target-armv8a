@@ -44,8 +44,8 @@ static uint64_t mix(uint64_t hash, uint64_t value)
 }
 
 /*
- * user.S: fills x1 to x30 and TPIDR_EL0 with values from the seed, lets time
- * pass, and returns 0 when they are still the same.
+ * user.S: fills x1 to x30, TPIDR_EL0, v0 to v31, FPCR and FPSR with values
+ * from the seed, lets time pass, and returns 0 when they are still the same.
  */
 uint64_t check_registers(uint64_t seed, uint64_t loops);
 
@@ -68,14 +68,19 @@ static uint64_t check_page(uint64_t seed)
 	return errors;
 }
 
+/* Each program's calculation with floating-point numbers: a hash of the results */
+static uint64_t calculate(void);
+
 /* Until the kernel has changed the task that often: nothing gets mixed up */
 static uint64_t check_until(uint64_t switches, uint64_t seed)
 {
 	uint64_t errors = 0U;
+	uint64_t first = calculate();
 
 	while (call(SYS_SWITCHES, 0U, 0U) < switches) {
 		errors += check_registers(seed, 5000U);	/* most of the time: here a change of the task shows */
 		errors += check_page(seed);
+		errors += (calculate() != first) ? 1U : 0U;
 		seed = mix(seed, 1U);
 	}
 	return errors;

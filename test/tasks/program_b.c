@@ -32,6 +32,38 @@ static uint64_t sort(void)
 	return hash;
 }
 
+static float matrix[3][8][8];
+
+/* Products of matrices in single precision, which the compiler does with vectors */
+static uint64_t calculate(void)
+{
+	uint64_t hash = 0xCBF29CE484222325U;
+	uint32_t i;
+	uint32_t j;
+	uint32_t k;
+
+	for (i = 0U; i < 8U; i++) {
+		for (j = 0U; j < 8U; j++) {
+			matrix[0][i][j] = 1.0f / (float)(i + j + 1U);
+			matrix[1][i][j] = (float)(int32_t)(i - j) * 0.7f;
+			matrix[2][i][j] = 0.0f;
+		}
+	}
+	for (i = 0U; i < 8U; i++) {
+		for (k = 0U; k < 8U; k++) {
+			for (j = 0U; j < 8U; j++) {
+				matrix[2][i][j] += matrix[0][i][k] * matrix[1][k][j];
+			}
+		}
+	}
+	for (i = 0U; i < 8U; i++) {
+		for (j = 0U; j < 8U; j++) {
+			hash = mix(hash, ((union { float value; uint32_t bits; }){ matrix[2][i][j] }).bits);
+		}
+	}
+	return hash;
+}
+
 static uint64_t __attribute__((noinline)) deeper(uint64_t n)
 {
 	volatile uint64_t local[8];
@@ -90,17 +122,21 @@ static uint64_t forbidden(uint64_t run)
 	}
 }
 
-uint64_t main(uint64_t run)
+uint64_t main(uint64_t run, uint64_t v31)
 {
 	uint64_t errors;
 
 	if ((initialized != 0x12345678U) || (page[7] != 0U)) {
 		write_text("B: memory of an earlier run\n");
 	}
+	if (v31 != 0U) {
+		write_text("B: a register of an earlier run\n");
+	}
 	initialized = 0U;
 	page[7] = 1U;
 	if (run == 0U) {
 		write_result("B: sorted ", sort());
+		write_result("B: matrix ", calculate());
 		errors = check_until(1200U, 0x2222222222222222U);
 		write_result("B: mixed up ", errors);
 		return 0U;

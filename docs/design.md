@@ -6,8 +6,9 @@
    instructions keep their executor after the first time, as long as the word
    in memory is the same.
 2. `src/cpu/decoder/` (generated) names the instruction and gives its fields.
-3. `src/cpu/exec/a64_gen.c` (generated from `tools/glue_table.py`) turns the
-   fields into the inputs of the instruction's pseudo-code.
+3. `src/cpu/exec/a64_gen.c` (generated from `tools/glue_table.py` and `tools/glue_table_fp.py`) turns the
+   fields into the inputs of the instruction's pseudo-code. Every instruction
+   of the decoder has an executor; the generator checks it.
    `src/cpu/exec/a64_exec.c` has the few executors written by hand.
 4. The pseudo-code is athrill-arm-common's (`arm_common/a64_pseudo_*.h`). It
    reaches the registers and the memory through
@@ -29,7 +30,7 @@ pc and state already (`arm_common/a64_pseudo_exception.h`) and returns
   allowed access does.
 - An access to an address without memory is a synchronous External abort. If
   the exception's handler has no memory either, the run stops and says so.
-- What is not there yet stops the run with its reason: stage 2 of the translation, a warm reset, and floating point.
+- What is not there yet stops the run with its reason: stage 2 of the translation and a warm reset.
 
 What this processor does not have, though a Cortex-A72 does:
 
@@ -41,6 +42,17 @@ What this processor does not have, though a Cortex-A72 does:
 | Counted performance events | `PMCEID0_EL0` and `PMCEID1_EL0` are 0, the counters stand still |
 
 The Cryptographic Extension is missing on the Raspberry Pi 4 too.
+
+## Floating point and SIMD
+
+The arithmetic is the architecture's pseudo-code in integers
+(`arm_common/arm_fp.h`, `a64_fp.h`), so that results and FPSR are exact on any
+host. Where the host's own arithmetic is known to give the same result and
+flags, it is used instead (`arm_common/arm_fp_host.h`).
+
+An instruction with an UNDEFINED combination of operands is undefined also
+when CPACR_EL1 or CPTR_EL2 disable floating point; every other one is trapped
+then, before it does anything.
 
 ## Address translation
 

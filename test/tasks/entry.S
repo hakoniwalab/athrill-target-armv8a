@@ -22,7 +22,9 @@ _start:					/* at EL2, physical addresses */
 	adr	x0, 1f
 	msr	elr_el2, x0
 	eret
-1:	/* EL1: the same table for both halves, until the pc is in the upper one */
+1:	mov	x0, #(3 << 20)		/* FPEN: floating point for the tasks and here */
+	msr	cpacr_el1, x0
+	/* EL1: the same table for both halves, until the pc is in the upper one */
 	adrp	x0, kernel_table
 	add	x0, x0, :lo12:kernel_table
 	msr	ttbr0_el1, x0
@@ -46,6 +48,17 @@ _start:					/* at EL2, physical addresses */
 	bl	kernel_main
 	b	resume
 
+	/* All the SIMD&FP registers to or from the task (SP) */
+	.altmacro
+	.macro	vector_pair op, n, m
+	\op	q\n, q\m, [sp, #(TASK_V + (16 * \n))]
+	.endm
+	.macro	vectors_all op
+	.irp	n, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30
+	vector_pair \op, \n, %(\n + 1)
+	.endr
+	.endm
+
 	/* (the task in x0): its address space is on already */
 resume:
 	mov	sp, x0
@@ -55,6 +68,10 @@ resume:
 	ldp	x1, x2, [sp, #TASK_PSTATE]
 	msr	spsr_el1, x1
 	msr	tpidr_el0, x2
+	ldp	x1, x2, [sp, #TASK_FPCR]
+	msr	fpcr, x1
+	msr	fpsr, x2
+	vectors_all ldp
 	ldp	x0, x1, [sp, #0]
 	ldp	x2, x3, [sp, #16]
 	ldp	x4, x5, [sp, #32]
@@ -107,7 +124,11 @@ save:
 	mrs	x3, spsr_el1
 	stp	x2, x3, [sp, #TASK_PC]
 	mrs	x2, tpidr_el0
-	str	x2, [sp, #TASK_TPIDR]
+	mrs	x3, fpcr
+	stp	x2, x3, [sp, #TASK_TPIDR]
+	mrs	x2, fpsr
+	str	x2, [sp, #TASK_FPSR]
+	vectors_all stp
 	mov	x0, sp
 	ldr	x2, =__stack_top
 	mov	sp, x2

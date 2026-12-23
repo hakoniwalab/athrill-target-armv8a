@@ -33,7 +33,40 @@ Not in this test:
 - the hints that later architectures gave a meaning
 - operands the architecture leaves unpredictable
 - undefined operands: athrill-arm-common's unit tests cover them
-- the instructions that take an exception or act on the system: the next test
+- floating point and SIMD: the next test
+- the instructions that take an exception or act on the system: `test/exception`
+
+## Floating point and SIMD (`test/fpsimd`, `test/fptrap`)
+
+`tools/generate_fpsimd_tests.py` makes 34,508 words for the 738 floating-point
+and SIMD instructions: for each one all combinations of the fields that select
+what it does, or 64 of them where there are more, with random registers. Each
+word runs with 16 register contents: special values (zeros, infinities, NaNs,
+denormals, the ends of the range), values around the limits of the integers
+and of the other formats, and random ones, under random rounding modes and
+FPCR bits. A line of the output is a hash of everything an instruction did:
+v0 to v31, x0 to x16, SP, the flags, FPSR and the memory. As above, QEMU, an
+Arm processor and Athrill have to give the same output.
+
+```bash
+python3 tools/generate_fpsimd_tests.py
+test/fpsimd/build.sh
+test/run.sh build/athrill3 fpsimd
+```
+
+`test/fpsimd/build.sh <instruction>` prints a line for each of its words, and
+with a word's number after it the inputs and results (`test/fpsimd/build/`).
+
+`test/fptrap` compares with QEMU alone:
+
+| Part | What |
+|---|---|
+| Traps | 16 instructions at each level with every setting of CPACR_EL1.FPEN, CPTR_EL2.TFP and HCR_EL2.TGE |
+| Aborts | loads and stores without memory behind the address: the syndrome, the address, no write-back |
+| Undefined words | the words of `test/fpsimd`, the same with one bit changed, and 100,000 random ones: undefined or not |
+
+The cryptographic instructions are not in it: QEMU's Cortex-A72 has them, the
+Raspberry Pi 4's does not, and here they are undefined.
 
 ## Exceptions and system registers (`test/exception`)
 
@@ -142,7 +175,7 @@ interrupt changes the task about 1,240 times.
 
 | Part | What |
 |---|---|
-| Both programs | a calculation; then, until 1,200 changes of the task, a check that all registers, the flags, TPIDR_EL0 and a page at the same address keep their values |
+| Both programs | calculations with integers and floating-point numbers (one in double precision, one with vectors); then, until 1,200 changes of the task, a check that all registers (v0 to v31, FPCR and FPSR too), the flags, TPIDR_EL0 and a page at the same address keep their values, and that the calculation gives the same again |
 | Forbidden | program B starts ten times more: it reads the kernel, an unmapped address or a device, writes its code, runs its data, uses up its stack, reads a register of the kernel, masks the interrupts, jumps to an odd address, and gives the kernel wrong arguments. The kernel stops only that program. |
 | Waiting | both programs sleep, and the kernel waits in WFI |
 
@@ -151,7 +184,7 @@ test/tasks/build.sh
 test/run.sh build/athrill3 tasks
 ```
 
-The 34 lines have to be the same as QEMU's: each program's results and how each
+The 36 lines have to be the same as QEMU's: each program's results and how each
 run ended. When the tasks change is up to the time, which is real time on QEMU;
 the line that starts with "# " (the number of ticks and a hash of every change)
 is not compared. On Athrill it is the same in every run.
@@ -168,5 +201,7 @@ with GNU objdump and llvm-objdump (Cortex-A72).
 ## The pseudo-code
 
 athrill-arm-common's `test/test_a64*.c` and `test/test_gicv2.c` check each function against values
-worked out by hand, with 100 % line and branch coverage
-(`tools/coverage.sh`).
+worked out by hand, with 100 % line and branch coverage of the integer and
+system instructions and nearly that of floating point and SIMD
+(`tools/coverage.sh`). `test_a64_fp.c` also compares the host's arithmetic
+with the pseudo-code on 600,000 random operations.
