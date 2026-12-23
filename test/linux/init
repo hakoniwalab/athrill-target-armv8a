@@ -4,6 +4,7 @@
 /bin/busybox mount -t sysfs sysfs /sys
 /bin/busybox mount -t devtmpfs devtmpfs /dev
 /bin/busybox --install -s
+ifconfig lo 127.0.0.1 up
 export HOME=/root PS1='athrill# '
 cd /root
 exec setsid -c sh

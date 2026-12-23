@@ -289,6 +289,23 @@ is compared with that of QEMU's `virt`: only the model's name, the size of the
 memory, and the two lines of the processor explained above differ
 (`differences-raspi4.txt`).
 
+The board's own Ethernet is not there. In its place is a virtio network card, for
+which Linux has a driver, too. `linux-network` tests it: `network.py` is the machine
+at the other end of the cable and answers Linux's 100 pings of 1400 bytes, and Linux
+answers its 200 pings of 1 to 1472 bytes, sent without a pause. Linux counts no error
+and no lost packet. The same program does the same with QEMU's virtio network card:
+
+```bash
+python3 test/linux/network.py athrill build/athrill3
+docker run --rm -v "$PWD/test:/test:ro" athrill-armv8a-toolchain python3 /test/linux/network.py qemu
+```
+
+On a busy host QEMU's card sends so late that Linux discards some of its own answers
+(`OutErrors` of `Icmp` in `/proc/net/snmp`); run that one alone. Athrill's card sends
+at once.
+
+athrill-device's `docs/configuration.md` says how to connect a container to the card.
+
 `commands-raspi4.txt` follows on this board: Linux's own drivers have set the
 functions of the UART's pins and of the green LED's, the LED is switched with
 `/sys/class/leds`, and an LED of the Raspberry Pi Mouse with the registers that

@@ -7,6 +7,10 @@
 #include "gic.h"
 #include "mmio_region.h"
 #include "std_errno.h"
+#include <stdio.h>
+#include <string.h>
+
+#define NUMBERS_MAX 16U
 
 #define DEVICES_MAX 64
 #define SPI 0U
@@ -153,16 +157,43 @@ sint32 armv8a_host_memory_write(void *target, uint64 address, const void *data, 
 	return 0;
 }
 
+/*
+ * Athrill's configuration keeps a value of digits only as a number; the models
+ * want its text, which has to stay. One place for each key is enough.
+ */
+static sint32 number_as_text(const char *key, const char **value)
+{
+	static struct {
+		char key[64];
+		char text[12];
+	} numbers[NUMBERS_MAX];
+	uint32 number;
+	uint32 i;
+
+	if ((cpuemu_get_devcfg_value(key, &number) != STD_E_OK) || (strlen(key) >= sizeof(numbers[0].key))) {
+		return -1;
+	}
+	for (i = 0U; i < NUMBERS_MAX; i++) {
+		if ((numbers[i].key[0] == '\0') || (strcmp(numbers[i].key, key) == 0)) {
+			(void)snprintf(numbers[i].key, sizeof(numbers[i].key), "%s", key);
+			(void)snprintf(numbers[i].text, sizeof(numbers[i].text), "%u", number);
+			*value = numbers[i].text;
+			return 0;
+		}
+	}
+	return -1;
+}
+
 sint32 armv8a_host_value(void *target, const char *key, const char **value)
 {
 	char *configured = NULL;
 
 	(void)target;
-	if (cpuemu_get_devcfg_string(key, &configured) != STD_E_OK) {
-		return -1;
+	if (cpuemu_get_devcfg_string(key, &configured) == STD_E_OK) {
+		*value = configured;
+		return 0;
 	}
-	*value = configured;
-	return 0;
+	return number_as_text(key, value);
 }
 
 sint32 armv8a_host_console_write(void *target, uint32 channel, uint8 data)

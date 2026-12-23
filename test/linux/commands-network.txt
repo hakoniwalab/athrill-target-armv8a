@@ -1,0 +1,5 @@
+ifconfig eth0 192.168.77.2 netmask 255.255.255.0 up
+for i in 1 2 3 4 5 6 7 8 9; do ping -c 1 -W 1 192.168.77.1 > /dev/null && break; done
+ping -c 100 -i 0.02 -s 1400 192.168.77.1 | tail -2 | head -1
+for i in $(seq 40); do grep -q "^Icmp: .* 200 1[0-9][0-9] " /proc/net/snmp && break; sleep 0.1; done; sleep 0.2
+ifconfig eth0 | grep -o "[RT]X .*errors:.* dropped:.* overruns:[0-9]*" | sed "s/packets:[0-9]* //"
