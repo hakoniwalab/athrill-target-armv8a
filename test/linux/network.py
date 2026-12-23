@@ -118,6 +118,8 @@ def start_athrill(athrill, port, work):
         shutil.copy(os.path.join(HERE, source), os.path.join(work, name))
     with open(os.path.join(work, "device.txt"), "a") as f:
         f.write("DEBUG_FUNC_REAL_TIME 1\nDEVICE_CONFIG_ETHERNET_TCP_PORT %d\n" % port)
+        if os.environ.get("ATHRILL_TEST_JIT"):
+            f.write("DEVICE_CONFIG_ARMV8A_JIT 1\nDEVICE_CONFIG_ARMV8A_JIT_THRESHOLD %s\n" % os.environ["ATHRILL_TEST_JIT"])
     return [athrill, "-c1", "-m", "memory.txt", "-d", "device.txt", "-t", "800000000",
             os.path.join(HERE, "build/linux-raspi4.elf")]
 

@@ -8,6 +8,7 @@
 #define ATHRILL_ARMV8A_MEMORY_H
 
 #include "target_cpu.h"
+#include <stdint.h>
 #include <string.h>
 
 Std_ReturnType armv8a_memory_read_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 *value);
@@ -54,10 +55,7 @@ static inline uint8 *armv8a_memory_pointer(TargetCoreType *core, uint64 address,
 	if ((write ? entry->write_tag : entry->read_tag) != page) {
 		return NULL;
 	}
-	if ((write ? entry->write_data : entry->read_data) == NULL) {
-		return NULL;
-	}
-	return (write ? entry->write_data : entry->read_data) + (address & ARMV8A_PAGE_MASK);
+	return (uint8 *)(uintptr_t)(address + entry->host);
 }
 
 /* Little endian, as the hosts. Each size is its own copy: one host load. */

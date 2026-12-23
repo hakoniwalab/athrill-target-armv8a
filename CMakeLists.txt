@@ -27,13 +27,15 @@ get_filename_component(ATHRILL_DEVICE_DIR "${ATHRILL_DEVICE_DIR}" ABSOLUTE BASE_
 if(NOT EXISTS "${ATHRILL_DEVICE_DIR}/include/athrill_device_if.h")
   message(FATAL_ERROR "athrill-device is required: set ATHRILL_DEVICE_DIR (${ATHRILL_DEVICE_DIR})")
 endif()
+# Models are left out of a tick that does nothing for them, with DEVICE_CONFIG_DEVICE_TICK_SKIP 1.
+set(ATHRILL_DEVICE_ENABLE_TICK_SKIP ON CACHE BOOL "Tick skipping in athrill-device")
 set(_build_testing "${BUILD_TESTING}")
 set(BUILD_TESTING OFF)
 add_subdirectory("${ATHRILL_DEVICE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/athrill-device" EXCLUDE_FROM_ALL)
 set(BUILD_TESTING "${_build_testing}")
 set(ATHRILL_TARGET_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # Up to this many clocks without a device tick while no device event is due.
-add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=1024U)
+add_compile_definitions(ATHRILL_TARGET_BATCH_CLOCKS=8192U)
 
 add_library(athrill_armv8a_config INTERFACE)
 target_compile_definitions(athrill_armv8a_config INTERFACE
@@ -49,6 +51,7 @@ set(ARMV8A_INCLUDES
     "${ATHRILL_ARM_COMMON_DIR}/include"
     "${ATHRILL_TARGET_SOURCE_DIR}/cpu" "${ATHRILL_TARGET_SOURCE_DIR}/cpu/config"
     "${ATHRILL_TARGET_SOURCE_DIR}/cpu/decoder" "${ATHRILL_TARGET_SOURCE_DIR}/cpu/exec"
+    "${ATHRILL_TARGET_SOURCE_DIR}/cpu/jit"
     "${ATHRILL_TARGET_SOURCE_DIR}/device"
     "${ATHRILL_TARGET_SOURCE_DIR}/debugger/interaction/inc")
 function(armv8a_target name)
@@ -65,7 +68,12 @@ add_library(athrill_cui STATIC ${ATHRILL_CUI_SOURCES})
 target_include_directories(athrill_cui PRIVATE "${ATHRILL_SRC_DIR}/debugger/executor/concrete_executor/target")
 armv8a_target(athrill_cui)
 
-add_library(athrill_armv8a_cpu STATIC
+set(ARMV8A_JIT_SOURCES)
+if(ATHRILL_ENABLE_JIT)
+  set(ARMV8A_JIT_SOURCES src/cpu/jit/a64_jit.c src/cpu/jit/a64_jit_emit.c src/cpu/jit/a64_jit_gen.c)
+  set_source_files_properties(${ARMV8A_JIT_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+endif()
+add_library(athrill_armv8a_cpu STATIC ${ARMV8A_JIT_SOURCES} ${ATHRILL_JIT_SOURCES}
   src/cpu/config/cpu_config.c
   src/cpu/decoder/a64_decode.c
   src/cpu/decoder/a64_sysreg.c
@@ -122,33 +130,52 @@ if(BUILD_TESTING)
     add_test(NAME ${generator}-up-to-date
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/${generator}.py" --check)
   endforeach()
+  # A test of athrill3, and with ATHRILL_ENABLE_JIT the same with the JIT: code
+  # is translated when it was visited more often than threshold.
+  function(add_athrill_test name threshold)
+    add_test(NAME ${name} COMMAND ${ARGN})
+    if(ATHRILL_ENABLE_JIT)
+      add_test(NAME ${name}-jit COMMAND ${ARGN})
+      set_tests_properties(${name}-jit PROPERTIES ENVIRONMENT "ATHRILL_TEST_JIT=${threshold}")
+    endif()
+  endfunction()
   foreach(program hello insn fpsimd exception fptrap mmu interrupt tasks uart gpio)
-    add_test(NAME ${program} COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
+    add_athrill_test(${program} 0 "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()
+  if(ATHRILL_ENABLE_JIT)
+    # The JIT against the interpreter: random programs, instruction by instruction.
+    add_executable(armv8a-jit-diff-test test/jit/jit_diff_test.c "${ATHRILL_SRC_DIR}/main/athrill_idle_spin_halt.c")
+    armv8a_target(armv8a-jit-diff-test)
+    target_link_libraries(armv8a-jit-diff-test PRIVATE athrill_armv8a_cpu athrill_armv8a_config)
+    add_test(NAME jit-diff COMMAND armv8a-jit-diff-test)
+  endif()
   # Linux is GPL and not in this repository: the test is there after test/linux/build.sh.
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux-raspi4.elf")
     foreach(board virt raspi4)
-      add_test(NAME linux-${board}
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> ${board})
+      add_athrill_test(linux-${board} 16
+        "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> ${board})
     endforeach()
-    add_test(NAME linux-network
-      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/network.py" athrill $<TARGET_FILE:athrill3>)
+    add_athrill_test(linux-network 16
+      "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/network.py" athrill $<TARGET_FILE:athrill3>)
   endif()
   # So is the Raspberry Pi Mouse's driver, which build.sh takes as its second argument.
   if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/build/linux-rtmouse.elf")
-    add_test(NAME linux-rtmouse
-      COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> rtmouse)
+    add_athrill_test(linux-rtmouse 16
+      "${CMAKE_CURRENT_SOURCE_DIR}/test/linux/run_athrill.sh" $<TARGET_FILE:athrill3> rtmouse)
     # The mouse in a world: docs/testing.md
     set(ATHRILL_RASPIMOUSE_PLUGIN "" CACHE FILEPATH "athrill-device's athrill_raspimouse.so")
     set(ATHRILL_RASPIMOUSE_MANIFEST "" CACHE FILEPATH "The Robot Runtime's manifest of the mouse")
     set(ATHRILL_RASPIMOUSE_SENSORS "" CACHE STRING "Optional: a sensor library and its function (a list)")
     if(ATHRILL_RASPIMOUSE_PLUGIN AND ATHRILL_RASPIMOUSE_MANIFEST)
       foreach(test motors odometry sensors maze)
-        add_test(NAME raspimouse-${test}
-          COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test/raspimouse/run.sh" ${test} $<TARGET_FILE:athrill3>
+        add_athrill_test(raspimouse-${test} 16
+          "${CMAKE_CURRENT_SOURCE_DIR}/test/raspimouse/run.sh" ${test} $<TARGET_FILE:athrill3>
             "${ATHRILL_RASPIMOUSE_PLUGIN}" "${ATHRILL_RASPIMOUSE_MANIFEST}" ${ATHRILL_RASPIMOUSE_SENSORS})
         set_tests_properties(raspimouse-${test} PROPERTIES PROCESSORS 3)	# three runs at a time
+        if(ATHRILL_ENABLE_JIT)
+          set_tests_properties(raspimouse-${test}-jit PROPERTIES PROCESSORS 3)
+        endif()
       endforeach()
     endif()
   endif()

@@ -1,4 +1,5 @@
 #include "device_host.h"
+#include "a64_jit.h"
 #include "bus.h"
 #include "cpu.h"
 #include "concrete_executor/target/dbg_target_serial.h"
@@ -6,6 +7,7 @@
 #include "device_access.h"
 #include "gic.h"
 #include "mmio_region.h"
+#include "mpu_ops.h"
 #include "std_errno.h"
 #include <stdio.h>
 #include <string.h>
@@ -111,13 +113,21 @@ uint64 armv8a_host_time_now(void *target)
 }
 
 /* From the configuration: Athrill sets its own value only after the devices are made. */
-uint64 armv8a_host_time_frequency_hz(void *target)
+static uint64 cpu_frequency_hz = (uint64)DEFAULT_CPU_FREQ * 1000000U;
+
+void armv8a_host_read_configuration(void)
 {
 	uint32 mhz = DEFAULT_CPU_FREQ;
 
-	(void)target;
 	(void)cpuemu_get_devcfg_value("DEVICE_CPU_FREQ", &mhz);
-	return (uint64)mhz * 1000000U;
+	cpu_frequency_hz = (uint64)mhz * 1000000U;
+}
+
+/* Models ask often: some at every tick */
+uint64 armv8a_host_time_frequency_hz(void *target)
+{
+	(void)target;
+	return cpu_frequency_hz;
 }
 
 /* There is no clock tree: the models get the CPU's clock. */
@@ -129,12 +139,32 @@ sint32 armv8a_host_clock_frequency_hz(void *target, AthrillDeviceNodeId node, co
 	return 0;
 }
 
+/* The host's memory at the address; NULL when it is none for all of the size */
+static uint8 *host_memory(uint64 address, uint32 size, std_bool write)
+{
+	uint64 start;
+	uint64 length;
+	uint8 *data;
+	std_bool writable;
+
+	if ((mpu_get_memory_window(0U, address, &start, &length, &data, &writable) != STD_E_OK) || (write && !writable)
+		|| ((address - start) > length) || (size > (length - (address - start)))) {
+		return NULL;
+	}
+	return &data[address - start];
+}
+
 sint32 armv8a_host_memory_read(void *target, uint64 address, void *data, uint32 size)
 {
+	const uint8 *memory = host_memory(address, size, FALSE);
 	uint8 *bytes = data;
 	uint32 i;
 
 	(void)target;
+	if (memory != NULL) {
+		memcpy(data, memory, size);
+		return 0;
+	}
 	for (i = 0U; i < size; i++) {
 		if (bus_get_data8(0U, address + i, &bytes[i]) != STD_E_OK) {
 			return -1;
@@ -145,15 +175,22 @@ sint32 armv8a_host_memory_read(void *target, uint64 address, void *data, uint32 
 
 sint32 armv8a_host_memory_write(void *target, uint64 address, const void *data, uint32 size)
 {
+	uint8 *memory = host_memory(address, size, TRUE);
 	const uint8 *bytes = data;
 	uint32 i;
 
 	(void)target;
+	if (memory != NULL) {
+		memcpy(memory, data, size);
+		a64_jit_memory_written(&virtual_cpu.cores[0].core, address, size);
+		return 0;
+	}
 	for (i = 0U; i < size; i++) {
 		if (bus_put_data8(0U, address + i, bytes[i]) != STD_E_OK) {
 			return -1;
 		}
 	}
+	a64_jit_memory_written(&virtual_cpu.cores[0].core, address, size);
 	return 0;
 }
 

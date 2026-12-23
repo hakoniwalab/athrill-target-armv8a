@@ -53,6 +53,25 @@ starts in). Without one there is no interrupt controller. An example is
 (cd test/interrupt && ../../build/athrill3 -c1 -m memory.txt -d device.txt -t 700000000 interrupt.elf)
 ```
 
+## The JIT
+
+`-DATHRILL_ENABLE_JIT=ON` builds a JIT in, which turns blocks of instructions
+into the host's code. It needs [sljit](https://github.com/zherczeg/sljit) at
+the commit 23d64b7 next to this checkout, or at `ATHRILL_SLJIT_DIR`. It is off
+until the device configuration says
+
+```text
+DEVICE_CONFIG_ARMV8A_JIT 1
+```
+
+Results, clocks and output are the same with it and without. With
+
+```text
+DEVICE_CONFIG_DEVICE_TICK_SKIP 1
+```
+
+the devices that support it are asked again only when their next event is due.
+
 ## Documents
 
 - [docs/design.md](docs/design.md): how an instruction runs, and the sources

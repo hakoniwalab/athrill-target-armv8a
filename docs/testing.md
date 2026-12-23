@@ -1,5 +1,28 @@
 # Testing
 
+## The JIT (`test/jit`)
+
+With `ATHRILL_ENABLE_JIT` every test of `athrill3` is there twice: `<name>`
+and `<name>-jit`, which has to give the same output with the JIT
+(`ATHRILL_TEST_JIT` in the scripts). The small programs translate everything at
+its first visit.
+
+`jit-diff` compares the JIT with the interpreter directly: 200,000 random
+programs of 64 instructions, with branches, exceptions, device accesses and
+address translation at EL2, EL1 and EL0, from random registers. Registers,
+flags, memory, clock and exceptions have to be the same. It fails too when one
+of the 220 instructions with a translation of their own did not run.
+
+Directed programs in it change what the blocks were made for while these lead
+to each other: the code itself, the translation of a page (TLBI by address and
+by ASID, global pages), the address space (two ASIDs in turn) and the exception
+level. They run with batches of 1 to 40 clocks and
+in one batch.
+
+```bash
+build/armv8a-jit-diff-test <programs> <seed>
+```
+
 ## The instructions (`test/insn`)
 
 `tools/generate_insn_tests.py` makes 20 words with random operands for each

@@ -14,6 +14,8 @@ sint32 armv8a_host_irq_resolve(void *target, const AthrillDeviceSpecifier *spec,
 sint32 armv8a_host_irq_set(void *target, AthrillDeviceIrqLine line, std_bool asserted);
 std_bool armv8a_host_irq_is_active(void *target, AthrillDeviceIrqLine line);
 uint64 armv8a_host_time_now(void *target);
+/* What the operations need of Athrill's configuration; before the models are made */
+void armv8a_host_read_configuration(void);
 uint64 armv8a_host_time_frequency_hz(void *target);
 sint32 armv8a_host_clock_frequency_hz(void *target, AthrillDeviceNodeId node, const char *clock_name, uint64 *frequency);
 sint32 armv8a_host_memory_read(void *target, uint64 address, void *data, uint32 size);

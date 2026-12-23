@@ -13,6 +13,7 @@
 #   - the lines of commands-raspi4.txt, which use GPIO, SPI, I2C and PWM, give raspi4.expected,
 #     which is worked out by hand; for rtmouse, that the lines of
 #     commands-rtmouse.txt, and no others, give rtmouse.expected
+# With ATHRILL_TEST_JIT=<n> it runs with the JIT, which translates code after n visits.
 set -e
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -33,6 +34,7 @@ run() {
   mkdir "$work/$1"
   cd "$work/$1"
   cp "$dir/device.txt" .
+  [ -z "$ATHRILL_TEST_JIT" ] || printf 'DEVICE_CONFIG_ARMV8A_JIT 1\nDEVICE_CONFIG_ARMV8A_JIT_THRESHOLD %s\n' "$ATHRILL_TEST_JIT" >> device.txt
   if [ "$board" = rtmouse ]; then
     cp "$dir/commands-rtmouse.txt" commands.txt
   else
@@ -70,3 +72,7 @@ if ! (cd "$dir" && diff "$known" "$work/differences.txt"); then
 fi
 echo "linux ($board): $(wc -l < lines.txt) lines as expected but for the $(wc -l < differences.txt) of $known"
 grep '^ARMV8A: core' 1/output.txt
+if [ -n "$ATHRILL_TEST_JIT" ] && ! grep '^INFO: JIT: [1-9]' 1/error.txt; then
+  echo "linux ($board): the JIT did not run"
+  exit 1
+fi

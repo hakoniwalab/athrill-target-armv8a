@@ -151,6 +151,7 @@ void armv8a_device_tree_build(void)
 		"arm,cortex-a72", "arm,gic-400", "arm,cortex-a15-gic", "arm,armv8-timer"
 	};
 	static std_bool registered = FALSE;
+	AthrillDeviceHostValue tick_skip = { ATHRILL_DEVICE_TICK_SKIP_HOST_VALUE, NULL };
 	AthrillDeviceBuildOptions options;
 	char *path = NULL;
 
@@ -158,6 +159,7 @@ void armv8a_device_tree_build(void)
 		return;
 	}
 	destroy();
+	armv8a_host_read_configuration();
 	memset(&options, 0, sizeof(options));
 	options.dtb_path = path;
 	options.plugins = plugins;
@@ -165,6 +167,10 @@ void armv8a_device_tree_build(void)
 	options.target_compatibles = target_compatibles;
 	options.target_compatible_count = sizeof(target_compatibles) / sizeof(target_compatibles[0]);
 	options.maximum_dtb_size = DTB_SIZE_MAX;
+	if (armv8a_host_value(NULL, tick_skip.key, &tick_skip.value) == 0) {
+		options.host_values = &tick_skip;
+		options.host_value_count = 1U;
+	}
 	if (athrill_device_build(&options, &target_ops, NULL, &runtime) != 0) {
 		fail("the board could not be built");
 	}

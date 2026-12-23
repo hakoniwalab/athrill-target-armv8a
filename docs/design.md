@@ -16,6 +16,55 @@
 
 One instruction takes one clock.
 
+## The JIT
+
+A block is a run of instructions within one 4 KiB page. One is translated when
+the pc has come to its first instruction 16 times
+(`DEVICE_CONFIG_ARMV8A_JIT_THRESHOLD`).
+
+- `src/cpu/jit/a64_jit_gen.c` comes from the same tables as the executors. For
+  each instruction it says what a block does with it: host code of its own
+  (integer arithmetic, conditions, branches, loads and stores of general
+  registers, MRS of a few registers), a call of its executor (floating point,
+  SIMD, exclusive accesses, other MRS), a call after which the run ends (SVC,
+  ERET, MSR, TLBI and the like), or the block ends before it (HVC, SMC, BRK,
+  WFI, WFE).
+- `src/cpu/jit/a64_jit_emit.c` makes the host code, a function for each
+  pseudo-code function with the same inputs, through the block builder of
+  Athrill's core (`src/main/jit/athrill_jit.h`).
+- `src/cpu/jit/a64_jit.c` finds, makes, links and runs the blocks. They belong
+  to a page of the decode cache, so to the physical address, and there to a
+  mapping: the virtual address and the exception level they were made for.
+- A load or store looks into the TLB as `armv8a_memory.h` does and goes
+  straight to the host's memory. Where that is not possible (no entry, a
+  device, an address that is not aligned) the block calls the executor.
+
+A run goes from block to block without coming back to C:
+
+- An exit to a known address is a link, set when the next block is there. A
+  branch to a register looks into a table of addresses. There is one set of
+  links and one table for each exception level.
+- `jit_map` says which mapping belongs to a virtual page now. Every block
+  begins with a check that this is still its own mapping, so a link may be out
+  of date. A link within one mapping goes round this check.
+- `jit_map` forgets when the TLB is told to. When TTBR0_EL1 or TTBR1_EL1
+  changes, the part of EL0 is kept with the old values, for up to 32 address
+  spaces, until a TLBI for its ASID or for all of them.
+
+How it stays the same as the interpreter:
+
+- A block runs only when all its instructions fit into the clocks that are
+  left, so timers and devices come at the same clock.
+- An exception or a device access ends the run after its instruction, and
+  the clock is set before an executor is called.
+- A write to a page with blocks takes the slow way. When it changes an
+  instruction of a block, the run ends after the write, and the page's blocks
+  are thrown away. A device's write to the memory does the same.
+- An interrupt can only become possible at the end of a run: a device access,
+  MSR, ERET and exceptions end one. The interpreter takes it.
+- An Illegal Execution state, a branch to itself and the idle function are the
+  interpreter's too.
+
 ## Exceptions and system registers
 
 The processor has EL0, EL1 and EL2 and starts at EL2, as the Raspberry Pi 4's
