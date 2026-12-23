@@ -8,7 +8,7 @@
 #   - the output differs from QEMU's (qemu.expected) in the lines of
 #     differences.txt or differences-raspi4.txt only (docs/testing.md says
 #     why); for the Raspberry Pi 4 from the shell's first prompt on
-#   - the lines of commands-raspi4.txt, which use GPIO, SPI and I2C, give raspi4.expected,
+#   - the lines of commands-raspi4.txt, which use GPIO, SPI, I2C and PWM, give raspi4.expected,
 #     which is worked out by hand
 set -e
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"

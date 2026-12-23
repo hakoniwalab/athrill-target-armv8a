@@ -53,4 +53,17 @@ athrill# i2cget -y 1 0x10 0x10; i2cget -y 1 0x10 0x11
 0x00
 athrill# i2cget -y 1 0x12 0x10
 i2cget: read failed: Input/output error
+athrill# devmem 0xfe1010a0 32 0x5a000020; devmem 0xfe1010a4 32 0x5a002000
+athrill# devmem 0xfe1010a0 32 0x5a000011; devmem 0xfe200004 32 0x24924
+athrill# o() { devmem 0xfe20c000 32 $1; }
+athrill# r() { devmem $1 32 $2; devmem $(($1 + 4)) 32 $(($2 / 2)); }
+athrill# z() { i2cset -y 1 $1 0x10 0; i2cset -y 1 $1 0x11 0; }
+athrill# b() { i2cget -y 1 $1 $2; }
+athrill# c() { echo $(($(b $1 0x10) * 256 + $(b $1 0x11))); }
+athrill# z 0x10; z 0x11; o 0x8181
+athrill# r 0xfe20c010 67500; r 0xfe20c020 135000; sleep 1; o 0
+athrill# l=$(c 0x10); echo $((l / 40)) $(($(c 0x11) / 20))
+10 10
+athrill# [ $(c 0x10) = $l ] && echo stopped
+stopped
 athrill# 
