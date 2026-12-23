@@ -1,0 +1,8 @@
+dmesg -n 4; insmod rtmouse.ko; echo 1 > /dev/rtmotoren0
+go() { echo $1 $2 $3 > /dev/rtmotor0; usleep 200000; }
+count() { cat /dev/rtcounter_l1; cat /dev/rtcounter_r1; }
+go 400 400 1000; count
+go -400 -400 500; count
+go 500 400 500; count
+go 200 -200 1000; count
+echo 0 > /dev/rtmotoren0; go 400 400 500; count

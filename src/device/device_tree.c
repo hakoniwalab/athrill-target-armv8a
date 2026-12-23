@@ -9,11 +9,13 @@
 #include <string.h>
 
 #define DTB_SIZE_MAX (16U * 1024U * 1024U)
+#define PLUGINS_MAX 8U
 #define PPI 1U
 #define PPI_BASE 16U
 #define PPI_NUM 16U
 
 static AthrillDeviceRuntime *runtime = NULL;
+static AthrillDevicePluginPath plugins[PLUGINS_MAX];
 
 static const AthrillDeviceTargetOps target_ops = {
 	.abi_major = ATHRILL_DEVICE_ABI_MAJOR,
@@ -102,6 +104,46 @@ static void destroy(void)
 	}
 }
 
+/* The configuration's words cannot have a comma: it is written as %2C. */
+static void decode_commas(char *text)
+{
+	char *code = strstr(text, "%2C");
+
+	while (code != NULL) {
+		*code = ',';
+		memmove(code + 1, code + 3, strlen(code + 3) + 1U);
+		code = strstr(code, "%2C");
+	}
+}
+
+/* Models in libraries: DEVICE_CONFIG_DEVICE_PLUGIN_<n> <compatible>=<path>, from 0 without a gap */
+static uint32 find_plugins(void)
+{
+	char key[64];
+	char *mapping = NULL;
+	uint32 i;
+
+	for (i = 0U; i < PLUGINS_MAX; i++) {
+		char *path;
+
+		(void)snprintf(key, sizeof(key), "DEVICE_CONFIG_DEVICE_PLUGIN_%u", i);
+		if (cpuemu_get_devcfg_string(key, &mapping) != STD_E_OK) {
+			break;
+		}
+		free((void *)plugins[i].compatible);	/* of an earlier build */
+		mapping = strdup(mapping);
+		path = (mapping != NULL) ? strchr(mapping, '=') : NULL;
+		if ((path == NULL) || (path == mapping) || (path[1] == '\0')) {
+			fail("DEVICE_CONFIG_DEVICE_PLUGIN_<n> needs <compatible>=<path of the library>");
+		}
+		*path = '\0';
+		decode_commas(mapping);
+		plugins[i].compatible = mapping;
+		plugins[i].library_path = path + 1;
+	}
+	return i;
+}
+
 void armv8a_device_tree_build(void)
 {
 	/* The cores, the GIC and the timer are this target's. */
@@ -118,6 +160,8 @@ void armv8a_device_tree_build(void)
 	destroy();
 	memset(&options, 0, sizeof(options));
 	options.dtb_path = path;
+	options.plugins = plugins;
+	options.plugin_count = find_plugins();
 	options.target_compatibles = target_compatibles;
 	options.target_compatible_count = sizeof(target_compatibles) / sizeof(target_compatibles[0]);
 	options.maximum_dtb_size = DTB_SIZE_MAX;

@@ -354,6 +354,31 @@ look at the pins. The expected values (`rtmouse.expected`) are worked out by han
 The three switches read 0, which is pressed: nothing drives their pins, and the
 GPIO model has no pull-up resistors.
 
+### The Raspberry Pi Mouse in a world (`test/raspimouse`)
+
+Here the pulses to the motors turn the wheels of a mouse in a physics simulation
+(MuJoCo), which the [Hakoniwa Robot Runtime](https://github.com/hakoniwalab/hakoniwa-robot-runtime)
+runs in Athrill's process. The board is the Raspberry Pi 4's with one more
+device, the mouse's body, a plugin of athrill-device (`docs/raspimouse.md` there
+says how to build it and what the model's manifest needs):
+
+```bash
+test/raspimouse/run.sh build/athrill3 athrill_raspimouse.so asset-manifest.json
+```
+
+A model with sensors also needs the library with their implementation and the
+name of the function that registers it, as two more arguments. CTest has the test
+`raspimouse-world` when `ATHRILL_RASPIMOUSE_PLUGIN`, `ATHRILL_RASPIMOUSE_MANIFEST`
+and, for sensors, `ATHRILL_RASPIMOUSE_SENSORS` (`<library>;<function>`) are given
+to CMake.
+
+The mouse drives forward and back, in a curve and turns on the spot, by
+`/dev/rtmotor0`; then the motors have no power. Three runs have to give the same
+output and the same trace of the world, 8000 steps of 1 ms with all digits.
+`check.py` compares the trace with the commands: the motors make exactly the
+steps that the pulse counters count, at an even speed, and none without power.
+How closely the wheels follow the motors is up to the model.
+
 ## The decoder
 
 athrill-arm-common's `tools/crosscheck_a64_decoder.py` compares the decoder

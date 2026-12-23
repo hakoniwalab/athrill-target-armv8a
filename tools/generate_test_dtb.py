@@ -201,6 +201,21 @@ def gpio_board():
     })
 
 
+def raspimouse_board():
+    """The Raspberry Pi 4 in the mouse's body, whose motors turn wheels in a world (a plugin of athrill-device)."""
+    return {
+        **raspi4_board(),
+        "body": {
+            "compatible": ("athrill,raspimouse-body",),
+            "step-gpios": [GPIO, 12, 0, GPIO, 13, 0],	# left, right
+            "dir-gpios": [GPIO, 16, 0, GPIO, 6, 0],
+            "enable-gpios": [GPIO, 5, 0],
+            "athrill,forward-levels": [0, 1],
+            "athrill,steps-per-turn": [400],
+        },
+    }
+
+
 def linux_board(rootfs_size):
     start = 0x48000000
     return board("linux,dummy-virt", {
@@ -255,7 +270,7 @@ def main():
         with open(sys.argv[3], "wb") as f:
             f.write(blob(linux_board(int(sys.argv[2]))))
         return
-    for name, content in {**BOARDS, "gpio": gpio_board(), "raspi4": raspi4_board()}.items():
+    for name, content in {**BOARDS, "gpio": gpio_board(), "raspi4": raspi4_board(), "raspimouse": raspimouse_board()}.items():
         path = os.path.join(ROOT, "test", name, "board.dtb")
         data = blob(content)
         if "--check" in sys.argv[1:]:
