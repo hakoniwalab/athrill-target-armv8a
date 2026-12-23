@@ -51,12 +51,12 @@ cp /b/o/.config /out/linux.full.config
 python3 -I /tools/generate_test_dtb.py --linux "$(stat -c %s /out/rootfs.cpio)" /out/board.dtb
 
 # The Raspberry Pi 4's Devicetree is Linux's own, with raspi4.dts for what the firmware adds.
-# raspi4_devicetree <root file system> <output>
+# raspi4_devicetree <root file system> <output> [-DONE_CORE]
 raspi4_devicetree() {
   make -C /b/linux O=/b/o ARCH=arm64 CROSS_COMPILE=$CROSS HOSTCC=${CROSS}gcc scripts_dtc >/dev/null
   size=$(stat -c %s "$1")
   ${CROSS}gcc -E -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I /b/linux/scripts/dtc/include-prefixes \
-    -DROOTFS_START=0x8000000 -DROOTFS_END="$(printf "0x%x" $((0x8000000 + size)))" \
+    $3 -DROOTFS_START=0x8000000 -DROOTFS_END="$(printf "0x%x" $((0x8000000 + size)))" \
     /test/raspi4.dts > /tmp/raspi4.dts
   /b/o/scripts/dtc/dtc -q -I dts -O dtb -o "$2" /tmp/raspi4.dts
 }
@@ -64,12 +64,16 @@ raspi4_devicetree() {
 # one_file <output> <Devicetree> <root file system> <start of the memory> <address of the UART>
 one_file() {
   (cd /out && ${CROSS}gcc -nostdlib -static -Wl,--build-id=none -Wl,--defsym=RAM=$4 -DDEVICETREE="\"$2\"" -DROOTFS="\"$3\"" -DUART=$5 \
-    -T /test/boot.ld -o "$1" /test/boot.S)
+    -Wl,--no-warn-rwx-segments -T /test/boot.ld -o "$1" /interrupt/firmware.S /test/boot.S)
 }
 
-raspi4_devicetree /out/rootfs.cpio /out/raspi4-linux.dtb
+python3 -I /tools/generate_test_dtb.py --linux-smp "$(stat -c %s /out/rootfs.cpio)" /out/board-smp.dtb
+raspi4_devicetree /out/rootfs.cpio /out/raspi4-linux.dtb -DONE_CORE
+raspi4_devicetree /out/rootfs.cpio /out/raspi4-smp-linux.dtb
 one_file linux.elf board.dtb rootfs.cpio 0x40000000 0x09000000
 one_file linux-raspi4.elf raspi4-linux.dtb rootfs.cpio 0 0xfe201000
+one_file linux-smp.elf board-smp.dtb rootfs.cpio 0x40000000 0x09000000
+one_file linux-raspi4-smp.elf raspi4-smp-linux.dtb rootfs.cpio 0 0xfe201000
 
 # The Raspberry Pi Mouse's driver as a module, and the same root file system
 # with it. Of its sources only the board's number changes, which its users set
@@ -96,7 +100,7 @@ if [ -d /rtmouse ]; then
     echo "file /root/drive /b/rtmouse/drive 0755 0 0"
     echo "file /root/maze /b/rtmouse/maze 0755 0 0"; } > /tmp/root.list
   /b/o/usr/gen_init_cpio -t "$SOURCE_DATE_EPOCH" /tmp/root.list > /out/rootfs-rtmouse.cpio
-  raspi4_devicetree /out/rootfs-rtmouse.cpio /out/rtmouse-linux.dtb
+  raspi4_devicetree /out/rootfs-rtmouse.cpio /out/rtmouse-linux.dtb -DONE_CORE
   one_file linux-rtmouse.elf rtmouse-linux.dtb rootfs-rtmouse.cpio 0 0xfe201000
 fi
 grep -h "warning:" /b/busybox.log /b/linux.log | sort | uniq -c || true

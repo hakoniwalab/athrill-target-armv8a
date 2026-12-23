@@ -16,12 +16,14 @@ stage 5 the mouse finds its way through a maze in a physics simulation.
 |---|---|---|
 | 1 | Integer instructions (Armv8.0-A and CRC32), bare-metal programs, a console | done |
 | 2 | Exceptions, system registers, virtual memory, interrupts and timers, a small operating system with two tasks | done |
-| 3 | Linux on one core | boots to a shell on the Raspberry Pi 4's board |
+| 3 | Linux | boots to a shell on the Raspberry Pi 4's board |
 | 4 | The Raspberry Pi 4's devices for the mouse's driver | GPIO, SPI with the distance sensors, I2C with the pulse counters, PWM for the motors: the mouse's own driver runs unmodified |
 | 5 | Hakoniwa and MuJoCo | the motors turn the wheels of a mouse in a physics simulation, its distance sensors see the walls there, and a program on Linux finds the way through a maze |
 | 6 | ROS 2 | Linux has a network with other machines, such as a container with ROS 2 |
 
-Up to four cores run (`-c 4`), bare-metal programs so far: Linux is still used with one.
+Up to four cores run (`-c 4`), with Linux too. They take turns in one thread of
+the host: programs that need more than one core keep their times, but a
+simulation does not get faster by them.
 
 ## Build and test
 

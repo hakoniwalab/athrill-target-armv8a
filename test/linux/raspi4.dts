@@ -2,7 +2,7 @@
  * What the Raspberry Pi 4's firmware adds to Linux's own Devicetree of the
  * board, when config.txt has dtoverlay=disable-bt: the PL011 is on the pins
  * 14 and 15 and is the console. ROOTFS_START and ROOTFS_END come from
- * build_in_image.sh.
+ * build_in_image.sh, and ONE_CORE for a machine with one.
  */
 #include "arm/broadcom/bcm2711-rpi-4-b.dts"
 
@@ -13,7 +13,11 @@
 	};
 
 	chosen {
+#ifdef ONE_CORE
 		bootargs = "console=ttyAMA0,115200 earlycon=pl011,mmio32,0xfe201000 rdinit=/init initramfs_async=0 nr_cpus=1";
+#else
+		bootargs = "console=ttyAMA0,115200 earlycon=pl011,mmio32,0xfe201000 rdinit=/init initramfs_async=0";
+#endif
 		stdout-path = "serial0:115200n8";
 		linux,initrd-start = <ROOTFS_START>;
 		linux,initrd-end = <ROOTFS_END>;

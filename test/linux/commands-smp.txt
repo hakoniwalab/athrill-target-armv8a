@@ -1,0 +1,7 @@
+nproc
+grep -c "^processor" /proc/cpuinfo
+cat /sys/devices/system/cpu/online
+for c in 1 2 4 8; do taskset $c sh -c 'awk "{ print \$39 }" /proc/self/stat'; done
+for c in 1 2 4 8; do taskset $c sh -c 'seq 1 20000 | sort -r | md5sum' & done > /tmp/sums; wait; sort /tmp/sums | uniq -c
+awk '/IPI[01]:/ { for (i = 2; i <= 5; i++) if ($i == 0) print "none", $1, i } /arch_timer/ { for (i = 2; i <= 5; i++) if ($i == 0) print "none", $1, i } END { print "interrupts seen" }' /proc/interrupts
+(for i in $(seq 1 500); do echo $i; done | cat | cat | cat | awk '{ s += $1 } END { print s }')
