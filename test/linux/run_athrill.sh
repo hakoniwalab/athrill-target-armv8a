@@ -8,14 +8,17 @@
 #   - the output differs from QEMU's (qemu.expected) in the lines of
 #     differences.txt or differences-raspi4.txt only (docs/testing.md says
 #     why); for the Raspberry Pi 4 from the shell's first prompt on
+#   - the lines of commands-raspi4.txt, which use GPIO, give raspi4.expected,
+#     which is worked out by hand
 set -e
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 dir="$(cd "$(dirname "$0")" && pwd)"
 board="${2:-virt}"
 case "$board" in
-  virt) elf=linux.elf; devicetree="$dir/build/board.dtb"; memory="$dir/memory.txt"; known=differences.txt; from=1 ;;
+  virt) elf=linux.elf; devicetree="$dir/build/board.dtb"; memory="$dir/memory.txt"; known=differences.txt; from=1; more= ;;
   raspi4) elf=linux-raspi4.elf; devicetree="$dir/../raspi4/board.dtb"; memory="$dir/../raspi4/memory.txt"
-    known=differences-raspi4.txt; from='/^athrill# /' ;;
+    known=differences-raspi4.txt; from='/^athrill# /'
+    more="$dir/commands-raspi4.txt" ;;
   *) echo "usage: $0 <athrill3> [virt|raspi4]"; exit 1 ;;
 esac
 work="$(mktemp -d)"
@@ -24,7 +27,8 @@ trap 'rm -rf "$work"' EXIT
 run() {
   mkdir "$work/$1"
   cd "$work/$1"
-  cp "$dir/device.txt" "$dir/commands.txt" .
+  cp "$dir/device.txt" .
+  cat "$dir/commands.txt" ${more:+"$more"} > commands.txt
   cp "$memory" memory.txt
   cp "$devicetree" board.dtb
   # Athrill's result at the end of its time (-t) is 1.
@@ -42,11 +46,15 @@ for i in 2 3; do
 done
 sed -E -e 's/^\[ *[0-9]+\.[0-9]+\] //' -e 's/EXIT for timeout.*//' -e '/^ARMV8A: core/d' 1/output.txt | sed -n "$from,\$p" > lines.txt
 sed -n "$from,\$p" "$dir/qemu.expected" > expected.txt
+if [ "$board" = raspi4 ]; then
+  sed '$d' expected.txt > common.txt
+  cat common.txt "$dir/raspi4.expected" > expected.txt
+fi
 diff expected.txt lines.txt | grep '^[<>]' > differences.txt || true
 if ! diff "$dir/$known" differences.txt; then
-  echo "linux ($board): other differences from QEMU than in $known"
+  echo "linux ($board): other differences from the expected output than in $known"
   tail -5 1/output.txt
   exit 1
 fi
-echo "linux ($board): $(wc -l < lines.txt) lines as QEMU but for the $(wc -l < differences.txt) of $known"
+echo "linux ($board): $(wc -l < lines.txt) lines as expected but for the $(wc -l < differences.txt) of $known"
 grep '^ARMV8A: core' 1/output.txt

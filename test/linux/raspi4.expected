@@ -1,0 +1,14 @@
+athrill# devmem 0xfe200004
+0x00024000
+athrill# devmem 0xfe200010
+0x00000040
+athrill# echo 1 > /sys/class/leds/ACT/brightness; devmem 0xfe200038
+0x00000400
+athrill# echo 0 > /sys/class/leds/ACT/brightness; devmem 0xfe200038
+0x00000000
+athrill# devmem 0xfe200008 32 0x8000
+athrill# devmem 0xfe20001c 32 0x2000000; devmem 0xfe200034
+0x02000000
+athrill# devmem 0xfe200028 32 0x2000000; devmem 0xfe200034
+0x00000000
+athrill# 

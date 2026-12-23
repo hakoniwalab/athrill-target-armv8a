@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs a test program on Athrill and compares its output with the expected
 # output, which QEMU made (test/<program>/build.sh):
-#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks|uart>
+#   test/run.sh <athrill3> <hello|insn|fpsimd|exception|fptrap|mmu|interrupt|tasks|uart|gpio>
 athrill="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 program="$2"
 dir="$(cd "$(dirname "$0")" && pwd)/$program"
