@@ -179,6 +179,7 @@ void armv8a_device_tree_build(Armv8aDeviceState *device)
 	AthrillDevicePluginPath plugins[ARMV8A_PLUGINS_MAX];
 	AthrillDeviceHostValue tick_skip = { ATHRILL_DEVICE_TICK_SKIP_HOST_VALUE, NULL };
 	AthrillDeviceBuildOptions options;
+	AthrillMachineDeviceBus bus;
 	char *path = NULL;
 
 	if (cpuemu_get_devcfg_string("DEVICE_CONFIG_DEVICE_TREE", &path) != STD_E_OK) {
@@ -200,6 +201,10 @@ void armv8a_device_tree_build(Armv8aDeviceState *device)
 		options.host_values = &tick_skip;
 		options.host_value_count = 1U;
 	}
+	bus = athrill_machine_device_bus(athrill_current_thread_machine());
+	options.bus.ops = bus.ops;
+	options.bus.bus = bus.bus;
+	options.bus.machine = bus.machine;
 	if (athrill_device_build(&options, &target_ops, device, &device->runtime) != 0) {
 		fail(device, "the board could not be built");
 		return;
