@@ -15,4 +15,7 @@ void armv8a_system_reset(TargetCoreType *core);
 /* The interrupt lines or HCR_EL2 changed: whether the core has to look for an interrupt. */
 void armv8a_interrupts_changed(TargetCoreType *core);
 
+/* cpu_config.c: frees what the cores of a machine have. */
+void armv8a_cpu_destroy(void);
+
 #endif

@@ -92,17 +92,9 @@ typedef struct {
 } AddressSpace;
 
 /* What the report at the end of the run tells */
-typedef struct {
-	uint64 blocks_made;
-	uint64 blocks_failed;
-	uint64 blocks_dropped;
-	uint64 runs;
-	uint64 instructions;
-	uint64 code_bytes;
-} Counts;
-
 struct Armv8aJitCoreTag {
-	Counts counts;
+	Armv8aJitCounts counts;
+	uint32 threshold;			/* Armv8aJitState's */
 	uint64 ttbr[2];				/* the current space */
 	uint32 next_space;
 	AddressSpace spaces[SPACES];
@@ -113,59 +105,68 @@ struct Armv8aJitCoreTag {
 	std_bool open_look_up;			/* or before a block the table did not have */
 };
 
-static uint32 threshold;
-static std_bool enabled;
-static Counts total;		/* of the cores whose part is gone */
-
-static void add_to_total(const Counts *counts)
+/* total: of the cores whose part is gone */
+static void add_to_total(Armv8aJitCounts *total, const Armv8aJitCounts *counts)
 {
-	total.blocks_made += counts->blocks_made;
-	total.blocks_failed += counts->blocks_failed;
-	total.blocks_dropped += counts->blocks_dropped;
-	total.runs += counts->runs;
-	total.instructions += counts->instructions;
-	total.code_bytes += counts->code_bytes;
+	total->blocks_made += counts->blocks_made;
+	total->blocks_failed += counts->blocks_failed;
+	total->blocks_dropped += counts->blocks_dropped;
+	total->runs += counts->runs;
+	total->instructions += counts->instructions;
+	total->code_bytes += counts->code_bytes;
 }
 
-static void report(void)
+void a64_jit_report(FILE *stream)
 {
-	int i;
+	CpuType *cpu = &virtual_cpu;
+	Armv8aJitCounts total = cpu->target_state.jit.total;
+	uint32 i;
 
-	for (i = 0; i < cpu_config_get_core_id_num(); i++) {
-		if (virtual_cpu.cores[i].core.jit != NULL) {
-			add_to_total(&virtual_cpu.cores[i].core.jit->counts);
+	if (!cpu->target_state.jit.enabled) {
+		return;
+	}
+	for (i = 0U; i < cpu->core_id_num; i++) {
+		if (cpu->cores[i].core.jit != NULL) {
+			add_to_total(&total, &cpu->cores[i].core.jit->counts);
 		}
 	}
-	fprintf(stderr, "INFO: JIT: %llu blocks (%llu bytes) made, %llu failed, %llu dropped; %llu runs with %llu instructions\n",
+	fprintf(stream, "INFO: JIT: %llu blocks (%llu bytes) made, %llu failed, %llu dropped; %llu runs with %llu instructions\n",
 		(unsigned long long)total.blocks_made, (unsigned long long)total.code_bytes, (unsigned long long)total.blocks_failed,
 		(unsigned long long)total.blocks_dropped, (unsigned long long)total.runs, (unsigned long long)total.instructions);
 }
 
+static void report_at_exit(void)
+{
+	a64_jit_report(stderr);
+}
+
 /* DEVICE_CONFIG_ARMV8A_JIT 1; DEVICE_CONFIG_ARMV8A_JIT_THRESHOLD is for the tests */
-static void read_configuration(void)
+static void read_configuration(Armv8aJitState *state)
 {
 	uint32 value = 0U;
 
-	threshold = DEFAULT_THRESHOLD;
+	state->threshold = DEFAULT_THRESHOLD;
 	if ((cpuemu_get_devcfg_value("DEVICE_CONFIG_ARMV8A_JIT", &value) != STD_E_OK) || (value != 1U)) {
 		return;
 	}
-	enabled = TRUE;
+	state->enabled = TRUE;
 	if ((cpuemu_get_devcfg_value("DEVICE_CONFIG_ARMV8A_JIT_THRESHOLD", &value) == STD_E_OK) && (value <= THRESHOLD_MAX)) {
-		threshold = value;
+		state->threshold = value;
 	}
-	(void)atexit(report);
+	if (armv8a_is_process()) {
+		(void)atexit(report_at_exit);
+	}
 }
 
 std_bool a64_jit_enabled(void)
 {
-	static std_bool known = FALSE;
+	Armv8aJitState *state = &virtual_cpu.target_state.jit;
 
-	if (!known) {
-		known = TRUE;
-		read_configuration();
+	if (!state->known) {
+		state->known = TRUE;
+		read_configuration(state);
 	}
-	return enabled;
+	return state->enabled;
 }
 
 /* ------------------------------------------------------------------ */
@@ -342,7 +343,7 @@ void a64_jit_forget_core(TargetCoreType *core)
 		for (el = 0U; el < ARMV8A_LEVELS; el++) {
 			athrill_jit_state_destroy(core->jit->links[el]);
 		}
-		add_to_total(&core->jit->counts);
+		add_to_total(&virtual_cpu.target_state.jit.total, &core->jit->counts);
 		free(core->jit);
 		core->jit = NULL;
 	}
@@ -360,6 +361,7 @@ static struct Armv8aJitCoreTag *core_part(TargetCoreType *core)
 	if (core->jit == NULL) {
 		return NULL;
 	}
+	core->jit->threshold = virtual_cpu.target_state.jit.threshold;
 	remember_space(core);
 	for (el = 0U; el < ARMV8A_LEVELS; el++) {
 		core->jit->links[el] = athrill_jit_state_create();
@@ -768,7 +770,7 @@ static Block *visit(TargetCoreType *core, Mapping *mapping, uint64 pc, uint32 in
 		mapping->visits[index] = 0U;	/* other code by now */
 	}
 	mapping->visits[index]++;
-	if (mapping->visits[index] <= threshold) {
+	if (mapping->visits[index] <= core->jit->threshold) {
 		return NULL;
 	}
 	mapping->blocks[index] = make_block(core, mapping, pc, index);
@@ -887,7 +889,7 @@ static uint64 must_be_alone(uint64 *clock, Std_ReturnType *err)
 	return 1U;
 }
 
-static std_bool will_translate(const Mapping *mapping, uint32 index)
+static std_bool will_translate(const Mapping *mapping, uint32 index, uint32 threshold)
 {
 	uint32 insn;
 
@@ -929,7 +931,7 @@ uint64 a64_jit_run(TargetCoreType *core, uint64 max_clocks, uint64 *clock, std_b
 	}
 	block = mapping->blocks[index];
 	if ((block == NULL) && may_start) {
-		if (armv8a_is_parallel(core) && will_translate(mapping, index)) {
+		if (armv8a_is_parallel(core) && will_translate(mapping, index, jit->threshold)) {
 			return must_be_alone(clock, err);
 		}
 		block = visit(core, mapping, pc, index, start);

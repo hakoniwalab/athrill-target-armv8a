@@ -1,27 +1,18 @@
 #include "mmio_region.h"
+#include "cpu.h"
 #include "mpu.h"
 #include <stdlib.h>
 
-#define REGIONS_MAX 64
-
-typedef struct {
-	const Armv8aMmioOps *ops;	/* NULL: free */
-	void *instance;
-	uint32 map_index;
-} MmioRegionType;
-
-static MmioRegionType regions[REGIONS_MAX];
-
 static Std_ReturnType get(MpuAddressRegionType *map, CoreIdType core_id, AthrillAddrType addr, uint32 size, uint32 *value)
 {
-	const MmioRegionType *region = (const MmioRegionType *)map->data;
+	const Armv8aMmioRegion *region = (const Armv8aMmioRegion *)map->data;
 
 	return region->ops->read(region->instance, core_id, addr - map->start, size, value);
 }
 
 static Std_ReturnType put(MpuAddressRegionType *map, CoreIdType core_id, AthrillAddrType addr, uint32 size, uint32 value)
 {
-	const MmioRegionType *region = (const MmioRegionType *)map->data;
+	const Armv8aMmioRegion *region = (const Armv8aMmioRegion *)map->data;
 
 	return region->ops->write(region->instance, core_id, addr - map->start, size, value);
 }
@@ -86,12 +77,12 @@ static MpuAddressRegionOperationType region_ops = {
 };
 
 /* A device of the board takes the place of the console of mpu_config.c. */
-static void make_room(uint64 start, uint64 size)
+static void make_room(MpuAddressMapType *memory, uint64 start, uint64 size)
 {
 	uint32 i;
 
 	for (i = 0U; i < MPU_CONFIG_REGION_NUM; i++) {
-		MpuAddressRegionType *fixed = &mpu_address_map.map[i];
+		MpuAddressRegionType *fixed = &memory->map[i];
 
 		if ((start < (fixed->start + fixed->size)) && (fixed->start < (start + size))) {
 			fixed->size = 0U;
@@ -101,25 +92,27 @@ static void make_room(uint64 start, uint64 size)
 
 sint32 armv8a_mmio_register(uint64 start, uint64 size, const Armv8aMmioOps *ops, void *instance)
 {
+	Armv8aMmioRegion *regions = virtual_cpu.target_state.device.regions;
+	MpuAddressMapType *memory = &mpu_address_map;
 	MpuAddressRegionType *maps;
 	MpuAddressRegionType *map;
 	sint32 i = 0;
 
-	while ((i < REGIONS_MAX) && (regions[i].ops != NULL)) {
+	while ((i < ARMV8A_REGIONS_MAX) && (regions[i].ops != NULL)) {
 		i++;
 	}
-	if ((i == REGIONS_MAX) || (size == 0U) || ((start + size) < start)) {
+	if ((i == ARMV8A_REGIONS_MAX) || (size == 0U) || ((start + size) < start)) {
 		return -1;
 	}
-	make_room(start, size);
-	maps = realloc(mpu_address_map.dynamic_map, sizeof(*maps) * (mpu_address_map.dynamic_map_num + 1U));
+	make_room(memory, start, size);
+	maps = realloc(memory->dynamic_map, sizeof(*maps) * (memory->dynamic_map_num + 1U));
 	if (maps == NULL) {
 		return -1;
 	}
-	mpu_address_map.dynamic_map = maps;
+	memory->dynamic_map = maps;
 	regions[i].ops = ops;
 	regions[i].instance = instance;
-	regions[i].map_index = mpu_address_map.dynamic_map_num;
+	regions[i].map_index = memory->dynamic_map_num;
 	map = &maps[regions[i].map_index];
 	map->type = DEVICE;
 	map->is_malloc = FALSE;
@@ -129,12 +122,14 @@ sint32 armv8a_mmio_register(uint64 start, uint64 size, const Armv8aMmioOps *ops,
 	map->mask = MPU_ADDRESS_REGION_MASK_ALL;
 	map->data = (uint8 *)&regions[i];
 	map->ops = &region_ops;
-	mpu_address_map.dynamic_map_num++;
+	memory->dynamic_map_num++;
 	return i;
 }
 
 void armv8a_mmio_unregister(sint32 region)
 {
+	Armv8aMmioRegion *regions = virtual_cpu.target_state.device.regions;
+
 	mpu_address_map.dynamic_map[regions[region].map_index].size = 0U;
 	regions[region].ops = NULL;
 }

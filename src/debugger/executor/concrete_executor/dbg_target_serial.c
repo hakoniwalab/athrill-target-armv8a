@@ -3,6 +3,7 @@
  * the output is flushed at each newline.
  */
 #include "concrete_executor/target/dbg_target_serial.h"
+#include "device_state.h"
 #include "std_errno.h"
 #include <stdio.h>
 #include <unistd.h>
@@ -31,6 +32,9 @@ bool dbg_serial_putchar(uint8 channel, uint8 data)
 {
 	FILE *file = console_file(channel);
 
+	if (!armv8a_is_process()) {
+		return athrill_machine_console_write(athrill_current_thread_machine(), channel, data) == 0;
+	}
 	fputc(data, file);
 	if ((data == '\n') || isatty(fileno(file))) {
 		fflush(file);
