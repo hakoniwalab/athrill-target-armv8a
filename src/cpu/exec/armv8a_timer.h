@@ -7,7 +7,7 @@
 
 #include "target_cpu.h"
 
-#define ARMV8A_COUNTER_MHZ 54U		/* the Raspberry Pi 4's; CNTFRQ_EL0 tells it */
+#define ARMV8A_COUNTER_HZ 54000000U	/* the Raspberry Pi 4's; CNTFRQ_EL0 tells it */
 
 /* A register of a timer has a new value: its interrupt may change, and the CPU's batch ends. */
 void armv8a_timer_changed(TargetCoreType *core);

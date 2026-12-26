@@ -58,7 +58,7 @@ set(ARMV8A_INCLUDES
     "${ATHRILL_SRC_DIR}/cpu" "${ATHRILL_SRC_DIR}/device/mpu"
     "${ATHRILL_SRC_DIR}/debugger/interaction" "${ATHRILL_SRC_DIR}/debugger/interaction/inc"
     "${ATHRILL_SRC_DIR}/debugger/executor" "${ATHRILL_SRC_DIR}/main"
-    "${ATHRILL_ARM_COMMON_DIR}/include"
+    "${ATHRILL_ARM_COMMON_DIR}/include" "${ATHRILL_DEVICE_DIR}/include"
     "${ATHRILL_TARGET_SOURCE_DIR}/cpu" "${ATHRILL_TARGET_SOURCE_DIR}/cpu/config"
     "${ATHRILL_TARGET_SOURCE_DIR}/cpu/decoder" "${ATHRILL_TARGET_SOURCE_DIR}/cpu/exec"
     "${ATHRILL_TARGET_SOURCE_DIR}/cpu/jit"

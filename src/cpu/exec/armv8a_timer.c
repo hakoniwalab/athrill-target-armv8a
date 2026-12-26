@@ -1,9 +1,10 @@
 /*
  * The Generic Timer. The system counter follows the virtual clock, so that
- * every run counts the same: counter = clock * 54 MHz / CPU frequency
- * (DEVICE_CPU_FREQ, in MHz).
+ * every run counts the same: counter = clock * 54 MHz / CPU frequency.
+ * A count is not a whole number of nanoseconds: never go through a time.
  */
 #include "armv8a_timer.h"
+#include "athrill_clock_rate.h"
 #include "arm_common/a64_pseudo_timer.h"
 #include "cpu.h"
 #include "cpuemu_ops.h"
@@ -13,10 +14,17 @@
 
 #define FAR_AWAY (1ULL << 48U)	/* counts: more than a month */
 
+static AthrillClockRate cpu_rate(void)
+{
+	AthrillClockRate rate = { cpuemu_get_cpu_frequency() * ATHRILL_USEC_PER_SECOND };
+
+	return rate;
+}
+
 uint64 A64PhysicalCounter(const TargetCoreType *core)
 {
 	(void)core;
-	return (cpuemu_get_clock() * ARMV8A_COUNTER_MHZ) / cpuemu_get_cpu_frequency();
+	return athrill_clock_to_units(cpu_rate(), cpuemu_get_clock(), ARMV8A_COUNTER_HZ);
 }
 
 static void drive_interrupts(TargetCoreType *core)
@@ -46,10 +54,9 @@ void armv8a_timer_changed(TargetCoreType *core)
 /* The clocks until the counter has gone on by that many counts */
 static uint64 clocks_until(const TargetCoreType *core, uint64 counts)
 {
-	uint64 frequency = cpuemu_get_cpu_frequency();
 	uint64 target = A64PhysicalCounter(core) + ((counts < FAR_AWAY) ? counts : FAR_AWAY);
 
-	return (((target * frequency) + ARMV8A_COUNTER_MHZ - 1U) / ARMV8A_COUNTER_MHZ) - cpuemu_get_clock();
+	return athrill_clock_at_units_up(cpu_rate(), target, ARMV8A_COUNTER_HZ) - cpuemu_get_clock();
 }
 
 uint64 armv8a_timer_tick(TargetCoreType *core)

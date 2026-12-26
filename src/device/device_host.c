@@ -100,19 +100,11 @@ uint64 armv8a_host_time_now(void *target)
 	return cpuemu_get_clock();
 }
 
-/* From the configuration: Athrill sets its own value only after the devices are made. */
-void armv8a_host_read_configuration(Armv8aDeviceState *device)
-{
-	uint32 mhz = DEFAULT_CPU_FREQ;
-
-	(void)cpuemu_get_devcfg_value("DEVICE_CPU_FREQ", &mhz);
-	device->cpu_frequency_hz = (uint64)mhz * 1000000U;
-}
-
 /* Models ask often: some at every tick */
 uint64 armv8a_host_time_frequency_hz(void *target)
 {
-	return ((const Armv8aDeviceState *)target)->cpu_frequency_hz;
+	(void)target;
+	return (uint64)cpuemu_get_cpu_frequency() * 1000000U;
 }
 
 /* There is no clock tree: the models get the CPU's clock. */

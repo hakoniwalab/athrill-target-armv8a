@@ -186,7 +186,6 @@ void armv8a_device_tree_build(Armv8aDeviceState *device)
 		return;
 	}
 	armv8a_device_tree_destroy(device);
-	armv8a_host_read_configuration(device);
 	memset(&options, 0, sizeof(options));
 	options.dtb_path = path;
 	options.plugins = plugins;

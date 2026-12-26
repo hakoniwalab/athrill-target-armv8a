@@ -53,7 +53,6 @@ typedef struct TargetDeviceState {
 	std_bool print_instructions;
 	Armv8aGicConfig gic_config;
 	struct Armv8aGicTag *gic;	/* gic.c; NULL: the board has none */
-	uint64 cpu_frequency_hz;
 	struct AthrillDeviceRuntime *runtime;
 	char *plugins[ARMV8A_PLUGINS_MAX];
 	Armv8aMmioRegion regions[ARMV8A_REGIONS_MAX];
