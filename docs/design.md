@@ -182,6 +182,13 @@ leaves the code out.
   other at each access to a device or the timer and at each TLBI. Under the
   load program of the test it takes about twice the time of the standard mode.
 
+## Several machines
+
+What belongs to a machine is in its `CpuType`: the cores, and in `target_state` (`src/device/device_state.h`) the
+GIC, the registers on the bus, the board's devices and what the JIT counts. In a build for several machines
+`virtual_cpu` is the machine of the running thread, which is looked up. That is slow at each instruction, so the loop
+that runs instructions gets the machine as an argument.
+
 ## Interrupts and timers
 
 - `arm_common/a64_pseudo_interrupt.h` says which interrupt is taken and where

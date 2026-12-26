@@ -8,6 +8,7 @@
 #define ATHRILL_ARMV8A_A64_JIT_H
 
 #include "target_cpu.h"
+#include <stdio.h>
 
 #define A64_JIT_ALL_ASIDS 0x10000U
 
@@ -15,6 +16,9 @@
 
 /* DEVICE_CONFIG_ARMV8A_JIT */
 std_bool a64_jit_enabled(void);
+
+/* What the machine's JIT did, when it was used; a process does it by itself at its end. */
+void a64_jit_report(FILE *stream);
 
 /*
  * Runs blocks from the pc on, up to max_clocks instructions, and advances the
@@ -54,6 +58,11 @@ std_bool a64_jit_has_code(uint64 physical);
 void a64_jit_memory_written(uint64 physical, uint32 size);
 
 #else
+
+static inline void a64_jit_report(FILE *stream)
+{
+	(void)stream;
+}
 
 static inline void a64_jit_forget_page(TargetCoreType *core, Armv8aDecodePage *page)
 {

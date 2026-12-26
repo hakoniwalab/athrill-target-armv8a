@@ -12,26 +12,13 @@
 #include <stdio.h>
 #include <string.h>
 
-#define NUMBERS_MAX 16U
-
-#define DEVICES_MAX 64
 #define SPI 0U
 #define SPI_BASE 32U
 #define SPI_NUM 224U		/* a GIC-400 with 256 interrupts */
 
-/* A model's registers: its functions take addresses, not offsets. */
-typedef struct {
-	const AthrillDeviceMmioOps *ops;	/* NULL: free */
-	void *instance;
-	uint64 address;
-	sint32 region;
-} DeviceRegisters;
-
-static DeviceRegisters devices[DEVICES_MAX];
-
 static Std_ReturnType device_read(void *instance, CoreIdType core_id, uint64 offset, uint32 size, uint32 *value)
 {
-	const DeviceRegisters *device = instance;
+	const Armv8aDeviceRegisters *device = instance;
 	uint64 data = 0U;
 
 	(void)core_id;
@@ -44,7 +31,7 @@ static Std_ReturnType device_read(void *instance, CoreIdType core_id, uint64 off
 
 static Std_ReturnType device_write(void *instance, CoreIdType core_id, uint64 offset, uint32 size, uint32 value)
 {
-	const DeviceRegisters *device = instance;
+	const Armv8aDeviceRegisters *device = instance;
 
 	(void)core_id;
 	return (device->ops->write(device->instance, device->address + offset, size, value) == 0) ? STD_E_OK : STD_E_INVALID;
@@ -55,13 +42,13 @@ static const Armv8aMmioOps device_ops = { device_read, device_write };
 sint32 armv8a_host_mmio_register(void *target, uint64 address, uint64 size, const AthrillDeviceMmioOps *ops,
 	void *instance, AthrillDeviceMmioToken *token)
 {
+	Armv8aDeviceRegisters *devices = ((Armv8aDeviceState *)target)->devices;
 	uint32 i = 0U;
 
-	(void)target;
-	while ((i < DEVICES_MAX) && (devices[i].ops != NULL)) {
+	while ((i < ARMV8A_DEVICES_MAX) && (devices[i].ops != NULL)) {
 		i++;
 	}
-	if (i == DEVICES_MAX) {
+	if (i == ARMV8A_DEVICES_MAX) {
 		return -1;
 	}
 	devices[i].region = armv8a_mmio_register(address, size, &device_ops, &devices[i]);
@@ -77,7 +64,8 @@ sint32 armv8a_host_mmio_register(void *target, uint64 address, uint64 size, cons
 
 void armv8a_host_mmio_unregister(void *target, AthrillDeviceMmioToken token)
 {
-	(void)target;
+	Armv8aDeviceRegisters *devices = ((Armv8aDeviceState *)target)->devices;
+
 	armv8a_mmio_unregister(devices[token.value].region);
 	devices[token.value].ops = NULL;
 }
@@ -113,21 +101,18 @@ uint64 armv8a_host_time_now(void *target)
 }
 
 /* From the configuration: Athrill sets its own value only after the devices are made. */
-static uint64 cpu_frequency_hz = (uint64)DEFAULT_CPU_FREQ * 1000000U;
-
-void armv8a_host_read_configuration(void)
+void armv8a_host_read_configuration(Armv8aDeviceState *device)
 {
 	uint32 mhz = DEFAULT_CPU_FREQ;
 
 	(void)cpuemu_get_devcfg_value("DEVICE_CPU_FREQ", &mhz);
-	cpu_frequency_hz = (uint64)mhz * 1000000U;
+	device->cpu_frequency_hz = (uint64)mhz * 1000000U;
 }
 
 /* Models ask often: some at every tick */
 uint64 armv8a_host_time_frequency_hz(void *target)
 {
-	(void)target;
-	return cpu_frequency_hz;
+	return ((const Armv8aDeviceState *)target)->cpu_frequency_hz;
 }
 
 /* There is no clock tree: the models get the CPU's clock. */
@@ -198,19 +183,15 @@ sint32 armv8a_host_memory_write(void *target, uint64 address, const void *data, 
  * Athrill's configuration keeps a value of digits only as a number; the models
  * want its text, which has to stay. One place for each key is enough.
  */
-static sint32 number_as_text(const char *key, const char **value)
+static sint32 number_as_text(Armv8aNumber *numbers, const char *key, const char **value)
 {
-	static struct {
-		char key[64];
-		char text[12];
-	} numbers[NUMBERS_MAX];
 	uint32 number;
 	uint32 i;
 
 	if ((cpuemu_get_devcfg_value(key, &number) != STD_E_OK) || (strlen(key) >= sizeof(numbers[0].key))) {
 		return -1;
 	}
-	for (i = 0U; i < NUMBERS_MAX; i++) {
+	for (i = 0U; i < ARMV8A_NUMBERS_MAX; i++) {
 		if ((numbers[i].key[0] == '\0') || (strcmp(numbers[i].key, key) == 0)) {
 			(void)snprintf(numbers[i].key, sizeof(numbers[i].key), "%s", key);
 			(void)snprintf(numbers[i].text, sizeof(numbers[i].text), "%u", number);
@@ -221,16 +202,38 @@ static sint32 number_as_text(const char *key, const char **value)
 	return -1;
 }
 
+/* Somebody ends this machine from outside. */
+std_bool armv8a_host_stop_requested(void)
+{
+#ifdef ATHRILL_TARGET_SUPPORTS_MULTI_INSTANCE
+	return athrill_machine_stop_requested(athrill_current_thread_machine()) != 0;
+#else
+	return FALSE;
+#endif
+}
+
 sint32 armv8a_host_value(void *target, const char *key, const char **value)
 {
+	Armv8aDeviceState *device = target;
 	char *configured = NULL;
 
-	(void)target;
+	if (strcmp(key, ATHRILL_DEVICE_INDEPENDENT_HOST_VALUE) == 0) {
+		*value = armv8a_is_process() ? "0" : "1";
+		return 0;
+	}
+	if (strcmp(key, ATHRILL_DEVICE_STOP_REQUESTED_HOST_VALUE) == 0) {
+		*value = armv8a_host_stop_requested() ? "1" : "0";
+		return 0;
+	}
+	if (strcmp(key, ATHRILL_DEVICE_MACHINE_INDEX_HOST_VALUE) == 0) {
+		*value = device->machine_index;
+		return 0;
+	}
 	if (cpuemu_get_devcfg_string(key, &configured) == STD_E_OK) {
 		*value = configured;
 		return 0;
 	}
-	return number_as_text(key, value);
+	return number_as_text(device->numbers, key, value);
 }
 
 sint32 armv8a_host_console_write(void *target, uint32 channel, uint8 data)
@@ -241,6 +244,5 @@ sint32 armv8a_host_console_write(void *target, uint32 channel, uint8 data)
 
 void armv8a_host_end_batch(void *target)
 {
-	(void)target;
-	armv8a_tick_asked = TRUE;
+	((Armv8aDeviceState *)target)->tick_asked = TRUE;
 }

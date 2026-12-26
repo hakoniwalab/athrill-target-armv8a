@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-CpuType virtual_cpu;
+ATHRILL_CPU_DEFINITION
 
 #define A64_INSN_BRANCH_TO_SELF 0x14000000U	/* B . */
 
@@ -53,6 +53,18 @@ static void clear_decode_cache(TargetCoreType *core)
 			free(core->decode_pages[i]);
 			core->decode_pages[i] = NULL;
 		}
+	}
+}
+
+/* The machine is gone: what its cores have */
+void armv8a_cpu_destroy(void)
+{
+	CpuType *cpu = &virtual_cpu;
+	uint32 i;
+
+	for (i = 0U; i < cpu->core_id_num; i++) {
+		clear_decode_cache(&cpu->cores[i].core);
+		a64_jit_forget_core(&cpu->cores[i].core);
 	}
 }
 
@@ -190,15 +202,16 @@ Std_ReturnType armv8a_complete_instruction(TargetCoreType *core, uint32 insn, St
 	return STD_E_OK;
 }
 
-static inline void count_instructions(TargetCoreType *core, uint64 count)
+static inline void count_instructions(CpuCoreType *cpu_core, uint64 count)
 {
-	core->instructions += count;
-	virtual_cpu.cores[core->core_id].elaps += count;
+	cpu_core->core.instructions += count;
+	cpu_core->elaps += count;
 }
 
 /* One instruction, one clock; an instruction that takes an exception too */
-static inline Std_ReturnType execute_one(TargetCoreType *core)
+static inline Std_ReturnType execute_one(CpuCoreType *cpu_core)
 {
+	TargetCoreType *core = &cpu_core->core;
 	uint32 insn = 0U;
 	A64Executor execute;
 	Std_ReturnType err;
@@ -210,14 +223,16 @@ static inline Std_ReturnType execute_one(TargetCoreType *core)
 	}
 	err = armv8a_complete_instruction(core, insn, err);
 	if (err == STD_E_OK) {
-		count_instructions(core, 1U);
+		count_instructions(cpu_core, 1U);
 	}
 	return err;
 }
 
-Std_ReturnType cpu_supply_clock(CoreIdType id)
+/* The machine comes as an argument: to look for the thread's own at each instruction is slow. */
+static inline Std_ReturnType supply_clock(CpuType *cpu, CoreIdType id)
 {
-	TargetCoreType *core = &virtual_cpu.cores[id].core;
+	CpuCoreType *cpu_core = &cpu->cores[id];
+	TargetCoreType *core = &cpu_core->core;
 	uint64 pc;
 	Std_ReturnType err;
 
@@ -228,26 +243,37 @@ Std_ReturnType cpu_supply_clock(CoreIdType id)
 		take_interrupt(core);
 	}
 	if (core->is_halt) {
-		virtual_cpu.cores[id].elaps++;
+		cpu_core->elaps++;
 		return STD_E_OK;
 	}
 	pc = core->reg.pc;
-	if (athrill_idle_spin_halt_before_execute(id)) {
-		virtual_cpu.cores[id].elaps++;
+	if ((pc == cpu->halt.idle_pc) && athrill_idle_spin_halt_before_execute(id)) {
+		cpu_core->elaps++;
 		return STD_E_OK;
 	}
-	err = execute_one(core);
+	err = execute_one(cpu_core);
 	if ((err == STD_E_OK) && (core->reg.pc == pc)) {
 		athrill_idle_spin_halt_after_execute(id, pc);
 	}
 	return err;
 }
 
+Std_ReturnType cpu_supply_clock_for(CpuType *cpu, CoreIdType id)
+{
+	return supply_clock(cpu, id);
+}
+
+Std_ReturnType cpu_supply_clock(CoreIdType id)
+{
+	return supply_clock(&virtual_cpu, id);
+}
+
 #ifdef ATHRILL_ENABLE_JIT
 /* cpu_supply_clocks() with blocks of host code where there are any */
-static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
+static Std_ReturnType supply_clocks_jit(CpuType *cpu, CoreIdType core_id, uint64 max_clocks, uint64 *clock,
+	uint64 *executed)
 {
-	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	TargetCoreType *core = &cpu->cores[core_id].core;
 	Std_ReturnType err = STD_E_OK;
 	std_bool start = TRUE;		/* a batch often begins in the middle of a block, and again there */
 	uint64 n = 0U;
@@ -259,13 +285,14 @@ static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, u
 		if (count == 0U) {
 			(*clock)++;
 			count = 1U;
-			err = cpu_supply_clock(core_id);
+			err = supply_clock(cpu, core_id);
 			if (core->reg.pc != (pc + 4U)) {
 				start = TRUE;
 			}
 		}
 		else {
-			count_instructions(core, (err == STD_E_OK) ? count : (count - 1U));	/* not the one that stopped the core */
+			/* not the one that stopped the core */
+			count_instructions(&cpu->cores[core_id], (err == STD_E_OK) ? count : (count - 1U));
 		}
 		n += count;
 		if (err != STD_E_OK) {
@@ -278,21 +305,22 @@ static Std_ReturnType supply_clocks_jit(CoreIdType core_id, uint64 max_clocks, u
 #endif
 
 /* Instructions until the clocks are over, the core halts or a device was accessed */
-static Std_ReturnType supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
+static Std_ReturnType supply_clocks(CpuType *cpu, CoreIdType core_id, uint64 max_clocks, uint64 *clock,
+	uint64 *executed)
 {
-	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	TargetCoreType *core = &cpu->cores[core_id].core;
 	Std_ReturnType err = STD_E_OK;
 	uint64 n = 0U;
 
 #ifdef ATHRILL_ENABLE_JIT
 	if (a64_jit_enabled()) {
-		return supply_clocks_jit(core_id, max_clocks, clock, executed);
+		return supply_clocks_jit(cpu, core_id, max_clocks, clock, executed);
 	}
 #endif
 	while ((n < max_clocks) && !core->is_halt && !core->device_accessed) {
 		(*clock)++;
 		n++;
-		err = cpu_supply_clock(core_id);
+		err = supply_clock(cpu, core_id);
 		if (err != STD_E_OK) {
 			break;
 		}
@@ -305,32 +333,39 @@ static Std_ReturnType supply_clocks(CoreIdType core_id, uint64 max_clocks, uint6
  * Batched execution (ATHRILL_TARGET_BATCH_CLOCKS, see std_cpu_ops.h): it goes
  * on until the core halts or accesses a device.
  */
-Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
+Std_ReturnType cpu_supply_clocks_for(CpuType *cpu, CoreIdType core_id, uint64 max_clocks, uint64 *clock,
+	uint64 *executed)
 {
-	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	std_bool *tick_asked = &cpu->target_state.device.tick_asked;
+	TargetCoreType *core = &cpu->cores[core_id].core;
 	Std_ReturnType err;
 
-	if (armv8a_tick_asked) {
+	if (*tick_asked) {
 		core->device_accessed = TRUE;
 	}
-	err = supply_clocks(core_id, max_clocks, clock, executed);
+	err = supply_clocks(cpu, core_id, max_clocks, clock, executed);
 	core->device_accessed = FALSE;
-	armv8a_tick_asked = FALSE;
+	*tick_asked = FALSE;
 	return err;
 }
 
-/* One of several cores up to a clock, an access to a device or an instruction that has to wait */
-static inline Std_ReturnType supply_clocks_of_one(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed,
-	CpuBatchEndType *end)
+Std_ReturnType cpu_supply_clocks(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed)
 {
-	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	return cpu_supply_clocks_for(&virtual_cpu, core_id, max_clocks, clock, executed);
+}
+
+/* One of several cores up to a clock, an access to a device or an instruction that has to wait */
+static inline Std_ReturnType supply_clocks_of_one(CpuType *cpu, CoreIdType core_id, uint64 max_clocks, uint64 *clock,
+	uint64 *executed, CpuBatchEndType *end)
+{
+	TargetCoreType *core = &cpu->cores[core_id].core;
 	Std_ReturnType err;
 
 	if (cpu_is_woken(core_id)) {
 		core->is_halt = FALSE;
 	}
 	core->waits = FALSE;
-	err = supply_clocks(core_id, max_clocks, clock, executed);
+	err = supply_clocks(cpu, core_id, max_clocks, clock, executed);
 	*end = CpuBatchEnd_CLOCKS;
 	if (err == ARMV8A_E_ORDER) {
 		(*clock)--;
@@ -352,17 +387,19 @@ static inline Std_ReturnType supply_clocks_of_one(CoreIdType core_id, uint64 max
 Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks, uint64 order_limit, uint64 *clock,
 	uint64 *executed, CpuBatchEndType *end)
 {
-	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	CpuType *cpu = &virtual_cpu;
+	std_bool *tick_asked = &cpu->target_state.device.tick_asked;
+	TargetCoreType *core = &cpu->cores[core_id].core;
 	Std_ReturnType err;
 
-	if (armv8a_tick_asked) {
-		armv8a_tick_asked = FALSE;
+	if (*tick_asked) {
+		*tick_asked = FALSE;
 		max_clocks = 1U;
 	}
 	core->order_limit = order_limit;
-	err = supply_clocks_of_one(core_id, max_clocks, clock, executed, end);
+	err = supply_clocks_of_one(cpu, core_id, max_clocks, clock, executed, end);
 	core->order_limit = ARMV8A_ORDER_FREE;
-	armv8a_tick_asked = FALSE;
+	*tick_asked = FALSE;
 	return err;
 }
 
@@ -371,14 +408,15 @@ Std_ReturnType cpu_supply_clocks_in_order(CoreIdType core_id, uint64 max_clocks,
 Std_ReturnType cpu_supply_clocks_in_parallel(CoreIdType core_id, uint64 max_clocks, uint64 *clock, uint64 *executed,
 	CpuBatchEndType *end)
 {
-	TargetCoreType *core = &virtual_cpu.cores[core_id].core;
+	CpuType *cpu = &virtual_cpu;
+	TargetCoreType *core = &cpu->cores[core_id].core;
 	Std_ReturnType err;
 
 	if (core->code_page == NULL) {
 		core->code_address = ARMV8A_TLB_NONE;	/* code on the bus: armv8a_fetch_page() stops the core */
 	}
 	core->parallel = TRUE;
-	err = supply_clocks_of_one(core_id, max_clocks, clock, executed, end);
+	err = supply_clocks_of_one(cpu, core_id, max_clocks, clock, executed, end);
 	core->parallel = FALSE;
 	return err;
 }

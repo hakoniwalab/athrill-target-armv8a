@@ -48,10 +48,32 @@ static uint64 test_clock;
 static int core_num = 1;
 static uint64 device_writes;
 static uint64 device_clock;		/* of the last access */
-std_bool armv8a_tick_asked = FALSE;
 
 /* ------------------------------------------------------------------ */
 /* What the processor needs from the simulator */
+
+#ifdef ATHRILL_ENABLE_MULTI_INSTANCE
+/* The processor of this thread's machine; there is one */
+CpuType *athrill_current_cpu(void)
+{
+	static CpuType cpu;
+
+	return &cpu;
+}
+#endif
+
+#ifdef ATHRILL_TARGET_SUPPORTS_MULTI_INSTANCE
+void *athrill_current_thread_machine(void)
+{
+	return NULL;
+}
+
+int athrill_machine_is_process(void *machine)
+{
+	(void)machine;
+	return 1;
+}
+#endif
 
 int cpu_config_get_core_id_num(void)
 {

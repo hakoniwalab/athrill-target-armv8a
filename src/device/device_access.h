@@ -9,9 +9,6 @@
 
 #define ARMV8A_ORDER_FREE (~(uint64)0U)	/* an order_limit: no other core is behind this one */
 
-/* A device asks for a tick after the next instruction, whichever core has it. */
-extern std_bool armv8a_tick_asked;
-
 /* FALSE: the instruction has to wait for cores at an earlier clock (ARMV8A_E_ORDER). */
 static inline std_bool armv8a_in_order(const TargetCoreType *core)
 {

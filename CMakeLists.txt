@@ -24,6 +24,9 @@ get_filename_component(ATHRILL_ARM_COMMON_DIR "${ATHRILL_ARM_COMMON_DIR}" ABSOLU
 if(NOT EXISTS "${ATHRILL_ARM_COMMON_DIR}/include/arm_common/a64_profile.h")
   message(FATAL_ERROR "athrill-arm-common with the A64 pseudo-code is required: set ATHRILL_ARM_COMMON_DIR (${ATHRILL_ARM_COMMON_DIR})")
 endif()
+# Several machines in one process (athrill3 --machine), and the library for athrill3 --machine --cpu
+set(ATHRILL_TARGET_SUPPORTS_MULTI_INSTANCE ON)
+set(ATHRILL_TARGET_HAS_INITIAL_MPU_MAP ON)
 set(ATHRILL_ADDRESS_WIDTH 64 CACHE STRING "Athrill bus address width" FORCE)
 include("${ATHRILL_SOURCE_DIR}/cmake/AthrillCore.cmake")
 # The Devicetree runtime and the device models, without their own tests.
@@ -129,12 +132,18 @@ armv8a_target(athrill_std)
 
 add_executable(athrill3 "${ATHRILL_MAIN_ENTRY_SOURCE}")
 armv8a_target(athrill3)
-target_link_libraries(athrill3 PRIVATE athrill_main athrill_cui athrill_armv8a_cpu
+set(ARMV8A_EXECUTABLE_LIBRARIES athrill_main athrill_cui athrill_armv8a_cpu
   athrill_armv8a_device athrill_bus athrill_loader athrill_mpu athrill_std athrill_armv8a_config)
+target_link_libraries(athrill3 PRIVATE ${ARMV8A_EXECUTABLE_LIBRARIES})
 if(ATHRILL_HAKONIWA_RPATH)
   set_target_properties(athrill3 PROPERTIES BUILD_RPATH "${ATHRILL_HAKONIWA_RPATH}" INSTALL_RPATH "${ATHRILL_HAKONIWA_RPATH}")
 endif()
 install(TARGETS athrill3 RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+# The same as a library, for athrill3 --machine --cpu (docs/multi-instance.md in the core).
+if(ATHRILL_BUILD_CPU_MODULE)
+  athrill_add_cpu_module(athrill-cpu-armv8a ${ARMV8A_EXECUTABLE_LIBRARIES})
+  armv8a_target(athrill-cpu-armv8a)
+endif()
 
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -155,6 +164,25 @@ if(BUILD_TESTING)
     add_athrill_test(${program} 0 "${CMAKE_CURRENT_SOURCE_DIR}/test/run.sh" $<TARGET_FILE:athrill3> ${program})
     set_tests_properties(${program} PROPERTIES TIMEOUT 120)
   endforeach()
+  if(ATHRILL_ENABLE_MULTI_INSTANCE)
+    # Machines side by side in one process, each as alone
+    set(machines "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/test/machines.py" $<TARGET_FILE:athrill3>)
+    add_test(NAME machines COMMAND ${machines})
+    set_tests_properties(machines PROPERTIES PROCESSORS 4 TIMEOUT 120)
+    # One machine ends, or cannot begin
+    add_library(lockstep_device MODULE test/machines_end/lockstep_device.c)
+    target_compile_definitions(lockstep_device PRIVATE ATHRILL_DEVICE_STANDALONE_TYPES)
+    target_include_directories(lockstep_device PRIVATE $<TARGET_PROPERTY:athrill_device,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_link_libraries(lockstep_device PRIVATE Threads::Threads)
+    set_target_properties(lockstep_device PROPERTIES PREFIX "" SUFFIX ".so")
+    add_test(NAME machines-end COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/test/machines_end.py"
+      $<TARGET_FILE:athrill3> $<TARGET_FILE:lockstep_device>)
+    set_tests_properties(machines-end PROPERTIES PROCESSORS 2 TIMEOUT 60)
+    if(ATHRILL_ENABLE_JIT)
+      add_test(NAME machines-jit COMMAND ${machines} --jit)
+      set_tests_properties(machines-jit PROPERTIES PROCESSORS 4 TIMEOUT 120)
+    endif()
+  endif()
   if(ATHRILL_ENABLE_PARALLEL_CORES)
     # A thread for each core: no two runs are the same, so there are many.
     add_athrill_test(parallel-threads 0 "${CMAKE_COMMAND}" -E env ATHRILL_TEST_PARALLEL=20

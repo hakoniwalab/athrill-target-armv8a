@@ -55,6 +55,15 @@ starts in). Without one there is no interrupt controller. An example is
 (cd test/interrupt && ../../build/athrill3 -c1 -m memory.txt -d device.txt -t 700000000 interrupt.elf)
 ```
 
+## Several machines in one process
+
+With `-DATHRILL_ENABLE_MULTI_INSTANCE=ON`, `athrill3 --machine <options> --machine <options>` runs several of these
+computers side by side, each in a thread of its own. The cores of one machine then take turns: threads for the cores
+(`DEBUG_FUNC_PARALLEL_CORES`) are for a build without it. With `-DATHRILL_BUILD_CPU_MODULE=ON` too, the build has
+`athrill-cpu-armv8a.so`. With `--machine --cpu athrill-cpu-armv8a.so`, the `athrill3` of another target, such as an
+STM32, runs these computers beside its own machines
+([docs/multi-instance.md](https://github.com/toppers/athrill/blob/master/docs/multi-instance.md) in the core).
+
 ## The JIT
 
 `-DATHRILL_ENABLE_JIT=ON` builds a JIT in, which turns blocks of instructions

@@ -217,6 +217,15 @@ The order in which cores are chosen has a unit test in Athrill's core
 
 Not tested: a write of a device into code that another core has run.
 
+## Several machines (`test/machines.py`)
+
+In a build with `ATHRILL_ENABLE_MULTI_INSTANCE`, ten of the test programs run twice each, as twenty machines of one
+process at the same time. Every console has to be what QEMU wrote for the program alone. A second run gives every
+other machine the JIT, and looks that only those used it.
+
+`test/machines_end.py` is about the end of one machine. With a device that machines share (`test/machines_end`), the
+others have to run on when it is over. When its board is wrong, it has to end by itself with its reason, not the process.
+
 ## Cores in threads of their own (`test/parallel`)
 
 `parallel.elf` lets four cores add to the same numbers 20000 times each, with

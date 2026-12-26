@@ -7,17 +7,13 @@
 #define ATHRILL_ARMV8A_GIC_H
 
 #include "std_types.h"
-
-#define ARMV8A_TIMER_NUM 3U	/* A64TimerType: physical, virtual, hypervisor */
-
-typedef struct {
-	uint64 distributor;
-	uint64 cpu_interface;
-	uint32 timers[ARMV8A_TIMER_NUM];	/* the interrupt of each A64TimerType: a PPI */
-} Armv8aGicConfig;
+#include "device_state.h"
 
 /* Puts the GIC on the bus, reset. An error when there is no memory for it. */
 Std_ReturnType armv8a_gic_attach(const Armv8aGicConfig *config);
+
+/* The machine is gone. */
+void armv8a_gic_destroy(void);
 
 /* A device's interrupt line: an SPI, by its GIC number */
 void armv8a_gic_set_interrupt(uint32 id, std_bool asserted);

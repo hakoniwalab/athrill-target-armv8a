@@ -10,7 +10,7 @@
 #include "std_errno.h"
 
 /* An access of 1, 2 or 4 bytes; offset is from the region's start. */
-typedef struct {
+typedef struct Armv8aMmioOpsTag {
 	Std_ReturnType (*read)(void *instance, CoreIdType core_id, uint64 offset, uint32 size, uint32 *value);
 	Std_ReturnType (*write)(void *instance, CoreIdType core_id, uint64 offset, uint32 size, uint32 value);
 } Armv8aMmioOps;

@@ -86,7 +86,7 @@ static MpuAddressRegionOperationType console_ops = {
 	.get_pointer = console_get_pointer,
 };
 
-MpuAddressMapType mpu_address_map = {
+ATHRILL_MPU_MAP_DEFINITION = {
 	.dynamic_map_num = 0,
 	.dynamic_map = NULL,
 	.map = {

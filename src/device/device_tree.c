@@ -9,13 +9,9 @@
 #include <string.h>
 
 #define DTB_SIZE_MAX (16U * 1024U * 1024U)
-#define PLUGINS_MAX 8U
 #define PPI 1U
 #define PPI_BASE 16U
 #define PPI_NUM 16U
-
-static AthrillDeviceRuntime *runtime = NULL;
-static AthrillDevicePluginPath plugins[PLUGINS_MAX];
 
 static const AthrillDeviceTargetOps target_ops = {
 	.abi_major = ATHRILL_DEVICE_ABI_MAJOR,
@@ -36,72 +32,101 @@ static const AthrillDeviceTargetOps target_ops = {
 	.end_batch = armv8a_host_end_batch,
 };
 
-static void fail(const char *reason)
+/*
+ * A process ends here. One of several machines goes on to the caller, and ends by itself while the others run: only its
+ * first reason is told, as what follows may be wrong because of it.
+ */
+static void fail(Armv8aDeviceState *device, const char *reason)
 {
+	if (device->failed) {
+		return;
+	}
 	printf("ERROR: DEVICE_CONFIG_DEVICE_TREE: %s\n", reason);
 	(void)fflush(stdout);
-	exit(1);
+	if (armv8a_is_process()) {
+		exit(1);
+	}
+	device->failed = TRUE;
 }
 
-static uint32 cell(const char *const *compatibles, const char *property, uint32 index)
+/* 0 after a failure */
+static uint32 cell(Armv8aDeviceState *device, const char *const *compatibles, const char *property, uint32 index)
 {
 	uint32 value;
 	uint32 i;
 
 	for (i = 0U; compatibles[i] != NULL; i++) {
-		if (athrill_device_target_node_u32(runtime, compatibles[i], property, index, &value) == 0) {
+		if (athrill_device_target_node_u32(device->runtime, compatibles[i], property, index, &value) == 0) {
 			return value;
 		}
 	}
-	fail("needs an arm,gic-400 node with reg (2 address and 2 size cells) and an arm,armv8-timer node with interrupts");
+	fail(device, "needs an arm,gic-400 node with reg (2 address and 2 size cells) and an arm,armv8-timer node with interrupts");
 	return 0U;
 }
 
 /* An address of reg: with 2 address and 2 size cells, and not translated by a bus's ranges */
-static uint64 gic_address(uint32 index)
+static uint64 gic_address(Armv8aDeviceState *device, uint32 index)
 {
 	static const char *const gics[] = { "arm,gic-400", "arm,cortex-a15-gic", NULL };
-	uint64 address = ((uint64)cell(gics, "reg", 4U * index) << 32U) | cell(gics, "reg", (4U * index) + 1U);
+	uint64 address = ((uint64)cell(device, gics, "reg", 4U * index) << 32U) | cell(device, gics, "reg", (4U * index) + 1U);
 
-	if ((cell(gics, "reg", (4U * index) + 2U) != 0U) || (cell(gics, "reg", (4U * index) + 3U) < 0x1000U)) {
-		fail("the GIC's reg needs 2 address and 2 size cells");
+	if ((cell(device, gics, "reg", (4U * index) + 2U) != 0U) || (cell(device, gics, "reg", (4U * index) + 3U) < 0x1000U)) {
+		fail(device, "the GIC's reg needs 2 address and 2 size cells");
 	}
 	return address;
 }
 
 /* The timer's interrupts are: secure physical, non-secure physical, virtual, hypervisor. */
-static uint32 timer_interrupt(uint32 index)
+static uint32 timer_interrupt(Armv8aDeviceState *device, uint32 index)
 {
 	static const char *const timers[] = { "arm,armv8-timer", NULL };
-	uint32 type = cell(timers, "interrupts", 3U * index);
-	uint32 number = cell(timers, "interrupts", (3U * index) + 1U);
+	uint32 type = cell(device, timers, "interrupts", 3U * index);
+	uint32 number = cell(device, timers, "interrupts", (3U * index) + 1U);
 
 	if ((type != PPI) || (number >= PPI_NUM)) {
-		fail("the timer's interrupts are not PPIs");
+		fail(device, "the timer's interrupts are not PPIs");
 	}
 	return PPI_BASE + number;
 }
 
-static void attach_gic(void)
+static void attach_gic(Armv8aDeviceState *device)
 {
 	Armv8aGicConfig config;
 
-	config.distributor = gic_address(0U);
-	config.cpu_interface = gic_address(1U);
-	config.timers[0] = timer_interrupt(1U);
-	config.timers[1] = timer_interrupt(2U);
-	config.timers[2] = timer_interrupt(3U);
-	if (armv8a_gic_attach(&config) != STD_E_OK) {
-		fail("no room for the GIC");
+	config.distributor = gic_address(device, 0U);
+	config.cpu_interface = gic_address(device, 1U);
+	config.timers[0] = timer_interrupt(device, 1U);
+	config.timers[1] = timer_interrupt(device, 2U);
+	config.timers[2] = timer_interrupt(device, 3U);
+	if (!device->failed && (armv8a_gic_attach(&config) != STD_E_OK)) {
+		fail(device, "no room for the GIC");
 	}
 }
 
-static void destroy(void)
+void armv8a_device_tree_destroy(Armv8aDeviceState *device)
 {
-	if (runtime != NULL) {
-		athrill_device_destroy(runtime);
-		runtime = NULL;
+	uint32 i;
+
+	if (device->runtime != NULL) {
+		athrill_device_destroy(device->runtime);
+		device->runtime = NULL;
 	}
+	for (i = 0U; i < ARMV8A_PLUGINS_MAX; i++) {
+		free(device->plugins[i]);
+		device->plugins[i] = NULL;
+	}
+}
+
+/* The run is over, and the devices are still there: those that share something with other machines leave it. */
+void armv8a_device_tree_finish(Armv8aDeviceState *device)
+{
+	athrill_device_finish(device->runtime);
+}
+
+/* At the end of the process: the machine that has it */
+static void destroy_at_exit(void)
+{
+	armv8a_device_tree_destroy(&virtual_cpu.target_state.device);
 }
 
 /* The configuration's words cannot have a comma: it is written as %2C. */
@@ -117,24 +142,25 @@ static void decode_commas(char *text)
 }
 
 /* Models in libraries: DEVICE_CONFIG_DEVICE_PLUGIN_<n> <compatible>=<path>, from 0 without a gap */
-static uint32 find_plugins(void)
+static uint32 find_plugins(Armv8aDeviceState *device, AthrillDevicePluginPath *plugins)
 {
 	char key[64];
 	char *mapping = NULL;
 	uint32 i;
 
-	for (i = 0U; i < PLUGINS_MAX; i++) {
+	for (i = 0U; i < ARMV8A_PLUGINS_MAX; i++) {
 		char *path;
 
 		(void)snprintf(key, sizeof(key), "DEVICE_CONFIG_DEVICE_PLUGIN_%u", i);
 		if (cpuemu_get_devcfg_string(key, &mapping) != STD_E_OK) {
 			break;
 		}
-		free((void *)plugins[i].compatible);	/* of an earlier build */
 		mapping = strdup(mapping);
+		device->plugins[i] = mapping;
 		path = (mapping != NULL) ? strchr(mapping, '=') : NULL;
 		if ((path == NULL) || (path == mapping) || (path[1] == '\0')) {
-			fail("DEVICE_CONFIG_DEVICE_PLUGIN_<n> needs <compatible>=<path of the library>");
+			fail(device, "DEVICE_CONFIG_DEVICE_PLUGIN_<n> needs <compatible>=<path of the library>");
+			break;
 		}
 		*path = '\0';
 		decode_commas(mapping);
@@ -144,13 +170,13 @@ static uint32 find_plugins(void)
 	return i;
 }
 
-void armv8a_device_tree_build(void)
+void armv8a_device_tree_build(Armv8aDeviceState *device)
 {
 	/* The cores, the GIC and the timer are this target's. */
 	static const char *const target_compatibles[] = {
 		"arm,cortex-a72", "arm,gic-400", "arm,cortex-a15-gic", "arm,armv8-timer"
 	};
-	static std_bool registered = FALSE;
+	AthrillDevicePluginPath plugins[ARMV8A_PLUGINS_MAX];
 	AthrillDeviceHostValue tick_skip = { ATHRILL_DEVICE_TICK_SKIP_HOST_VALUE, NULL };
 	AthrillDeviceBuildOptions options;
 	char *path = NULL;
@@ -158,37 +184,44 @@ void armv8a_device_tree_build(void)
 	if (cpuemu_get_devcfg_string("DEVICE_CONFIG_DEVICE_TREE", &path) != STD_E_OK) {
 		return;
 	}
-	destroy();
-	armv8a_host_read_configuration();
+	armv8a_device_tree_destroy(device);
+	armv8a_host_read_configuration(device);
 	memset(&options, 0, sizeof(options));
 	options.dtb_path = path;
 	options.plugins = plugins;
-	options.plugin_count = find_plugins();
+	options.plugin_count = find_plugins(device, plugins);
+	if (device->failed) {
+		return;
+	}
 	options.target_compatibles = target_compatibles;
 	options.target_compatible_count = sizeof(target_compatibles) / sizeof(target_compatibles[0]);
 	options.maximum_dtb_size = DTB_SIZE_MAX;
-	if (armv8a_host_value(NULL, tick_skip.key, &tick_skip.value) == 0) {
+	if (armv8a_host_value(device, tick_skip.key, &tick_skip.value) == 0) {
 		options.host_values = &tick_skip;
 		options.host_value_count = 1U;
 	}
-	if (athrill_device_build(&options, &target_ops, NULL, &runtime) != 0) {
-		fail("the board could not be built");
+	if (athrill_device_build(&options, &target_ops, device, &device->runtime) != 0) {
+		fail(device, "the board could not be built");
+		return;
 	}
-	attach_gic();
-	if (!registered) {
-		registered = (atexit(destroy) == 0);
+	attach_gic(device);
+	if (!device->exit_registered && armv8a_is_process()) {
+		device->exit_registered = (atexit(destroy_at_exit) == 0);
 	}
 }
 
-void armv8a_device_tree_tick(DeviceClockType *clock)
+void armv8a_device_tree_tick(Armv8aDeviceState *device, DeviceClockType *clock)
 {
 	AthrillDeviceTickResult result;
 
-	if (runtime == NULL) {
+	if (device->runtime == NULL) {
 		return;
 	}
-	if (athrill_device_tick(runtime, clock->clock, &result) != 0) {
-		fail("a device's tick failed");
+	if (athrill_device_tick(device->runtime, clock->clock, &result) != 0) {
+		if (!armv8a_host_stop_requested()) {	/* a device may give up its waiting */
+			fail(device, "a device's tick failed");
+		}
+		return;
 	}
 	if (result.next_event_interval < clock->min_intr_interval) {
 		clock->min_intr_interval = result.next_event_interval;
