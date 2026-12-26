@@ -57,11 +57,12 @@ int target_machine_validate_config(void *machine, void *process_state_plugin)
 	return 0;
 }
 
-/* The run of one of several machines is over: what a process does in its exit handlers */
+/* The run of one of several machines is over: the others go on without it. Then what a process does at its exit */
 void target_machine_finish(void)
 {
 	FILE *stream = athrill_machine_diagnostics(athrill_current_thread_machine());
 
+	armv8a_device_tree_finish(&virtual_cpu.target_state.device);
 	if (virtual_cpu.target_state.device.print_instructions) {
 		print_instructions_to(stream);
 	}

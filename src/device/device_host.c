@@ -202,7 +202,8 @@ static sint32 number_as_text(Armv8aNumber *numbers, const char *key, const char 
 	return -1;
 }
 
-static std_bool stop_requested(void)
+/* Somebody ends this machine from outside. */
+std_bool armv8a_host_stop_requested(void)
 {
 #ifdef ATHRILL_TARGET_SUPPORTS_MULTI_INSTANCE
 	return athrill_machine_stop_requested(athrill_current_thread_machine()) != 0;
@@ -221,7 +222,7 @@ sint32 armv8a_host_value(void *target, const char *key, const char **value)
 		return 0;
 	}
 	if (strcmp(key, ATHRILL_DEVICE_STOP_REQUESTED_HOST_VALUE) == 0) {
-		*value = stop_requested() ? "1" : "0";
+		*value = armv8a_host_stop_requested() ? "1" : "0";
 		return 0;
 	}
 	if (strcmp(key, ATHRILL_DEVICE_MACHINE_INDEX_HOST_VALUE) == 0) {

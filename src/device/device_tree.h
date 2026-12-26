@@ -9,9 +9,10 @@
 #include "cpu.h"
 #include "std_device_ops.h"
 
-/* Builds the board; without the key there is none. An error ends the run with its reason. */
+/* Builds the board; without the key there is none. An error ends the machine with its reason. */
 void armv8a_device_tree_build(Armv8aDeviceState *device);
 void armv8a_device_tree_tick(Armv8aDeviceState *device, DeviceClockType *clock);
+void armv8a_device_tree_finish(Armv8aDeviceState *device);
 void armv8a_device_tree_destroy(Armv8aDeviceState *device);
 
 #endif

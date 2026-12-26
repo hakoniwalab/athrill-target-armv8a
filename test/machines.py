@@ -78,8 +78,8 @@ def main():
             if lines != expected((TEST / program / f"{program}.expected").read_text()):
                 print(f"machine {number}: {program}: differs from QEMU")
                 failures += 1
-            if with_jit and "INFO: JIT: " not in (work / "log").read_text():
-                print(f"machine {number}: {program}: the JIT did not run")
+            if with_jit != ("INFO: JIT: " in (work / "log").read_text(errors="replace")):
+                print(f"machine {number}: {program}: {'the JIT did not run' if with_jit else 'it ran with the JIT'}")
                 failures += 1
     print(f"{len(machines)} machines in one process, {failures} failures")
     return 1 if failures else 0
