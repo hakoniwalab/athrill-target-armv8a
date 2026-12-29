@@ -353,3 +353,7 @@ if(BUILD_TESTING)
     endif()
   endif()
 endif()
+# Open issues, each as a test that fails while the fault is there
+if(BUILD_TESTING AND ATHRILL_ARMV8A_REPRO)
+  add_subdirectory(test/repro)
+endif()
