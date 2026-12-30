@@ -341,6 +341,11 @@ CPRMAN_VALUES = [
 ]
 
 
+RP1_USB = {
+    "compatible": ("snps,dwc3",),
+    "athrill,usb2-ports": [2],
+    "athrill,usb3-ports": [1],
+}
 # The RP1's clocks from a crystal of 50 MHz, at the rates that its Devicetree asks for: the system 200 MHz from
 # PLL_SYS (1 GHz, divided by 5 and 1; by 8 for the Ethernet's 125 MHz), PLL_AUDIO 1536 MHz. The registers are those of
 # OpenBSD's rpiclock.c; those of the DMA and the UARTs, which it does not have, were found by trying: Linux shows other
@@ -464,6 +469,17 @@ def raspi5_board():
                     "compatible": ("raspberrypi,rp1-gem", "cdns,macb"),
                     "reg": [0xC0, 0x40100000, 0, 0x4000],
                     "interrupts": [6, 4],
+                },
+                "usb@c040200000": {		# two USB 2 ports and one USB 3 port each. A keyboard and pointer is in the first
+                    **RP1_USB,
+                    "reg": [0xC0, 0x40200000, 0, 0x100000],
+                    "interrupts": [31, 1],
+                    "athrill,usb-input": [],
+                },
+                "usb@c040300000": {
+                    **RP1_USB,
+                    "reg": [0xC0, 0x40300000, 0, 0x100000],
+                    "interrupts": [36, 1],
                 },
             },
         },

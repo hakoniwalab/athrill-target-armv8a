@@ -777,6 +777,10 @@ the Ethernet's clock. PLL_AUDIO_SEC has it as the same kind of register. The sec
 UARTs on the connector: the crystal's 50 MHz, while Raspberry Pi's document says that 48 MHz is typical. The registers of this
 clock and of the DMA's were found by changing them and looking at the rates that Linux shows. A real board has not been read.
 
+`lsusb -t` shows four root hubs, `480M` with two ports and `5000M` with one for each controller, and at the first one a device
+of `12M` with two interfaces of `usbhid`. `/proc/interrupts` has `xhci-hcd:usb1` at line 31 of the RP1 and `xhci-hcd:usb3` at
+line 36, both `Edge`. Speeds, ports, lines and kinds of interrupt are those that a Raspberry Pi 5 Model B Rev 1.0 shows with Linux 6.18.65.
+
 ### The Raspberry Pi Mouse's driver
 
 The kernel module `rtmouse` runs on this board. It is GPL and not
