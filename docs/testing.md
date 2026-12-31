@@ -792,6 +792,10 @@ The identities of the radio are those that Linux 6.18.65 read on a Raspberry Pi 
 chip's RAM (800 KiB) and the revisions of its cores, Bluetooth's HCI version (7), and the depth (32) and the levels (1, 8, 16, 30) of the
 FIFO of its UART. Linux takes them. After its firmware is loaded, the real Bluetooth chip gives another name and build; the virtual one does not. The addresses to which Bluetooth's firmware is written are those of the file on the card.
 
+`lsusb -t` shows four root hubs, `480M` with two ports and `5000M` with one for each controller, and at the first one a device
+of `12M` with two interfaces of `usbhid`. `/proc/interrupts` has `xhci-hcd:usb1` at line 31 of the RP1 and `xhci-hcd:usb3` at
+line 36, both `Edge`. Speeds, ports, lines and kinds of interrupt are those that a Raspberry Pi 5 Model B Rev 1.0 shows with Linux 6.18.65.
+
 ### The Raspberry Pi Mouse's driver
 
 The kernel module `rtmouse` runs on this board. It is GPL and not
