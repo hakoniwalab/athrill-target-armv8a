@@ -6,8 +6,8 @@
 settings.** Log in on the serial console or with ssh. The card is only read. With `--board pi4` or `--board pi5` it
 starts on a Raspberry Pi 4 or 5.
 
-On macOS or Linux, run `python3 tools/raspberry_pi_os/boot.py my-card.img` after building, or with a
-[downloaded](#download) `athrill3`. A whole `.img.xz` works too.
+On macOS or Linux, run `python3 tools/raspberry_pi_os/boot.py my-card.img` after [building](docs/build.md),
+or with a [downloaded](#download) `athrill3`. A whole `.img.xz` works too.
 Use `--user me` for a new system. The guest writes to `raspberry-pi/card.img`. With ssh enabled, use `127.0.0.1:2222`.
 Use `--screen` for VNC at `127.0.0.1:5901`, `--wifi` for the open 2.4 GHz `athrill` network, `--bluetooth` or `--can`.
 
@@ -21,7 +21,7 @@ emulator with an exact virtual clock. With cores taking turns, the same virtual-
 | **Start the Raspberry Pi OS of an SD card** | [Raspberry Pi OS from your SD card](docs/raspberry-pi-os.md) (macOS, Linux) |
 | **Start IEx on a Nerves SD card image** | [Nerves on the Zero 2 W, Pi 4 and Pi 5](docs/nerves.md) (macOS, Linux) |
 | Try it without building | [Download](#download) |
-| Build `athrill3` and run a first program | [Build and test](#build-and-test) |
+| Build `athrill3` and run a first program | [Build from source](docs/build.md), [First program](#build-and-test) |
 | Save a running machine and go on from there | [Snapshots](docs/snapshot.md) |
 | Know how it works, and how it is checked | [docs/design.md](docs/design.md), [docs/testing.md](docs/testing.md) |
 
@@ -92,13 +92,13 @@ for the network, and give the launcher the program:
 
 ## Build and test
 
-Check out `athrill` (the core), [athrill-arm-common](https://github.com/hakoniwalab/athrill-arm-common)
-(instructions and interrupts) and [athrill-device](https://github.com/hakoniwalab/athrill-device)
-(the board from a Devicetree) next to this checkout. Use the commits in [versions.txt](versions.txt).
+Follow [Build athrill3](docs/build.md) to install the tools and check out the dependencies
+at the commits in [versions.txt](versions.txt). For Raspberry Pi OS and Nerves, use the
+[JIT build](docs/build.md#macos-and-linux-with-cmake). On Windows, use
+[`tools/hako.py` with Zig and Ninja](docs/build.md#windows-with-zig-and-ninja).
 
-Use C and C++ compilers, CMake 3.16 or newer and threads. CMake finds libyaml through `pkg-config` (`yaml-0.1`).
-Install libyaml with `brew install libyaml` or `apt install libyaml-dev`, or set `ATHRILL_DEVICE_YAML_SOURCE_DIR`
-to its sources. The tests need Python 3 and a POSIX shell.
+With the dependencies in place, build and test the default configuration on macOS or Linux
+from the root of this checkout.
 
 ```bash
 cmake -S . -B build
@@ -106,21 +106,7 @@ cmake --build build -j4
 (cd build && ctest --output-on-failure)
 ```
 
-`tools/hako.py` drives CMake from Python. It uses `cmake --fresh` and enables the JIT by default. `build` builds
-only `athrill3`, `smoke` checks the hello program, `test` builds and runs the CTest suite, and `install` installs
-`athrill3-armv8a`. It takes [sljit](https://github.com/zherczeg/sljit) and
-[libyaml](https://github.com/yaml/libyaml) from checkouts next to this one. On Windows it builds with
-[Zig](https://ziglang.org) and Ninja; Visual Studio is not needed.
-
-```bash
-python3 tools/hako.py doctor
-python3 tools/hako.py build
-python3 tools/hako.py smoke
-python3 tools/hako.py test
-python3 tools/hako.py --install-dir ../install install
-```
-
-Run the first program:
+Run the first program and look for `fibonacci(20) = 6765`.
 
 ```bash
 ./build/athrill3 -c1 -m test/hello/memory.txt -t 3000000 test/hello/hello.elf

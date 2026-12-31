@@ -54,23 +54,9 @@ Keep using `boot.py` from this checkout with the downloaded executable.
 For the Pi 5, build **this checkout** with the JIT enabled. The Pi 5 Nerves
 image uses Cortex-A76 instructions added to Athrill after the `v0.2.0` tag.
 
-The build needs Git, CMake 3.16 or newer, C and C++ compilers, Python 3.8 or
-newer, `pkg-config` and libyaml (`brew install libyaml` on macOS,
-`apt install libyaml-dev` on Debian or Ubuntu). Run these commands from
-`athrill-target-armv8a`. They clone the four dependencies alongside it and
-select the commits in [versions.txt](../versions.txt).
-
-```bash
-git clone https://github.com/toppers/athrill.git ../athrill
-git clone https://github.com/hakoniwalab/athrill-arm-common.git ../athrill-arm-common
-git clone https://github.com/hakoniwalab/athrill-device.git ../athrill-device
-git clone https://github.com/zherczeg/sljit.git ../sljit
-for repo in athrill athrill-arm-common athrill-device sljit; do
-  git -C "../$repo" checkout "$(awk -v name="$repo" '$1 == name {print $2}' versions.txt)"
-done
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATHRILL_ENABLE_JIT=ON
-cmake --build build -j4
-```
+Follow [Build athrill3](build.md) and choose the CMake build for macOS and Linux.
+Use your existing `athrill-target-armv8a` checkout. The commands below use
+`build/athrill3` by default.
 
 ## Start one machine at a time
 

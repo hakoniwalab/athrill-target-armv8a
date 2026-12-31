@@ -10,25 +10,9 @@ These instructions are for macOS and Linux. For a Nerves image see [Nerves](nerv
 
 ## 1. Build
 
-You need git, CMake 3.16 or newer, C and C++ compilers, Python 3.8 or newer,
-`pkg-config` and libyaml (`brew install libyaml`, `apt install libyaml-dev`).
-In an empty directory:
-
-```bash
-git clone https://github.com/toppers/athrill.git
-git clone https://github.com/hakoniwalab/athrill-arm-common.git
-git clone https://github.com/hakoniwalab/athrill-device.git
-git clone https://github.com/hakoniwalab/athrill-target-armv8a.git
-git clone https://github.com/zherczeg/sljit.git
-cd athrill-target-armv8a
-for repo in athrill athrill-arm-common athrill-device sljit; do
-  git -C "../$repo" checkout "$(awk -v name="$repo" '$1 == name {print $2}' versions.txt)"
-done
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATHRILL_ENABLE_JIT=ON
-cmake --build build -j4
-```
-
-The next commands are for this directory, `athrill-target-armv8a`.
+Follow [Build athrill3](build.md) and choose the CMake build for macOS and Linux.
+It produces `build/athrill3` with the JIT enabled. Stay in `athrill-target-armv8a`
+for the commands below.
 
 ## 2. The image of a card
 
