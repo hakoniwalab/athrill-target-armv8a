@@ -351,6 +351,17 @@ def add_can(board, bus=None):
         chip.set_text("athrill,bus", bus)
 
 
+def add_usb_serial(board, bus):
+    """A USB serial adapter (/dev/ttyACM0) at the second USB controller of the Raspberry Pi 5"""
+    host = board.node("/pcie@1000120000/rp1@0/usb@c040300000")
+    host.set_cells("#address-cells", 1)
+    host.set_cells("#size-cells", 0)
+    adapter = host.make_child("serial@1")
+    adapter.set_text("compatible", "athrill,usb-serial")
+    adapter.set_cells("reg", 1)
+    adapter.set_text("athrill,bus", bus)
+
+
 def nerves_overlays(settings, screen):
     """Use the overlays shipped on the Nerves card, which omits disable-bt and w5500."""
     # rpi0_2 already selects miniuart-bt. On rpi4 use it to free PL011 for the console.
@@ -517,6 +528,8 @@ class Machine:
         shutil.copyfile(board_file(self.model, "memory.txt"), self.path("memory.txt"))
         if self.options.can:
             add_can(board)
+        if self.options.usb_serial:
+            add_usb_serial(board, self.options.usb_serial)
         with open(self.path("board.dtb"), "wb") as file:
             file.write(board.to_bytes())
         lines = [f"DEVICE_CPU_FREQ {CPU_MHZ}", "DEBUG_FUNC_ENABLE_SKIP_CLOCK 1", "DEBUG_FUNC_REAL_TIME 1",
@@ -644,6 +657,7 @@ def parse():
                         "this number, to repeat a run; another one for each machine; never for a machine that makes keys")
     parser.add_argument("--no-network", action="store_true", help="skip the network program, with --wifi use --wifi-port for a cable of your own")
     parser.add_argument("--bluetooth", action="store_true", help="on-board Bluetooth on PL011, console on ttyS0")
+    parser.add_argument("--usb-serial", metavar="BUS", help="a USB serial adapter, /dev/ttyACM0, whose other end is on this bus between machines")
     parser.add_argument("--cable-port", type=int, help="Ethernet cable port, with --wifi for a separate program")
     parser.add_argument("--wifi-port", type=int, help="Wi-Fi cable port with --wifi (a free one for the network program)")
     parser.add_argument("--network", default=NETWORK, help="ethernet_user.py of athrill-device (%(default)s)")
@@ -656,9 +670,9 @@ def parse():
             parser.error("--nerves does not support user provisioning, networking, Bluetooth or CAN")
         options.no_network = True
     model = boards.BOARDS[options.board]
-    for name in boards.ZERO2W.options:
+    for name in boards.ZERO2W.options + boards.PI5.options:
         if name not in model.options and getattr(options, name) not in (None, False):
-            parser.error(f"--{name} is not there for the {model.title}")
+            parser.error(f"--{name.replace('_', '-')} is not there for the {model.title}")
     if options.wifi_port is not None:
         if not options.wifi:
             parser.error("--wifi-port needs --wifi")

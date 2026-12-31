@@ -184,11 +184,12 @@ class Machines:
         result = subprocess.run([str(word) for word in command], cwd=self.directory, capture_output=True)
         if result.returncode:
             raise SystemExit(f"exit status {result.returncode}: {result.stderr.decode(errors='replace')[-2000:]}")
+        self.messages = result.stderr.decode(errors="replace").splitlines()
         return [(work / name).read_bytes() for work in self.works]
 
 
-def main(description=__doc__, make=Machines, start=START):
-    """make: the class, or one for each board, the first without --board"""
+def main(description=__doc__, make=Machines, start=START, instead=None):
+    """make: the class, or one for each board, the first without --board. instead: called with the options in the place of the snapshots"""
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("athrill", "image"):
         parser.add_argument(name, type=lambda value: Path(value).resolve())
@@ -203,6 +204,8 @@ def main(description=__doc__, make=Machines, start=START):
     options = parser.parse_args()
     if isinstance(make, dict):
         make = make[options.board]
+    if instead:
+        return instead(options)
     with tempfile.TemporaryDirectory(dir=options.directory) as directory:
         directory = Path(directory).resolve()
         machines = make(options, directory)

@@ -876,6 +876,19 @@ The test sets `Channels = 1` in BlueZ's `main.conf` on its copies. `--as-is` kee
 card's settings. The script compares both consoles and the bus counts across two runs
 by default. Use `--runs` to change the number of runs.
 
+### A USB serial adapter on the Raspberry Pi 5
+
+Use the same build and bus, and an image of 64-bit Raspberry Pi OS with Python 3.
+
+```sh
+python3 test/raspberry_pi_os/usb_serial.py build/athrill3 my-card.img --bus ../athrill-device/build/athrill_device_bus.so --transfer
+python3 test/raspberry_pi_os/usb_serial.py build/athrill3 my-card.img --bus ../athrill-device/build/athrill_device_bus.so
+```
+
+`/dev/ttyACM0` of one machine is connected to `/dev/ttyAMA0` of the other. The first command sends 64 KiB both ways at once
+at 115200 bit/s and compares them. Then it gives the second machine another speed: nothing may arrive, and both have to
+say why. The second one saves both machines in the middle of this and goes on from the snapshots.
+
 ### The Raspberry Pi Mouse in a world (`test/raspimouse`)
 
 Here the pulses to the motors turn the wheels of a mouse in a physics simulation

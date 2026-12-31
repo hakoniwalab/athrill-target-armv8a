@@ -834,7 +834,7 @@ class BootTest(unittest.TestCase):
 
         def seeds(seed, name, starts=1):
             options = types.SimpleNamespace(dir=os.path.join(self.directory, name), image=self.image, fresh=True, user=None, size=0,
-                                            screen=None, can=False, seed=seed, bluetooth=False, wifi=False)
+                                            screen=None, can=False, seed=seed, bluetooth=False, wifi=False, usb_serial=None)
             machine = boot.Machine(options)
             with contextlib.redirect_stdout(io.StringIO()):
                 machine.prepare()
@@ -881,6 +881,24 @@ class BootTest(unittest.TestCase):
         self.assertEqual(spi.child("mcp2515@1").cells("clocks"), [board.node("/can1_osc").phandle])
         self.assertEqual(board.node("/can1_osc").cells("clock-frequency"), [16000000])
 
+    def test_usb_serial(self):
+        """The adapter is on the second controller of the Raspberry Pi 5 alone, and only the board's Devicetree tells of it."""
+        board = Devicetree(boot.board_blob(False, boot.boards.PI5))
+        boot.add_usb_serial(board, "line")
+        ports = "/pcie@1000120000/rp1@0/usb@c040"
+        adapter = board.node(ports + "300000/serial@1")
+        self.assertEqual((adapter.text("compatible"), adapter.cells("reg"), adapter.text("athrill,bus")),
+                         ("athrill,usb-serial", [1], "line"))
+        self.assertEqual(len(board.node(ports + "300000").children), 1)
+        for name, there in ("pi5", True), ("pi4", False), ("zero2w", False):
+            arguments = ["boot.py", "--board", name, "--usb-serial", "line", "card.img"]
+            with mock.patch.object(sys, "argv", arguments), contextlib.redirect_stderr(io.StringIO()) as error:
+                if there:
+                    self.assertEqual(boot.parse().usb_serial, "line")
+                else:
+                    self.assertRaises(SystemExit, boot.parse)
+                    self.assertIn("--usb-serial is not there", error.getvalue())
+
     def test_screen(self):
         self.make_card()
         for screen, usb, status in ((False, "", "disabled"), (True, "host", "okay")):
@@ -909,7 +927,7 @@ class BootTest(unittest.TestCase):
         os.chmod(athrill, 0o700)
         options = types.SimpleNamespace(dir=os.path.join(self.directory, "pi"), image=self.image, fresh=False, user="me", size=0,
                                         can=False, cable_port=1, no_network=True, athrill=athrill, screen=None, seed=None, bluetooth=False,
-                                        wifi=False)
+                                        wifi=False, usb_serial=None)
         output = io.StringIO()
         with contextlib.redirect_stdout(output), mock.patch("getpass.getpass", return_value="secret"):
             self.assertEqual(boot.Machine(options).run(), 0)
@@ -936,7 +954,7 @@ class BootTest(unittest.TestCase):
                               "bcm2711-rpi-4-b.dtb": pi4_blob()})
             directory = os.path.join(self.directory, "pi")
             options = types.SimpleNamespace(dir=directory, image=self.image, fresh=True, user=None, size=0, screen=None, can=False,
-                                            seed=None, bluetooth=False, wifi=False, board=board,
+                                            seed=None, bluetooth=False, wifi=False, usb_serial=None, board=board,
                                             athrill=os.environ["ATHRILL3"])
             machine = boot.Machine(options)
             with contextlib.redirect_stdout(io.StringIO()):
