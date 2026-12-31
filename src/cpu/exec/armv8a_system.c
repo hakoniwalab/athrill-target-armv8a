@@ -59,7 +59,6 @@ static const RegisterValueType reset_values[] = {
 	{ A64_SYSREG_MVFR2_EL1, 0x00000043U },
 	{ A64_SYSREG_ID_AA64PFR0_EL1, 0x00000111U },
 	{ A64_SYSREG_ID_AA64DFR0_EL1, 0x10305106U },
-	{ A64_SYSREG_ID_AA64ISAR0_EL1, 0x00010000U },	/* CRC32, no Cryptographic Extension */
 	{ A64_SYSREG_DCZID_EL0, 0x4U },			/* DC ZVA: 64 bytes */
 	{ A64_SYSREG_OSLSR_EL1, OSLSR_OSLM | OSLSR_OSLK },
 	{ A64_SYSREG_MDCR_EL2, EVENT_COUNTERS },	/* HPMN */
@@ -69,6 +68,8 @@ static const RegisterValueType reset_values[] = {
 
 /* The identification registers that depend on the processor. */
 static const RegisterValueType cortex_a72_values[] = {
+	{ A64_SYSREG_ID_AA64ISAR0_EL1, 0x00010000U },	/* CRC32, no Cryptographic Extension */
+	{ A64_SYSREG_ID_AA64ISAR1_EL1, 0U },
 	{ A64_SYSREG_MIDR_EL1, 0x410FD083U },		/* Cortex-A72 r0p3 */
 	{ A64_SYSREG_VPIDR_EL2, 0x410FD083U },
 	{ A64_SYSREG_ID_AA64MMFR0_EL1, 0x00001024U },
@@ -84,11 +85,10 @@ static const RegisterValueType cortex_a53_values[] = {
 	{ A64_SYSREG_CTR_EL0, 0x84448004U },		/* L1 instruction cache: VIPT */
 };
 
-/*
- * Cortex-A76 r4p1. Keep the other Cortex-A72 IDs: the simulator lacks Armv8.1
- * and later features such as LSE atomics, PAN, VHE, half-precision and dot product.
- */
+/* Cortex-A76 r4p1. Only advertise the features the simulator implements. */
 static const RegisterValueType cortex_a76_values[] = {
+	{ A64_SYSREG_ID_AA64ISAR0_EL1, ARMV8A_A76_ISAR0 },
+	{ A64_SYSREG_ID_AA64ISAR1_EL1, ARMV8A_A76_ISAR1 },
 	{ A64_SYSREG_MIDR_EL1, 0x414FD0B1U },
 	{ A64_SYSREG_VPIDR_EL2, 0x414FD0B1U },
 	{ A64_SYSREG_ID_AA64MMFR0_EL1, 0x00101022U },	/* 40 bits of physical address, also 16 KiB granules */

@@ -188,6 +188,7 @@ class Machines:
 
 
 def main(description=__doc__, make=Machines, start=START):
+    """make: the class, or one for each board, the first without --board"""
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("athrill", "image"):
         parser.add_argument(name, type=lambda value: Path(value).resolve())
@@ -197,7 +198,11 @@ def main(description=__doc__, make=Machines, start=START):
     parser.add_argument("--saves", type=int, default=60)
     parser.add_argument("--restores", type=int, default=8)
     parser.add_argument("--directory", type=Path, help="where the files are while it runs")
+    if isinstance(make, dict):
+        parser.add_argument("--board", choices=make, default=next(iter(make)), help="which Raspberry Pi (%(default)s)")
     options = parser.parse_args()
+    if isinstance(make, dict):
+        make = make[options.board]
     with tempfile.TemporaryDirectory(dir=options.directory) as directory:
         directory = Path(directory).resolve()
         machines = make(options, directory)

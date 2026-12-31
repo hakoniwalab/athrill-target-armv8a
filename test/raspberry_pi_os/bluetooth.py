@@ -2,6 +2,7 @@
 """Two Raspberry Pi OS cards in one athrill3 find each other by Bluetooth LE and exchange values. No login needed.
 
 python3 test/raspberry_pi_os/bluetooth.py build/athrill3 ../athrill-device/build/athrill_device_bus.so pi/card.img
+With --board pi5 they are two Raspberry Pi 5 instead of two Raspberry Pi Zero 2 W.
 The image is only read. Each machine starts its own copy with a script instead of systemd.
 SPDX-License-Identifier: MIT
 """
@@ -98,23 +99,24 @@ GUESTS = (
     "".join(again(n, value) for n, value in enumerate(REPEATED, 1)) + "echo REPEAT-END\n")
 
 
-def machine(work, image, number, as_is):
+def machine(work, image, number, as_is, model):
     work.mkdir()
     card = work / "card.img"
     boot.card.copy_image(str(image), str(card), 0)
     with boot.card.BootPartition(card, writable=True) as partition:
         script = START.replace("[settings]", ":" if as_is else ONE_CHANNEL) + GUESTS[number]
         partition.add_file("bt.sh", (script + "echo BT-END; exec sleep 1000\n").encode())
-    board = boot.Devicetree(boot.board_blob(True))
+    board = boot.Devicetree(boot.board_blob(True, model))
     with boot.card.BootPartition(card) as partition:
-        program = boot.make_program(partition, serial_init=INIT, seed=number + 1, bluetooth=True, board=board)
-    board.node("/serial@3f201000/bluetooth").set_text("athrill,bus", "air")
+        program = boot.make_program(partition, serial_init=INIT, seed=number + 1, bluetooth=True, board=board,
+                                    model=model)
+    board.node(model.bluetooth[1] + "/bluetooth").set_text("athrill,bus", "air")
     (work / "system.elf").write_bytes(program)
     (work / "board.dtb").write_bytes(board.to_bytes())
     (work / "device.txt").write_text(
         f"DEVICE_CPU_FREQ {boot.CPU_MHZ}\nDEBUG_FUNC_ENABLE_SKIP_CLOCK 1\nDEVICE_CONFIG_ARMV8A_JIT 1\n"
-        f"DEVICE_CONFIG_DEVICE_TREE {work / 'board.dtb'}\nDEVICE_CONFIG_SDCARD_IMAGE {card}\n")
-    return ["--machine", "-c4", "-m", boot.board_file(boot.boards.ZERO2W, "memory.txt"), "-d", str(work / "device.txt"),
+        f"DEVICE_CONFIG_CONSOLE_STDIN 0\nDEVICE_CONFIG_DEVICE_TREE {work / 'board.dtb'}\nDEVICE_CONFIG_SDCARD_IMAGE {card}\n")
+    return ["--machine", "-c4", "-m", boot.board_file(model, "memory.txt"), "-d", str(work / "device.txt"),
             "--console-log", str(work / "console"), "--log", str(work / "log"),
             "-t", str(SECONDS * boot.CPU_MHZ * 1000000), str(work / "system.elf")]
 
@@ -146,7 +148,7 @@ def run(args, directory):
     command = [str(args.athrill), "--device-bus", str(args.bus), "--bus-config", str(config), "--max-delay-usec", "1000"]
     works = [directory / str(n) for n in range(2)]
     for n, work in enumerate(works):
-        command += machine(work, args.image, n, args.as_is)
+        command += machine(work, args.image, n, args.as_is, boot.boards.BOARDS[args.board])
     result = subprocess.run(command, cwd=directory, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                             text=True, errors="replace", timeout=900)
     record = [(work / "console").read_bytes() for work in works]
@@ -179,6 +181,8 @@ def main():
     for name in ("athrill", "bus", "image"):
         parser.add_argument(name, type=lambda value: Path(value).resolve())
     parser.add_argument("--runs", type=int, default=2, help="how often (%(default)s)")
+    parser.add_argument("--board", choices=[name for name, model in boot.boards.BOARDS.items() if "bluetooth" in model.options],
+                        default="zero2w", help="which Raspberry Pi (%(default)s)")
     parser.add_argument("--as-is", action="store_true", help="leave BlueZ's settings as they are on the card")
     args = parser.parse_args()
     first = None

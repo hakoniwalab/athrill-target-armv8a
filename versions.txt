@@ -1,9 +1,9 @@
 # The one place for versions. The CI reads this file; the README points to it.
 #   athrill-target-armv8a  the release of this repository
 #   athrill ... libyaml    the commits that release and main build from
-athrill-target-armv8a v0.1.1
-athrill f7a97f4e2f377c34f1c6a64f4f9fdcde86a56c31
-athrill-arm-common b55cedb37b1cfeb1b226fce385ed9b43648ed1af
-athrill-device 7a4bd8ab8ea5fbe6cd3b66c909f35355065a47e2
+athrill-target-armv8a v0.2.0
+athrill de0edb1029f7a1be160e4e8d9e5541ed5906e0bd
+athrill-arm-common cb18b2a067b82825a1dd11b7fe7c0989e313711e
+athrill-device 377ec5551d47aa7fa215d393f4c28a45e0f1a7a3
 sljit 23d64b71b8f5fa51d774a01459770f7e1b68d371
 libyaml 1ebd83d894d4fc476a23977e85a2164c28aadf6b

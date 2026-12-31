@@ -1,4 +1,4 @@
-/* Identification registers as MRS reads them at EL2. */
+/* Identification registers at EL2 and guest MRS at EL1. */
 #include "../cpu_fixture.h"
 #include "std_cpu_ops.h"
 #include "arm_common/a64_pseudo_mmu.h"
@@ -27,6 +27,38 @@ static void check(TargetCoreType *core, uint32 id, uint64 expected)
 			(uint32)core->processor, (uint32)core->core_id, id, value, expected);
 		failures++;
 	}
+}
+
+static void test_isar(TargetCoreType *core, Armv8aProcessor processor)
+{
+	uint64 isar0 = (processor == ARMV8A_CORTEX_A76) ? 0x00210000U : 0x00010000U;
+	uint64 isar1 = (processor == ARMV8A_CORTEX_A76) ? 0x00100000U : 0U;
+	uint64 *system = core->reg.system;
+
+	check(core, A64_SYSREG_ID_AA64ISAR0_EL1, isar0);
+	check(core, A64_SYSREG_ID_AA64ISAR1_EL1, isar1);
+	armv8a_host_write(&memory[0x1000U], 4U, 0xD5380600U);	/* MRS X0, ID_AA64ISAR0_EL1 */
+	armv8a_host_write(&memory[0x1004U], 4U, 0xD5380621U);	/* MRS X1, ID_AA64ISAR1_EL1 */
+	core->reg.pc = 0x1000U;
+	core->reg.pstate.el = 1U;
+	system[A64_SYSREG_HCR_EL2] = 0x80000000U;
+	core->reg.x[0] = UINT64_MAX;
+	core->reg.x[1] = UINT64_MAX;
+	if ((cpu_supply_clock(core->core_id) != STD_E_OK) || (cpu_supply_clock(core->core_id) != STD_E_OK)
+		|| (core->reg.x[0] != isar0) || (core->reg.x[1] != isar1) || (core->reg.pstate.el != 1U)) {
+		fprintf(stderr, "processor %u: wrong ISAR at EL1\n", (uint32)processor);
+		failures++;
+	}
+	core->reg.pc = 0x1000U;
+	core->reg.x[0] = UINT64_MAX;
+	system[A64_SYSREG_HCR_EL2] |= 0x40000U;	/* TID3 */
+	if ((cpu_supply_clock(core->core_id) != STD_E_OK) || (core->reg.pstate.el != 2U)
+		|| (system[A64_SYSREG_ESR_EL2] != 0x6230000DU) || (system[A64_SYSREG_ELR_EL2] != 0x1000U)
+		|| (core->reg.x[0] != UINT64_MAX)) {
+		fprintf(stderr, "processor %u: wrong ISAR0 trap at EL2\n", (uint32)processor);
+		failures++;
+	}
+	system[A64_SYSREG_HCR_EL2] = 0U;
 }
 
 static void test_processor(TargetCoreType *core, Armv8aProcessor processor)
@@ -58,6 +90,7 @@ static void test_processor(TargetCoreType *core, Armv8aProcessor processor)
 	uint32 i;
 
 	armv8a_system_set_processor(core, processor);
+	test_isar(core, processor);
 	check(core, A64_SYSREG_MIDR_EL1, expected[processor].midr);
 	check(core, A64_SYSREG_VPIDR_EL2, expected[processor].midr);
 	check(core, A64_SYSREG_MPIDR_EL1, mpidr);
@@ -130,6 +163,7 @@ int main(void)
 			test_processor(core, ARMV8A_CORTEX_A72);
 			test_processor(core, ARMV8A_CORTEX_A53);
 			test_processor(core, ARMV8A_CORTEX_A76);
+			test_processor(core, ARMV8A_CORTEX_A72);
 		}
 	}
 	cpu_reset(0U);

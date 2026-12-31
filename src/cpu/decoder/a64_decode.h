@@ -111,982 +111,1154 @@ typedef enum {
 	A64_CBNZ_64_compbranch = 70,
 	A64_TBZ_only_testbranch = 71,
 	A64_TBNZ_only_testbranch = 72,
-	A64_ST4_asisdlse_R4 = 73,
-	A64_ST1_asisdlse_R4_4v = 74,
-	A64_ST3_asisdlse_R3 = 75,
-	A64_ST1_asisdlse_R3_3v = 76,
-	A64_ST1_asisdlse_R1_1v = 77,
-	A64_ST2_asisdlse_R2 = 78,
-	A64_ST1_asisdlse_R2_2v = 79,
-	A64_LD4_asisdlse_R4 = 80,
-	A64_LD1_asisdlse_R4_4v = 81,
-	A64_LD3_asisdlse_R3 = 82,
-	A64_LD1_asisdlse_R3_3v = 83,
-	A64_LD1_asisdlse_R1_1v = 84,
-	A64_LD2_asisdlse_R2 = 85,
-	A64_LD1_asisdlse_R2_2v = 86,
-	A64_ST4_asisdlsep_R4_r = 87,
-	A64_ST1_asisdlsep_R4_r4 = 88,
-	A64_ST3_asisdlsep_R3_r = 89,
-	A64_ST1_asisdlsep_R3_r3 = 90,
-	A64_ST1_asisdlsep_R1_r1 = 91,
-	A64_ST2_asisdlsep_R2_r = 92,
-	A64_ST1_asisdlsep_R2_r2 = 93,
-	A64_ST4_asisdlsep_I4_i = 94,
-	A64_ST1_asisdlsep_I4_i4 = 95,
-	A64_ST3_asisdlsep_I3_i = 96,
-	A64_ST1_asisdlsep_I3_i3 = 97,
-	A64_ST1_asisdlsep_I1_i1 = 98,
-	A64_ST2_asisdlsep_I2_i = 99,
-	A64_ST1_asisdlsep_I2_i2 = 100,
-	A64_LD4_asisdlsep_R4_r = 101,
-	A64_LD1_asisdlsep_R4_r4 = 102,
-	A64_LD3_asisdlsep_R3_r = 103,
-	A64_LD1_asisdlsep_R3_r3 = 104,
-	A64_LD1_asisdlsep_R1_r1 = 105,
-	A64_LD2_asisdlsep_R2_r = 106,
-	A64_LD1_asisdlsep_R2_r2 = 107,
-	A64_LD4_asisdlsep_I4_i = 108,
-	A64_LD1_asisdlsep_I4_i4 = 109,
-	A64_LD3_asisdlsep_I3_i = 110,
-	A64_LD1_asisdlsep_I3_i3 = 111,
-	A64_LD1_asisdlsep_I1_i1 = 112,
-	A64_LD2_asisdlsep_I2_i = 113,
-	A64_LD1_asisdlsep_I2_i2 = 114,
-	A64_ST1_asisdlso_B1_1b = 115,
-	A64_ST3_asisdlso_B3_3b = 116,
-	A64_ST1_asisdlso_H1_1h = 117,
-	A64_ST3_asisdlso_H3_3h = 118,
-	A64_ST1_asisdlso_S1_1s = 119,
-	A64_ST1_asisdlso_D1_1d = 120,
-	A64_ST3_asisdlso_S3_3s = 121,
-	A64_ST3_asisdlso_D3_3d = 122,
-	A64_ST2_asisdlso_B2_2b = 123,
-	A64_ST4_asisdlso_B4_4b = 124,
-	A64_ST2_asisdlso_H2_2h = 125,
-	A64_ST4_asisdlso_H4_4h = 126,
-	A64_ST2_asisdlso_S2_2s = 127,
-	A64_ST2_asisdlso_D2_2d = 128,
-	A64_ST4_asisdlso_S4_4s = 129,
-	A64_ST4_asisdlso_D4_4d = 130,
-	A64_LD1_asisdlso_B1_1b = 131,
-	A64_LD3_asisdlso_B3_3b = 132,
-	A64_LD1_asisdlso_H1_1h = 133,
-	A64_LD3_asisdlso_H3_3h = 134,
-	A64_LD1_asisdlso_S1_1s = 135,
-	A64_LD1_asisdlso_D1_1d = 136,
-	A64_LD3_asisdlso_S3_3s = 137,
-	A64_LD3_asisdlso_D3_3d = 138,
-	A64_LD1R_asisdlso_R1 = 139,
-	A64_LD3R_asisdlso_R3 = 140,
-	A64_LD2_asisdlso_B2_2b = 141,
-	A64_LD4_asisdlso_B4_4b = 142,
-	A64_LD2_asisdlso_H2_2h = 143,
-	A64_LD4_asisdlso_H4_4h = 144,
-	A64_LD2_asisdlso_S2_2s = 145,
-	A64_LD2_asisdlso_D2_2d = 146,
-	A64_LD4_asisdlso_S4_4s = 147,
-	A64_LD4_asisdlso_D4_4d = 148,
-	A64_LD2R_asisdlso_R2 = 149,
-	A64_LD4R_asisdlso_R4 = 150,
-	A64_ST1_asisdlsop_BX1_r1b = 151,
-	A64_ST3_asisdlsop_BX3_r3b = 152,
-	A64_ST1_asisdlsop_HX1_r1h = 153,
-	A64_ST3_asisdlsop_HX3_r3h = 154,
-	A64_ST1_asisdlsop_SX1_r1s = 155,
-	A64_ST1_asisdlsop_DX1_r1d = 156,
-	A64_ST3_asisdlsop_SX3_r3s = 157,
-	A64_ST3_asisdlsop_DX3_r3d = 158,
-	A64_ST1_asisdlsop_B1_i1b = 159,
-	A64_ST3_asisdlsop_B3_i3b = 160,
-	A64_ST1_asisdlsop_H1_i1h = 161,
-	A64_ST3_asisdlsop_H3_i3h = 162,
-	A64_ST1_asisdlsop_S1_i1s = 163,
-	A64_ST1_asisdlsop_D1_i1d = 164,
-	A64_ST3_asisdlsop_S3_i3s = 165,
-	A64_ST3_asisdlsop_D3_i3d = 166,
-	A64_ST2_asisdlsop_BX2_r2b = 167,
-	A64_ST4_asisdlsop_BX4_r4b = 168,
-	A64_ST2_asisdlsop_HX2_r2h = 169,
-	A64_ST4_asisdlsop_HX4_r4h = 170,
-	A64_ST2_asisdlsop_SX2_r2s = 171,
-	A64_ST2_asisdlsop_DX2_r2d = 172,
-	A64_ST4_asisdlsop_SX4_r4s = 173,
-	A64_ST4_asisdlsop_DX4_r4d = 174,
-	A64_ST2_asisdlsop_B2_i2b = 175,
-	A64_ST4_asisdlsop_B4_i4b = 176,
-	A64_ST2_asisdlsop_H2_i2h = 177,
-	A64_ST4_asisdlsop_H4_i4h = 178,
-	A64_ST2_asisdlsop_S2_i2s = 179,
-	A64_ST2_asisdlsop_D2_i2d = 180,
-	A64_ST4_asisdlsop_S4_i4s = 181,
-	A64_ST4_asisdlsop_D4_i4d = 182,
-	A64_LD1_asisdlsop_BX1_r1b = 183,
-	A64_LD3_asisdlsop_BX3_r3b = 184,
-	A64_LD1_asisdlsop_HX1_r1h = 185,
-	A64_LD3_asisdlsop_HX3_r3h = 186,
-	A64_LD1_asisdlsop_SX1_r1s = 187,
-	A64_LD1_asisdlsop_DX1_r1d = 188,
-	A64_LD3_asisdlsop_SX3_r3s = 189,
-	A64_LD3_asisdlsop_DX3_r3d = 190,
-	A64_LD1R_asisdlsop_RX1_r = 191,
-	A64_LD3R_asisdlsop_RX3_r = 192,
-	A64_LD1_asisdlsop_B1_i1b = 193,
-	A64_LD3_asisdlsop_B3_i3b = 194,
-	A64_LD1_asisdlsop_H1_i1h = 195,
-	A64_LD3_asisdlsop_H3_i3h = 196,
-	A64_LD1_asisdlsop_S1_i1s = 197,
-	A64_LD1_asisdlsop_D1_i1d = 198,
-	A64_LD3_asisdlsop_S3_i3s = 199,
-	A64_LD3_asisdlsop_D3_i3d = 200,
-	A64_LD1R_asisdlsop_R1_i = 201,
-	A64_LD3R_asisdlsop_R3_i = 202,
-	A64_LD2_asisdlsop_BX2_r2b = 203,
-	A64_LD4_asisdlsop_BX4_r4b = 204,
-	A64_LD2_asisdlsop_HX2_r2h = 205,
-	A64_LD4_asisdlsop_HX4_r4h = 206,
-	A64_LD2_asisdlsop_SX2_r2s = 207,
-	A64_LD2_asisdlsop_DX2_r2d = 208,
-	A64_LD4_asisdlsop_SX4_r4s = 209,
-	A64_LD4_asisdlsop_DX4_r4d = 210,
-	A64_LD2R_asisdlsop_RX2_r = 211,
-	A64_LD4R_asisdlsop_RX4_r = 212,
-	A64_LD2_asisdlsop_B2_i2b = 213,
-	A64_LD4_asisdlsop_B4_i4b = 214,
-	A64_LD2_asisdlsop_H2_i2h = 215,
-	A64_LD4_asisdlsop_H4_i4h = 216,
-	A64_LD2_asisdlsop_S2_i2s = 217,
-	A64_LD2_asisdlsop_D2_i2d = 218,
-	A64_LD4_asisdlsop_S4_i4s = 219,
-	A64_LD4_asisdlsop_D4_i4d = 220,
-	A64_LD2R_asisdlsop_R2_i = 221,
-	A64_LD4R_asisdlsop_R4_i = 222,
-	A64_STXP_SP32_ldstexclp = 223,
-	A64_STLXP_SP32_ldstexclp = 224,
-	A64_LDXP_LP32_ldstexclp = 225,
-	A64_LDAXP_LP32_ldstexclp = 226,
-	A64_STXP_SP64_ldstexclp = 227,
-	A64_STLXP_SP64_ldstexclp = 228,
-	A64_LDXP_LP64_ldstexclp = 229,
-	A64_LDAXP_LP64_ldstexclp = 230,
-	A64_STXRB_SR32_ldstexclr = 231,
-	A64_STLXRB_SR32_ldstexclr = 232,
-	A64_LDXRB_LR32_ldstexclr = 233,
-	A64_LDAXRB_LR32_ldstexclr = 234,
-	A64_STXRH_SR32_ldstexclr = 235,
-	A64_STLXRH_SR32_ldstexclr = 236,
-	A64_LDXRH_LR32_ldstexclr = 237,
-	A64_LDAXRH_LR32_ldstexclr = 238,
-	A64_STXR_SR32_ldstexclr = 239,
-	A64_STLXR_SR32_ldstexclr = 240,
-	A64_LDXR_LR32_ldstexclr = 241,
-	A64_LDAXR_LR32_ldstexclr = 242,
-	A64_STXR_SR64_ldstexclr = 243,
-	A64_STLXR_SR64_ldstexclr = 244,
-	A64_LDXR_LR64_ldstexclr = 245,
-	A64_LDAXR_LR64_ldstexclr = 246,
-	A64_STLRB_SL32_ldstord = 247,
-	A64_LDARB_LR32_ldstord = 248,
-	A64_STLRH_SL32_ldstord = 249,
-	A64_LDARH_LR32_ldstord = 250,
-	A64_STLR_SL32_ldstord = 251,
-	A64_LDAR_LR32_ldstord = 252,
-	A64_STLR_SL64_ldstord = 253,
-	A64_LDAR_LR64_ldstord = 254,
-	A64_LDR_32_loadlit = 255,
-	A64_LDR_S_loadlit = 256,
-	A64_LDR_64_loadlit = 257,
-	A64_LDR_D_loadlit = 258,
-	A64_LDRSW_64_loadlit = 259,
-	A64_LDR_Q_loadlit = 260,
-	A64_PRFM_P_loadlit = 261,
-	A64_STNP_32_ldstnapair_offs = 262,
-	A64_LDNP_32_ldstnapair_offs = 263,
-	A64_STNP_S_ldstnapair_offs = 264,
-	A64_LDNP_S_ldstnapair_offs = 265,
-	A64_STNP_D_ldstnapair_offs = 266,
-	A64_LDNP_D_ldstnapair_offs = 267,
-	A64_STNP_64_ldstnapair_offs = 268,
-	A64_LDNP_64_ldstnapair_offs = 269,
-	A64_STNP_Q_ldstnapair_offs = 270,
-	A64_LDNP_Q_ldstnapair_offs = 271,
-	A64_STP_32_ldstpair_post = 272,
-	A64_LDP_32_ldstpair_post = 273,
-	A64_STP_S_ldstpair_post = 274,
-	A64_LDP_S_ldstpair_post = 275,
-	A64_LDPSW_64_ldstpair_post = 276,
-	A64_STP_D_ldstpair_post = 277,
-	A64_LDP_D_ldstpair_post = 278,
-	A64_STP_64_ldstpair_post = 279,
-	A64_LDP_64_ldstpair_post = 280,
-	A64_STP_Q_ldstpair_post = 281,
-	A64_LDP_Q_ldstpair_post = 282,
-	A64_STP_32_ldstpair_off = 283,
-	A64_LDP_32_ldstpair_off = 284,
-	A64_STP_S_ldstpair_off = 285,
-	A64_LDP_S_ldstpair_off = 286,
-	A64_LDPSW_64_ldstpair_off = 287,
-	A64_STP_D_ldstpair_off = 288,
-	A64_LDP_D_ldstpair_off = 289,
-	A64_STP_64_ldstpair_off = 290,
-	A64_LDP_64_ldstpair_off = 291,
-	A64_STP_Q_ldstpair_off = 292,
-	A64_LDP_Q_ldstpair_off = 293,
-	A64_STP_32_ldstpair_pre = 294,
-	A64_LDP_32_ldstpair_pre = 295,
-	A64_STP_S_ldstpair_pre = 296,
-	A64_LDP_S_ldstpair_pre = 297,
-	A64_LDPSW_64_ldstpair_pre = 298,
-	A64_STP_D_ldstpair_pre = 299,
-	A64_LDP_D_ldstpair_pre = 300,
-	A64_STP_64_ldstpair_pre = 301,
-	A64_LDP_64_ldstpair_pre = 302,
-	A64_STP_Q_ldstpair_pre = 303,
-	A64_LDP_Q_ldstpair_pre = 304,
-	A64_STURB_32_ldst_unscaled = 305,
-	A64_LDURB_32_ldst_unscaled = 306,
-	A64_LDURSB_64_ldst_unscaled = 307,
-	A64_LDURSB_32_ldst_unscaled = 308,
-	A64_STUR_B_ldst_unscaled = 309,
-	A64_LDUR_B_ldst_unscaled = 310,
-	A64_STUR_Q_ldst_unscaled = 311,
-	A64_LDUR_Q_ldst_unscaled = 312,
-	A64_STURH_32_ldst_unscaled = 313,
-	A64_LDURH_32_ldst_unscaled = 314,
-	A64_LDURSH_64_ldst_unscaled = 315,
-	A64_LDURSH_32_ldst_unscaled = 316,
-	A64_STUR_H_ldst_unscaled = 317,
-	A64_LDUR_H_ldst_unscaled = 318,
-	A64_STUR_32_ldst_unscaled = 319,
-	A64_LDUR_32_ldst_unscaled = 320,
-	A64_LDURSW_64_ldst_unscaled = 321,
-	A64_STUR_S_ldst_unscaled = 322,
-	A64_LDUR_S_ldst_unscaled = 323,
-	A64_STUR_64_ldst_unscaled = 324,
-	A64_LDUR_64_ldst_unscaled = 325,
-	A64_PRFUM_P_ldst_unscaled = 326,
-	A64_STUR_D_ldst_unscaled = 327,
-	A64_LDUR_D_ldst_unscaled = 328,
-	A64_STRB_32_ldst_immpost = 329,
-	A64_LDRB_32_ldst_immpost = 330,
-	A64_LDRSB_64_ldst_immpost = 331,
-	A64_LDRSB_32_ldst_immpost = 332,
-	A64_STR_B_ldst_immpost = 333,
-	A64_LDR_B_ldst_immpost = 334,
-	A64_STR_Q_ldst_immpost = 335,
-	A64_LDR_Q_ldst_immpost = 336,
-	A64_STRH_32_ldst_immpost = 337,
-	A64_LDRH_32_ldst_immpost = 338,
-	A64_LDRSH_64_ldst_immpost = 339,
-	A64_LDRSH_32_ldst_immpost = 340,
-	A64_STR_H_ldst_immpost = 341,
-	A64_LDR_H_ldst_immpost = 342,
-	A64_STR_32_ldst_immpost = 343,
-	A64_LDR_32_ldst_immpost = 344,
-	A64_LDRSW_64_ldst_immpost = 345,
-	A64_STR_S_ldst_immpost = 346,
-	A64_LDR_S_ldst_immpost = 347,
-	A64_STR_64_ldst_immpost = 348,
-	A64_LDR_64_ldst_immpost = 349,
-	A64_STR_D_ldst_immpost = 350,
-	A64_LDR_D_ldst_immpost = 351,
-	A64_STTRB_32_ldst_unpriv = 352,
-	A64_LDTRB_32_ldst_unpriv = 353,
-	A64_LDTRSB_64_ldst_unpriv = 354,
-	A64_LDTRSB_32_ldst_unpriv = 355,
-	A64_STTRH_32_ldst_unpriv = 356,
-	A64_LDTRH_32_ldst_unpriv = 357,
-	A64_LDTRSH_64_ldst_unpriv = 358,
-	A64_LDTRSH_32_ldst_unpriv = 359,
-	A64_STTR_32_ldst_unpriv = 360,
-	A64_LDTR_32_ldst_unpriv = 361,
-	A64_LDTRSW_64_ldst_unpriv = 362,
-	A64_STTR_64_ldst_unpriv = 363,
-	A64_LDTR_64_ldst_unpriv = 364,
-	A64_STRB_32_ldst_immpre = 365,
-	A64_LDRB_32_ldst_immpre = 366,
-	A64_LDRSB_64_ldst_immpre = 367,
-	A64_LDRSB_32_ldst_immpre = 368,
-	A64_STR_B_ldst_immpre = 369,
-	A64_LDR_B_ldst_immpre = 370,
-	A64_STR_Q_ldst_immpre = 371,
-	A64_LDR_Q_ldst_immpre = 372,
-	A64_STRH_32_ldst_immpre = 373,
-	A64_LDRH_32_ldst_immpre = 374,
-	A64_LDRSH_64_ldst_immpre = 375,
-	A64_LDRSH_32_ldst_immpre = 376,
-	A64_STR_H_ldst_immpre = 377,
-	A64_LDR_H_ldst_immpre = 378,
-	A64_STR_32_ldst_immpre = 379,
-	A64_LDR_32_ldst_immpre = 380,
-	A64_LDRSW_64_ldst_immpre = 381,
-	A64_STR_S_ldst_immpre = 382,
-	A64_LDR_S_ldst_immpre = 383,
-	A64_STR_64_ldst_immpre = 384,
-	A64_LDR_64_ldst_immpre = 385,
-	A64_STR_D_ldst_immpre = 386,
-	A64_LDR_D_ldst_immpre = 387,
-	A64_STRB_32B_ldst_regoff = 388,
-	A64_STRB_32BL_ldst_regoff = 389,
-	A64_LDRB_32B_ldst_regoff = 390,
-	A64_LDRB_32BL_ldst_regoff = 391,
-	A64_LDRSB_64B_ldst_regoff = 392,
-	A64_LDRSB_64BL_ldst_regoff = 393,
-	A64_LDRSB_32B_ldst_regoff = 394,
-	A64_LDRSB_32BL_ldst_regoff = 395,
-	A64_STR_B_ldst_regoff = 396,
-	A64_STR_BL_ldst_regoff = 397,
-	A64_LDR_B_ldst_regoff = 398,
-	A64_LDR_BL_ldst_regoff = 399,
-	A64_STR_Q_ldst_regoff = 400,
-	A64_LDR_Q_ldst_regoff = 401,
-	A64_STRH_32_ldst_regoff = 402,
-	A64_LDRH_32_ldst_regoff = 403,
-	A64_LDRSH_64_ldst_regoff = 404,
-	A64_LDRSH_32_ldst_regoff = 405,
-	A64_STR_H_ldst_regoff = 406,
-	A64_LDR_H_ldst_regoff = 407,
-	A64_STR_32_ldst_regoff = 408,
-	A64_LDR_32_ldst_regoff = 409,
-	A64_LDRSW_64_ldst_regoff = 410,
-	A64_STR_S_ldst_regoff = 411,
-	A64_LDR_S_ldst_regoff = 412,
-	A64_STR_64_ldst_regoff = 413,
-	A64_LDR_64_ldst_regoff = 414,
-	A64_PRFM_P_ldst_regoff = 415,
-	A64_STR_D_ldst_regoff = 416,
-	A64_LDR_D_ldst_regoff = 417,
-	A64_STRB_32_ldst_pos = 418,
-	A64_LDRB_32_ldst_pos = 419,
-	A64_LDRSB_64_ldst_pos = 420,
-	A64_LDRSB_32_ldst_pos = 421,
-	A64_STR_B_ldst_pos = 422,
-	A64_LDR_B_ldst_pos = 423,
-	A64_STR_Q_ldst_pos = 424,
-	A64_LDR_Q_ldst_pos = 425,
-	A64_STRH_32_ldst_pos = 426,
-	A64_LDRH_32_ldst_pos = 427,
-	A64_LDRSH_64_ldst_pos = 428,
-	A64_LDRSH_32_ldst_pos = 429,
-	A64_STR_H_ldst_pos = 430,
-	A64_LDR_H_ldst_pos = 431,
-	A64_STR_32_ldst_pos = 432,
-	A64_LDR_32_ldst_pos = 433,
-	A64_LDRSW_64_ldst_pos = 434,
-	A64_STR_S_ldst_pos = 435,
-	A64_LDR_S_ldst_pos = 436,
-	A64_STR_64_ldst_pos = 437,
-	A64_LDR_64_ldst_pos = 438,
-	A64_PRFM_P_ldst_pos = 439,
-	A64_STR_D_ldst_pos = 440,
-	A64_LDR_D_ldst_pos = 441,
-	A64_UDIV_32_dp_2src = 442,
-	A64_SDIV_32_dp_2src = 443,
-	A64_LSLV_32_dp_2src = 444,
-	A64_LSRV_32_dp_2src = 445,
-	A64_ASRV_32_dp_2src = 446,
-	A64_RORV_32_dp_2src = 447,
-	A64_CRC32B_32C_dp_2src = 448,
-	A64_CRC32H_32C_dp_2src = 449,
-	A64_CRC32W_32C_dp_2src = 450,
-	A64_CRC32CB_32C_dp_2src = 451,
-	A64_CRC32CH_32C_dp_2src = 452,
-	A64_CRC32CW_32C_dp_2src = 453,
-	A64_UDIV_64_dp_2src = 454,
-	A64_SDIV_64_dp_2src = 455,
-	A64_LSLV_64_dp_2src = 456,
-	A64_LSRV_64_dp_2src = 457,
-	A64_ASRV_64_dp_2src = 458,
-	A64_RORV_64_dp_2src = 459,
-	A64_CRC32X_64C_dp_2src = 460,
-	A64_CRC32CX_64C_dp_2src = 461,
-	A64_RBIT_32_dp_1src = 462,
-	A64_REV16_32_dp_1src = 463,
-	A64_REV_32_dp_1src = 464,
-	A64_CLZ_32_dp_1src = 465,
-	A64_CLS_32_dp_1src = 466,
-	A64_RBIT_64_dp_1src = 467,
-	A64_REV16_64_dp_1src = 468,
-	A64_REV32_64_dp_1src = 469,
-	A64_REV_64_dp_1src = 470,
-	A64_CLZ_64_dp_1src = 471,
-	A64_CLS_64_dp_1src = 472,
-	A64_AND_32_log_shift = 473,
-	A64_BIC_32_log_shift = 474,
-	A64_ORR_32_log_shift = 475,
-	A64_ORN_32_log_shift = 476,
-	A64_EOR_32_log_shift = 477,
-	A64_EON_32_log_shift = 478,
-	A64_ANDS_32_log_shift = 479,
-	A64_BICS_32_log_shift = 480,
-	A64_AND_64_log_shift = 481,
-	A64_BIC_64_log_shift = 482,
-	A64_ORR_64_log_shift = 483,
-	A64_ORN_64_log_shift = 484,
-	A64_EOR_64_log_shift = 485,
-	A64_EON_64_log_shift = 486,
-	A64_ANDS_64_log_shift = 487,
-	A64_BICS_64_log_shift = 488,
-	A64_ADD_32_addsub_shift = 489,
-	A64_ADDS_32_addsub_shift = 490,
-	A64_SUB_32_addsub_shift = 491,
-	A64_SUBS_32_addsub_shift = 492,
-	A64_ADD_64_addsub_shift = 493,
-	A64_ADDS_64_addsub_shift = 494,
-	A64_SUB_64_addsub_shift = 495,
-	A64_SUBS_64_addsub_shift = 496,
-	A64_ADD_32_addsub_ext = 497,
-	A64_ADDS_32S_addsub_ext = 498,
-	A64_SUB_32_addsub_ext = 499,
-	A64_SUBS_32S_addsub_ext = 500,
-	A64_ADD_64_addsub_ext = 501,
-	A64_ADDS_64S_addsub_ext = 502,
-	A64_SUB_64_addsub_ext = 503,
-	A64_SUBS_64S_addsub_ext = 504,
-	A64_ADC_32_addsub_carry = 505,
-	A64_ADCS_32_addsub_carry = 506,
-	A64_SBC_32_addsub_carry = 507,
-	A64_SBCS_32_addsub_carry = 508,
-	A64_ADC_64_addsub_carry = 509,
-	A64_ADCS_64_addsub_carry = 510,
-	A64_SBC_64_addsub_carry = 511,
-	A64_SBCS_64_addsub_carry = 512,
-	A64_CCMN_32_condcmp_reg = 513,
-	A64_CCMP_32_condcmp_reg = 514,
-	A64_CCMN_64_condcmp_reg = 515,
-	A64_CCMP_64_condcmp_reg = 516,
-	A64_CCMN_32_condcmp_imm = 517,
-	A64_CCMP_32_condcmp_imm = 518,
-	A64_CCMN_64_condcmp_imm = 519,
-	A64_CCMP_64_condcmp_imm = 520,
-	A64_CSEL_32_condsel = 521,
-	A64_CSINC_32_condsel = 522,
-	A64_CSINV_32_condsel = 523,
-	A64_CSNEG_32_condsel = 524,
-	A64_CSEL_64_condsel = 525,
-	A64_CSINC_64_condsel = 526,
-	A64_CSINV_64_condsel = 527,
-	A64_CSNEG_64_condsel = 528,
-	A64_MADD_32A_dp_3src = 529,
-	A64_MSUB_32A_dp_3src = 530,
-	A64_MADD_64A_dp_3src = 531,
-	A64_MSUB_64A_dp_3src = 532,
-	A64_SMADDL_64WA_dp_3src = 533,
-	A64_SMSUBL_64WA_dp_3src = 534,
-	A64_SMULH_64_dp_3src = 535,
-	A64_UMADDL_64WA_dp_3src = 536,
-	A64_UMSUBL_64WA_dp_3src = 537,
-	A64_UMULH_64_dp_3src = 538,
-	A64_DUP_asisdone_only = 539,
-	A64_SUQADD_asisdmisc_R = 540,
-	A64_SQABS_asisdmisc_R = 541,
-	A64_CMGT_asisdmisc_Z = 542,
-	A64_CMEQ_asisdmisc_Z = 543,
-	A64_CMLT_asisdmisc_Z = 544,
-	A64_ABS_asisdmisc_R = 545,
-	A64_SQXTN_asisdmisc_N = 546,
-	A64_FCVTNS_asisdmisc_R = 547,
-	A64_FCVTMS_asisdmisc_R = 548,
-	A64_FCVTAS_asisdmisc_R = 549,
-	A64_SCVTF_asisdmisc_R = 550,
-	A64_FCMGT_asisdmisc_FZ = 551,
-	A64_FCMEQ_asisdmisc_FZ = 552,
-	A64_FCMLT_asisdmisc_FZ = 553,
-	A64_FCVTPS_asisdmisc_R = 554,
-	A64_FCVTZS_asisdmisc_R = 555,
-	A64_FRECPE_asisdmisc_R = 556,
-	A64_FRECPX_asisdmisc_R = 557,
-	A64_USQADD_asisdmisc_R = 558,
-	A64_SQNEG_asisdmisc_R = 559,
-	A64_CMGE_asisdmisc_Z = 560,
-	A64_CMLE_asisdmisc_Z = 561,
-	A64_NEG_asisdmisc_R = 562,
-	A64_SQXTUN_asisdmisc_N = 563,
-	A64_UQXTN_asisdmisc_N = 564,
-	A64_FCVTXN_asisdmisc_N = 565,
-	A64_FCVTNU_asisdmisc_R = 566,
-	A64_FCVTMU_asisdmisc_R = 567,
-	A64_FCVTAU_asisdmisc_R = 568,
-	A64_UCVTF_asisdmisc_R = 569,
-	A64_FCMGE_asisdmisc_FZ = 570,
-	A64_FCMLE_asisdmisc_FZ = 571,
-	A64_FCVTPU_asisdmisc_R = 572,
-	A64_FCVTZU_asisdmisc_R = 573,
-	A64_FRSQRTE_asisdmisc_R = 574,
-	A64_ADDP_asisdpair_only = 575,
-	A64_FMAXNMP_asisdpair_only_SD = 576,
-	A64_FADDP_asisdpair_only_SD = 577,
-	A64_FMAXP_asisdpair_only_SD = 578,
-	A64_FMINNMP_asisdpair_only_SD = 579,
-	A64_FMINP_asisdpair_only_SD = 580,
-	A64_SQDMLAL_asisddiff_only = 581,
-	A64_SQDMLSL_asisddiff_only = 582,
-	A64_SQDMULL_asisddiff_only = 583,
-	A64_SQADD_asisdsame_only = 584,
-	A64_SQSUB_asisdsame_only = 585,
-	A64_CMGT_asisdsame_only = 586,
-	A64_CMGE_asisdsame_only = 587,
-	A64_SSHL_asisdsame_only = 588,
-	A64_SQSHL_asisdsame_only = 589,
-	A64_SRSHL_asisdsame_only = 590,
-	A64_SQRSHL_asisdsame_only = 591,
-	A64_ADD_asisdsame_only = 592,
-	A64_CMTST_asisdsame_only = 593,
-	A64_SQDMULH_asisdsame_only = 594,
-	A64_FMULX_asisdsame_only = 595,
-	A64_FCMEQ_asisdsame_only = 596,
-	A64_FRECPS_asisdsame_only = 597,
-	A64_FRSQRTS_asisdsame_only = 598,
-	A64_UQADD_asisdsame_only = 599,
-	A64_UQSUB_asisdsame_only = 600,
-	A64_CMHI_asisdsame_only = 601,
-	A64_CMHS_asisdsame_only = 602,
-	A64_USHL_asisdsame_only = 603,
-	A64_UQSHL_asisdsame_only = 604,
-	A64_URSHL_asisdsame_only = 605,
-	A64_UQRSHL_asisdsame_only = 606,
-	A64_SUB_asisdsame_only = 607,
-	A64_CMEQ_asisdsame_only = 608,
-	A64_SQRDMULH_asisdsame_only = 609,
-	A64_FCMGE_asisdsame_only = 610,
-	A64_FACGE_asisdsame_only = 611,
-	A64_FABD_asisdsame_only = 612,
-	A64_FCMGT_asisdsame_only = 613,
-	A64_FACGT_asisdsame_only = 614,
-	A64_SSHR_asisdshf_R = 615,
-	A64_SSRA_asisdshf_R = 616,
-	A64_SRSHR_asisdshf_R = 617,
-	A64_SRSRA_asisdshf_R = 618,
-	A64_SHL_asisdshf_R = 619,
-	A64_SQSHL_asisdshf_R = 620,
-	A64_SQSHRN_asisdshf_N = 621,
-	A64_SQRSHRN_asisdshf_N = 622,
-	A64_SCVTF_asisdshf_C = 623,
-	A64_FCVTZS_asisdshf_C = 624,
-	A64_USHR_asisdshf_R = 625,
-	A64_USRA_asisdshf_R = 626,
-	A64_URSHR_asisdshf_R = 627,
-	A64_URSRA_asisdshf_R = 628,
-	A64_SRI_asisdshf_R = 629,
-	A64_SLI_asisdshf_R = 630,
-	A64_SQSHLU_asisdshf_R = 631,
-	A64_UQSHL_asisdshf_R = 632,
-	A64_SQSHRUN_asisdshf_N = 633,
-	A64_SQRSHRUN_asisdshf_N = 634,
-	A64_UQSHRN_asisdshf_N = 635,
-	A64_UQRSHRN_asisdshf_N = 636,
-	A64_UCVTF_asisdshf_C = 637,
-	A64_FCVTZU_asisdshf_C = 638,
-	A64_SQDMLAL_asisdelem_L = 639,
-	A64_SQDMLSL_asisdelem_L = 640,
-	A64_SQDMULL_asisdelem_L = 641,
-	A64_SQDMULH_asisdelem_R = 642,
-	A64_SQRDMULH_asisdelem_R = 643,
-	A64_FMLA_asisdelem_R_SD = 644,
-	A64_FMLS_asisdelem_R_SD = 645,
-	A64_FMUL_asisdelem_R_SD = 646,
-	A64_FMULX_asisdelem_R_SD = 647,
-	A64_TBL_asimdtbl_L1_1 = 648,
-	A64_TBX_asimdtbl_L1_1 = 649,
-	A64_TBL_asimdtbl_L2_2 = 650,
-	A64_TBX_asimdtbl_L2_2 = 651,
-	A64_TBL_asimdtbl_L3_3 = 652,
-	A64_TBX_asimdtbl_L3_3 = 653,
-	A64_TBL_asimdtbl_L4_4 = 654,
-	A64_TBX_asimdtbl_L4_4 = 655,
-	A64_UZP1_asimdperm_only = 656,
-	A64_TRN1_asimdperm_only = 657,
-	A64_ZIP1_asimdperm_only = 658,
-	A64_UZP2_asimdperm_only = 659,
-	A64_TRN2_asimdperm_only = 660,
-	A64_ZIP2_asimdperm_only = 661,
-	A64_EXT_asimdext_only = 662,
-	A64_DUP_asimdins_DV_v = 663,
-	A64_DUP_asimdins_DR_r = 664,
-	A64_SMOV_asimdins_W_w = 665,
-	A64_UMOV_asimdins_W_w = 666,
-	A64_INS_asimdins_IR_r = 667,
-	A64_SMOV_asimdins_X_x = 668,
-	A64_UMOV_asimdins_X_x = 669,
-	A64_INS_asimdins_IV_v = 670,
-	A64_REV64_asimdmisc_R = 671,
-	A64_REV16_asimdmisc_R = 672,
-	A64_SADDLP_asimdmisc_P = 673,
-	A64_SUQADD_asimdmisc_R = 674,
-	A64_CLS_asimdmisc_R = 675,
-	A64_CNT_asimdmisc_R = 676,
-	A64_SADALP_asimdmisc_P = 677,
-	A64_SQABS_asimdmisc_R = 678,
-	A64_CMGT_asimdmisc_Z = 679,
-	A64_CMEQ_asimdmisc_Z = 680,
-	A64_CMLT_asimdmisc_Z = 681,
-	A64_ABS_asimdmisc_R = 682,
-	A64_XTN_asimdmisc_N = 683,
-	A64_SQXTN_asimdmisc_N = 684,
-	A64_FCVTN_asimdmisc_N = 685,
-	A64_FCVTL_asimdmisc_L = 686,
-	A64_FRINTN_asimdmisc_R = 687,
-	A64_FRINTM_asimdmisc_R = 688,
-	A64_FCVTNS_asimdmisc_R = 689,
-	A64_FCVTMS_asimdmisc_R = 690,
-	A64_FCVTAS_asimdmisc_R = 691,
-	A64_SCVTF_asimdmisc_R = 692,
-	A64_FCMGT_asimdmisc_FZ = 693,
-	A64_FCMEQ_asimdmisc_FZ = 694,
-	A64_FCMLT_asimdmisc_FZ = 695,
-	A64_FABS_asimdmisc_R = 696,
-	A64_FRINTP_asimdmisc_R = 697,
-	A64_FRINTZ_asimdmisc_R = 698,
-	A64_FCVTPS_asimdmisc_R = 699,
-	A64_FCVTZS_asimdmisc_R = 700,
-	A64_URECPE_asimdmisc_R = 701,
-	A64_FRECPE_asimdmisc_R = 702,
-	A64_REV32_asimdmisc_R = 703,
-	A64_UADDLP_asimdmisc_P = 704,
-	A64_USQADD_asimdmisc_R = 705,
-	A64_CLZ_asimdmisc_R = 706,
-	A64_UADALP_asimdmisc_P = 707,
-	A64_SQNEG_asimdmisc_R = 708,
-	A64_CMGE_asimdmisc_Z = 709,
-	A64_CMLE_asimdmisc_Z = 710,
-	A64_NEG_asimdmisc_R = 711,
-	A64_SQXTUN_asimdmisc_N = 712,
-	A64_SHLL_asimdmisc_S = 713,
-	A64_UQXTN_asimdmisc_N = 714,
-	A64_FCVTXN_asimdmisc_N = 715,
-	A64_FRINTA_asimdmisc_R = 716,
-	A64_FRINTX_asimdmisc_R = 717,
-	A64_FCVTNU_asimdmisc_R = 718,
-	A64_FCVTMU_asimdmisc_R = 719,
-	A64_FCVTAU_asimdmisc_R = 720,
-	A64_UCVTF_asimdmisc_R = 721,
-	A64_NOT_asimdmisc_R = 722,
-	A64_RBIT_asimdmisc_R = 723,
-	A64_FCMGE_asimdmisc_FZ = 724,
-	A64_FCMLE_asimdmisc_FZ = 725,
-	A64_FNEG_asimdmisc_R = 726,
-	A64_FRINTI_asimdmisc_R = 727,
-	A64_FCVTPU_asimdmisc_R = 728,
-	A64_FCVTZU_asimdmisc_R = 729,
-	A64_URSQRTE_asimdmisc_R = 730,
-	A64_FRSQRTE_asimdmisc_R = 731,
-	A64_FSQRT_asimdmisc_R = 732,
-	A64_SADDLV_asimdall_only = 733,
-	A64_SMAXV_asimdall_only = 734,
-	A64_SMINV_asimdall_only = 735,
-	A64_ADDV_asimdall_only = 736,
-	A64_UADDLV_asimdall_only = 737,
-	A64_UMAXV_asimdall_only = 738,
-	A64_UMINV_asimdall_only = 739,
-	A64_FMAXNMV_asimdall_only_SD = 740,
-	A64_FMAXV_asimdall_only_SD = 741,
-	A64_FMINNMV_asimdall_only_SD = 742,
-	A64_FMINV_asimdall_only_SD = 743,
-	A64_SADDL_asimddiff_L = 744,
-	A64_SADDW_asimddiff_W = 745,
-	A64_SSUBL_asimddiff_L = 746,
-	A64_SSUBW_asimddiff_W = 747,
-	A64_ADDHN_asimddiff_N = 748,
-	A64_SABAL_asimddiff_L = 749,
-	A64_SUBHN_asimddiff_N = 750,
-	A64_SABDL_asimddiff_L = 751,
-	A64_SMLAL_asimddiff_L = 752,
-	A64_SQDMLAL_asimddiff_L = 753,
-	A64_SMLSL_asimddiff_L = 754,
-	A64_SQDMLSL_asimddiff_L = 755,
-	A64_SMULL_asimddiff_L = 756,
-	A64_SQDMULL_asimddiff_L = 757,
-	A64_PMULL_asimddiff_L = 758,
-	A64_UADDL_asimddiff_L = 759,
-	A64_UADDW_asimddiff_W = 760,
-	A64_USUBL_asimddiff_L = 761,
-	A64_USUBW_asimddiff_W = 762,
-	A64_RADDHN_asimddiff_N = 763,
-	A64_UABAL_asimddiff_L = 764,
-	A64_RSUBHN_asimddiff_N = 765,
-	A64_UABDL_asimddiff_L = 766,
-	A64_UMLAL_asimddiff_L = 767,
-	A64_UMLSL_asimddiff_L = 768,
-	A64_UMULL_asimddiff_L = 769,
-	A64_SHADD_asimdsame_only = 770,
-	A64_SQADD_asimdsame_only = 771,
-	A64_SRHADD_asimdsame_only = 772,
-	A64_SHSUB_asimdsame_only = 773,
-	A64_SQSUB_asimdsame_only = 774,
-	A64_CMGT_asimdsame_only = 775,
-	A64_CMGE_asimdsame_only = 776,
-	A64_SSHL_asimdsame_only = 777,
-	A64_SQSHL_asimdsame_only = 778,
-	A64_SRSHL_asimdsame_only = 779,
-	A64_SQRSHL_asimdsame_only = 780,
-	A64_SMAX_asimdsame_only = 781,
-	A64_SMIN_asimdsame_only = 782,
-	A64_SABD_asimdsame_only = 783,
-	A64_SABA_asimdsame_only = 784,
-	A64_ADD_asimdsame_only = 785,
-	A64_CMTST_asimdsame_only = 786,
-	A64_MLA_asimdsame_only = 787,
-	A64_MUL_asimdsame_only = 788,
-	A64_SMAXP_asimdsame_only = 789,
-	A64_SMINP_asimdsame_only = 790,
-	A64_SQDMULH_asimdsame_only = 791,
-	A64_ADDP_asimdsame_only = 792,
-	A64_FMAXNM_asimdsame_only = 793,
-	A64_FMLA_asimdsame_only = 794,
-	A64_FADD_asimdsame_only = 795,
-	A64_FMULX_asimdsame_only = 796,
-	A64_FCMEQ_asimdsame_only = 797,
-	A64_FMAX_asimdsame_only = 798,
-	A64_FRECPS_asimdsame_only = 799,
-	A64_AND_asimdsame_only = 800,
-	A64_BIC_asimdsame_only = 801,
-	A64_FMINNM_asimdsame_only = 802,
-	A64_FMLS_asimdsame_only = 803,
-	A64_FSUB_asimdsame_only = 804,
-	A64_FMIN_asimdsame_only = 805,
-	A64_FRSQRTS_asimdsame_only = 806,
-	A64_ORR_asimdsame_only = 807,
-	A64_ORN_asimdsame_only = 808,
-	A64_UHADD_asimdsame_only = 809,
-	A64_UQADD_asimdsame_only = 810,
-	A64_URHADD_asimdsame_only = 811,
-	A64_UHSUB_asimdsame_only = 812,
-	A64_UQSUB_asimdsame_only = 813,
-	A64_CMHI_asimdsame_only = 814,
-	A64_CMHS_asimdsame_only = 815,
-	A64_USHL_asimdsame_only = 816,
-	A64_UQSHL_asimdsame_only = 817,
-	A64_URSHL_asimdsame_only = 818,
-	A64_UQRSHL_asimdsame_only = 819,
-	A64_UMAX_asimdsame_only = 820,
-	A64_UMIN_asimdsame_only = 821,
-	A64_UABD_asimdsame_only = 822,
-	A64_UABA_asimdsame_only = 823,
-	A64_SUB_asimdsame_only = 824,
-	A64_CMEQ_asimdsame_only = 825,
-	A64_MLS_asimdsame_only = 826,
-	A64_PMUL_asimdsame_only = 827,
-	A64_UMAXP_asimdsame_only = 828,
-	A64_UMINP_asimdsame_only = 829,
-	A64_SQRDMULH_asimdsame_only = 830,
-	A64_FMAXNMP_asimdsame_only = 831,
-	A64_FADDP_asimdsame_only = 832,
-	A64_FMUL_asimdsame_only = 833,
-	A64_FCMGE_asimdsame_only = 834,
-	A64_FACGE_asimdsame_only = 835,
-	A64_FMAXP_asimdsame_only = 836,
-	A64_FDIV_asimdsame_only = 837,
-	A64_EOR_asimdsame_only = 838,
-	A64_BSL_asimdsame_only = 839,
-	A64_FMINNMP_asimdsame_only = 840,
-	A64_FABD_asimdsame_only = 841,
-	A64_FCMGT_asimdsame_only = 842,
-	A64_FACGT_asimdsame_only = 843,
-	A64_FMINP_asimdsame_only = 844,
-	A64_BIT_asimdsame_only = 845,
-	A64_BIF_asimdsame_only = 846,
-	A64_MOVI_asimdimm_L_sl = 847,
-	A64_ORR_asimdimm_L_sl = 848,
-	A64_MOVI_asimdimm_L_hl = 849,
-	A64_ORR_asimdimm_L_hl = 850,
-	A64_MOVI_asimdimm_M_sm = 851,
-	A64_MOVI_asimdimm_N_b = 852,
-	A64_FMOV_asimdimm_S_s = 853,
-	A64_MVNI_asimdimm_L_sl = 854,
-	A64_BIC_asimdimm_L_sl = 855,
-	A64_MVNI_asimdimm_L_hl = 856,
-	A64_BIC_asimdimm_L_hl = 857,
-	A64_MVNI_asimdimm_M_sm = 858,
-	A64_MOVI_asimdimm_D_ds = 859,
-	A64_MOVI_asimdimm_D2_d = 860,
-	A64_FMOV_asimdimm_D2_d = 861,
-	A64_SSHR_asimdshf_R = 862,
-	A64_SSRA_asimdshf_R = 863,
-	A64_SRSHR_asimdshf_R = 864,
-	A64_SRSRA_asimdshf_R = 865,
-	A64_SHL_asimdshf_R = 866,
-	A64_SQSHL_asimdshf_R = 867,
-	A64_SHRN_asimdshf_N = 868,
-	A64_RSHRN_asimdshf_N = 869,
-	A64_SQSHRN_asimdshf_N = 870,
-	A64_SQRSHRN_asimdshf_N = 871,
-	A64_SSHLL_asimdshf_L = 872,
-	A64_SCVTF_asimdshf_C = 873,
-	A64_FCVTZS_asimdshf_C = 874,
-	A64_USHR_asimdshf_R = 875,
-	A64_USRA_asimdshf_R = 876,
-	A64_URSHR_asimdshf_R = 877,
-	A64_URSRA_asimdshf_R = 878,
-	A64_SRI_asimdshf_R = 879,
-	A64_SLI_asimdshf_R = 880,
-	A64_SQSHLU_asimdshf_R = 881,
-	A64_UQSHL_asimdshf_R = 882,
-	A64_SQSHRUN_asimdshf_N = 883,
-	A64_SQRSHRUN_asimdshf_N = 884,
-	A64_UQSHRN_asimdshf_N = 885,
-	A64_UQRSHRN_asimdshf_N = 886,
-	A64_USHLL_asimdshf_L = 887,
-	A64_UCVTF_asimdshf_C = 888,
-	A64_FCVTZU_asimdshf_C = 889,
-	A64_SMLAL_asimdelem_L = 890,
-	A64_SQDMLAL_asimdelem_L = 891,
-	A64_SMLSL_asimdelem_L = 892,
-	A64_SQDMLSL_asimdelem_L = 893,
-	A64_MUL_asimdelem_R = 894,
-	A64_SMULL_asimdelem_L = 895,
-	A64_SQDMULL_asimdelem_L = 896,
-	A64_SQDMULH_asimdelem_R = 897,
-	A64_SQRDMULH_asimdelem_R = 898,
-	A64_FMLA_asimdelem_R_SD = 899,
-	A64_FMLS_asimdelem_R_SD = 900,
-	A64_FMUL_asimdelem_R_SD = 901,
-	A64_MLA_asimdelem_R = 902,
-	A64_UMLAL_asimdelem_L = 903,
-	A64_MLS_asimdelem_R = 904,
-	A64_UMLSL_asimdelem_L = 905,
-	A64_UMULL_asimdelem_L = 906,
-	A64_FMULX_asimdelem_R_SD = 907,
-	A64_SCVTF_S32_float2fix = 908,
-	A64_UCVTF_S32_float2fix = 909,
-	A64_FCVTZS_32S_float2fix = 910,
-	A64_FCVTZU_32S_float2fix = 911,
-	A64_SCVTF_D32_float2fix = 912,
-	A64_UCVTF_D32_float2fix = 913,
-	A64_FCVTZS_32D_float2fix = 914,
-	A64_FCVTZU_32D_float2fix = 915,
-	A64_SCVTF_S64_float2fix = 916,
-	A64_UCVTF_S64_float2fix = 917,
-	A64_FCVTZS_64S_float2fix = 918,
-	A64_FCVTZU_64S_float2fix = 919,
-	A64_SCVTF_D64_float2fix = 920,
-	A64_UCVTF_D64_float2fix = 921,
-	A64_FCVTZS_64D_float2fix = 922,
-	A64_FCVTZU_64D_float2fix = 923,
-	A64_FCVTNS_32S_float2int = 924,
-	A64_FCVTNU_32S_float2int = 925,
-	A64_SCVTF_S32_float2int = 926,
-	A64_UCVTF_S32_float2int = 927,
-	A64_FCVTAS_32S_float2int = 928,
-	A64_FCVTAU_32S_float2int = 929,
-	A64_FMOV_32S_float2int = 930,
-	A64_FMOV_S32_float2int = 931,
-	A64_FCVTPS_32S_float2int = 932,
-	A64_FCVTPU_32S_float2int = 933,
-	A64_FCVTMS_32S_float2int = 934,
-	A64_FCVTMU_32S_float2int = 935,
-	A64_FCVTZS_32S_float2int = 936,
-	A64_FCVTZU_32S_float2int = 937,
-	A64_FCVTNS_32D_float2int = 938,
-	A64_FCVTNU_32D_float2int = 939,
-	A64_SCVTF_D32_float2int = 940,
-	A64_UCVTF_D32_float2int = 941,
-	A64_FCVTAS_32D_float2int = 942,
-	A64_FCVTAU_32D_float2int = 943,
-	A64_FCVTPS_32D_float2int = 944,
-	A64_FCVTPU_32D_float2int = 945,
-	A64_FCVTMS_32D_float2int = 946,
-	A64_FCVTMU_32D_float2int = 947,
-	A64_FCVTZS_32D_float2int = 948,
-	A64_FCVTZU_32D_float2int = 949,
-	A64_FCVTNS_64S_float2int = 950,
-	A64_FCVTNU_64S_float2int = 951,
-	A64_SCVTF_S64_float2int = 952,
-	A64_UCVTF_S64_float2int = 953,
-	A64_FCVTAS_64S_float2int = 954,
-	A64_FCVTAU_64S_float2int = 955,
-	A64_FCVTPS_64S_float2int = 956,
-	A64_FCVTPU_64S_float2int = 957,
-	A64_FCVTMS_64S_float2int = 958,
-	A64_FCVTMU_64S_float2int = 959,
-	A64_FCVTZS_64S_float2int = 960,
-	A64_FCVTZU_64S_float2int = 961,
-	A64_FCVTNS_64D_float2int = 962,
-	A64_FCVTNU_64D_float2int = 963,
-	A64_SCVTF_D64_float2int = 964,
-	A64_UCVTF_D64_float2int = 965,
-	A64_FCVTAS_64D_float2int = 966,
-	A64_FCVTAU_64D_float2int = 967,
-	A64_FMOV_64D_float2int = 968,
-	A64_FMOV_D64_float2int = 969,
-	A64_FCVTPS_64D_float2int = 970,
-	A64_FCVTPU_64D_float2int = 971,
-	A64_FCVTMS_64D_float2int = 972,
-	A64_FCVTMU_64D_float2int = 973,
-	A64_FCVTZS_64D_float2int = 974,
-	A64_FCVTZU_64D_float2int = 975,
-	A64_FMOV_64VX_float2int = 976,
-	A64_FMOV_V64I_float2int = 977,
-	A64_FMOV_S_floatdp1 = 978,
-	A64_FABS_S_floatdp1 = 979,
-	A64_FNEG_S_floatdp1 = 980,
-	A64_FSQRT_S_floatdp1 = 981,
-	A64_FCVT_DS_floatdp1 = 982,
-	A64_FCVT_HS_floatdp1 = 983,
-	A64_FRINTN_S_floatdp1 = 984,
-	A64_FRINTP_S_floatdp1 = 985,
-	A64_FRINTM_S_floatdp1 = 986,
-	A64_FRINTZ_S_floatdp1 = 987,
-	A64_FRINTA_S_floatdp1 = 988,
-	A64_FRINTX_S_floatdp1 = 989,
-	A64_FRINTI_S_floatdp1 = 990,
-	A64_FMOV_D_floatdp1 = 991,
-	A64_FABS_D_floatdp1 = 992,
-	A64_FNEG_D_floatdp1 = 993,
-	A64_FSQRT_D_floatdp1 = 994,
-	A64_FCVT_SD_floatdp1 = 995,
-	A64_FCVT_HD_floatdp1 = 996,
-	A64_FRINTN_D_floatdp1 = 997,
-	A64_FRINTP_D_floatdp1 = 998,
-	A64_FRINTM_D_floatdp1 = 999,
-	A64_FRINTZ_D_floatdp1 = 1000,
-	A64_FRINTA_D_floatdp1 = 1001,
-	A64_FRINTX_D_floatdp1 = 1002,
-	A64_FRINTI_D_floatdp1 = 1003,
-	A64_FCVT_SH_floatdp1 = 1004,
-	A64_FCVT_DH_floatdp1 = 1005,
-	A64_FCMP_S_floatcmp = 1006,
-	A64_FCMP_SZ_floatcmp = 1007,
-	A64_FCMPE_S_floatcmp = 1008,
-	A64_FCMPE_SZ_floatcmp = 1009,
-	A64_FCMP_D_floatcmp = 1010,
-	A64_FCMP_DZ_floatcmp = 1011,
-	A64_FCMPE_D_floatcmp = 1012,
-	A64_FCMPE_DZ_floatcmp = 1013,
-	A64_FMOV_S_floatimm = 1014,
-	A64_FMOV_D_floatimm = 1015,
-	A64_FCCMP_S_floatccmp = 1016,
-	A64_FCCMPE_S_floatccmp = 1017,
-	A64_FCCMP_D_floatccmp = 1018,
-	A64_FCCMPE_D_floatccmp = 1019,
-	A64_FMUL_S_floatdp2 = 1020,
-	A64_FDIV_S_floatdp2 = 1021,
-	A64_FADD_S_floatdp2 = 1022,
-	A64_FSUB_S_floatdp2 = 1023,
-	A64_FMAX_S_floatdp2 = 1024,
-	A64_FMIN_S_floatdp2 = 1025,
-	A64_FMAXNM_S_floatdp2 = 1026,
-	A64_FMINNM_S_floatdp2 = 1027,
-	A64_FNMUL_S_floatdp2 = 1028,
-	A64_FMUL_D_floatdp2 = 1029,
-	A64_FDIV_D_floatdp2 = 1030,
-	A64_FADD_D_floatdp2 = 1031,
-	A64_FSUB_D_floatdp2 = 1032,
-	A64_FMAX_D_floatdp2 = 1033,
-	A64_FMIN_D_floatdp2 = 1034,
-	A64_FMAXNM_D_floatdp2 = 1035,
-	A64_FMINNM_D_floatdp2 = 1036,
-	A64_FNMUL_D_floatdp2 = 1037,
-	A64_FCSEL_S_floatsel = 1038,
-	A64_FCSEL_D_floatsel = 1039,
-	A64_FMADD_S_floatdp3 = 1040,
-	A64_FMSUB_S_floatdp3 = 1041,
-	A64_FNMADD_S_floatdp3 = 1042,
-	A64_FNMSUB_S_floatdp3 = 1043,
-	A64_FMADD_D_floatdp3 = 1044,
-	A64_FMSUB_D_floatdp3 = 1045,
-	A64_FNMADD_D_floatdp3 = 1046,
-	A64_FNMSUB_D_floatdp3 = 1047,
-	A64_ID_NUM = 1048
+	A64_CASP_CP32_comswappr = 73,
+	A64_CASPL_CP32_comswappr = 74,
+	A64_CASPA_CP32_comswappr = 75,
+	A64_CASPAL_CP32_comswappr = 76,
+	A64_CASP_CP64_comswappr = 77,
+	A64_CASPL_CP64_comswappr = 78,
+	A64_CASPA_CP64_comswappr = 79,
+	A64_CASPAL_CP64_comswappr = 80,
+	A64_ST4_asisdlse_R4 = 81,
+	A64_ST1_asisdlse_R4_4v = 82,
+	A64_ST3_asisdlse_R3 = 83,
+	A64_ST1_asisdlse_R3_3v = 84,
+	A64_ST1_asisdlse_R1_1v = 85,
+	A64_ST2_asisdlse_R2 = 86,
+	A64_ST1_asisdlse_R2_2v = 87,
+	A64_LD4_asisdlse_R4 = 88,
+	A64_LD1_asisdlse_R4_4v = 89,
+	A64_LD3_asisdlse_R3 = 90,
+	A64_LD1_asisdlse_R3_3v = 91,
+	A64_LD1_asisdlse_R1_1v = 92,
+	A64_LD2_asisdlse_R2 = 93,
+	A64_LD1_asisdlse_R2_2v = 94,
+	A64_ST4_asisdlsep_R4_r = 95,
+	A64_ST1_asisdlsep_R4_r4 = 96,
+	A64_ST3_asisdlsep_R3_r = 97,
+	A64_ST1_asisdlsep_R3_r3 = 98,
+	A64_ST1_asisdlsep_R1_r1 = 99,
+	A64_ST2_asisdlsep_R2_r = 100,
+	A64_ST1_asisdlsep_R2_r2 = 101,
+	A64_ST4_asisdlsep_I4_i = 102,
+	A64_ST1_asisdlsep_I4_i4 = 103,
+	A64_ST3_asisdlsep_I3_i = 104,
+	A64_ST1_asisdlsep_I3_i3 = 105,
+	A64_ST1_asisdlsep_I1_i1 = 106,
+	A64_ST2_asisdlsep_I2_i = 107,
+	A64_ST1_asisdlsep_I2_i2 = 108,
+	A64_LD4_asisdlsep_R4_r = 109,
+	A64_LD1_asisdlsep_R4_r4 = 110,
+	A64_LD3_asisdlsep_R3_r = 111,
+	A64_LD1_asisdlsep_R3_r3 = 112,
+	A64_LD1_asisdlsep_R1_r1 = 113,
+	A64_LD2_asisdlsep_R2_r = 114,
+	A64_LD1_asisdlsep_R2_r2 = 115,
+	A64_LD4_asisdlsep_I4_i = 116,
+	A64_LD1_asisdlsep_I4_i4 = 117,
+	A64_LD3_asisdlsep_I3_i = 118,
+	A64_LD1_asisdlsep_I3_i3 = 119,
+	A64_LD1_asisdlsep_I1_i1 = 120,
+	A64_LD2_asisdlsep_I2_i = 121,
+	A64_LD1_asisdlsep_I2_i2 = 122,
+	A64_ST1_asisdlso_B1_1b = 123,
+	A64_ST3_asisdlso_B3_3b = 124,
+	A64_ST1_asisdlso_H1_1h = 125,
+	A64_ST3_asisdlso_H3_3h = 126,
+	A64_ST1_asisdlso_S1_1s = 127,
+	A64_ST1_asisdlso_D1_1d = 128,
+	A64_ST3_asisdlso_S3_3s = 129,
+	A64_ST3_asisdlso_D3_3d = 130,
+	A64_ST2_asisdlso_B2_2b = 131,
+	A64_ST4_asisdlso_B4_4b = 132,
+	A64_ST2_asisdlso_H2_2h = 133,
+	A64_ST4_asisdlso_H4_4h = 134,
+	A64_ST2_asisdlso_S2_2s = 135,
+	A64_ST2_asisdlso_D2_2d = 136,
+	A64_ST4_asisdlso_S4_4s = 137,
+	A64_ST4_asisdlso_D4_4d = 138,
+	A64_LD1_asisdlso_B1_1b = 139,
+	A64_LD3_asisdlso_B3_3b = 140,
+	A64_LD1_asisdlso_H1_1h = 141,
+	A64_LD3_asisdlso_H3_3h = 142,
+	A64_LD1_asisdlso_S1_1s = 143,
+	A64_LD1_asisdlso_D1_1d = 144,
+	A64_LD3_asisdlso_S3_3s = 145,
+	A64_LD3_asisdlso_D3_3d = 146,
+	A64_LD1R_asisdlso_R1 = 147,
+	A64_LD3R_asisdlso_R3 = 148,
+	A64_LD2_asisdlso_B2_2b = 149,
+	A64_LD4_asisdlso_B4_4b = 150,
+	A64_LD2_asisdlso_H2_2h = 151,
+	A64_LD4_asisdlso_H4_4h = 152,
+	A64_LD2_asisdlso_S2_2s = 153,
+	A64_LD2_asisdlso_D2_2d = 154,
+	A64_LD4_asisdlso_S4_4s = 155,
+	A64_LD4_asisdlso_D4_4d = 156,
+	A64_LD2R_asisdlso_R2 = 157,
+	A64_LD4R_asisdlso_R4 = 158,
+	A64_ST1_asisdlsop_BX1_r1b = 159,
+	A64_ST3_asisdlsop_BX3_r3b = 160,
+	A64_ST1_asisdlsop_HX1_r1h = 161,
+	A64_ST3_asisdlsop_HX3_r3h = 162,
+	A64_ST1_asisdlsop_SX1_r1s = 163,
+	A64_ST1_asisdlsop_DX1_r1d = 164,
+	A64_ST3_asisdlsop_SX3_r3s = 165,
+	A64_ST3_asisdlsop_DX3_r3d = 166,
+	A64_ST1_asisdlsop_B1_i1b = 167,
+	A64_ST3_asisdlsop_B3_i3b = 168,
+	A64_ST1_asisdlsop_H1_i1h = 169,
+	A64_ST3_asisdlsop_H3_i3h = 170,
+	A64_ST1_asisdlsop_S1_i1s = 171,
+	A64_ST1_asisdlsop_D1_i1d = 172,
+	A64_ST3_asisdlsop_S3_i3s = 173,
+	A64_ST3_asisdlsop_D3_i3d = 174,
+	A64_ST2_asisdlsop_BX2_r2b = 175,
+	A64_ST4_asisdlsop_BX4_r4b = 176,
+	A64_ST2_asisdlsop_HX2_r2h = 177,
+	A64_ST4_asisdlsop_HX4_r4h = 178,
+	A64_ST2_asisdlsop_SX2_r2s = 179,
+	A64_ST2_asisdlsop_DX2_r2d = 180,
+	A64_ST4_asisdlsop_SX4_r4s = 181,
+	A64_ST4_asisdlsop_DX4_r4d = 182,
+	A64_ST2_asisdlsop_B2_i2b = 183,
+	A64_ST4_asisdlsop_B4_i4b = 184,
+	A64_ST2_asisdlsop_H2_i2h = 185,
+	A64_ST4_asisdlsop_H4_i4h = 186,
+	A64_ST2_asisdlsop_S2_i2s = 187,
+	A64_ST2_asisdlsop_D2_i2d = 188,
+	A64_ST4_asisdlsop_S4_i4s = 189,
+	A64_ST4_asisdlsop_D4_i4d = 190,
+	A64_LD1_asisdlsop_BX1_r1b = 191,
+	A64_LD3_asisdlsop_BX3_r3b = 192,
+	A64_LD1_asisdlsop_HX1_r1h = 193,
+	A64_LD3_asisdlsop_HX3_r3h = 194,
+	A64_LD1_asisdlsop_SX1_r1s = 195,
+	A64_LD1_asisdlsop_DX1_r1d = 196,
+	A64_LD3_asisdlsop_SX3_r3s = 197,
+	A64_LD3_asisdlsop_DX3_r3d = 198,
+	A64_LD1R_asisdlsop_RX1_r = 199,
+	A64_LD3R_asisdlsop_RX3_r = 200,
+	A64_LD1_asisdlsop_B1_i1b = 201,
+	A64_LD3_asisdlsop_B3_i3b = 202,
+	A64_LD1_asisdlsop_H1_i1h = 203,
+	A64_LD3_asisdlsop_H3_i3h = 204,
+	A64_LD1_asisdlsop_S1_i1s = 205,
+	A64_LD1_asisdlsop_D1_i1d = 206,
+	A64_LD3_asisdlsop_S3_i3s = 207,
+	A64_LD3_asisdlsop_D3_i3d = 208,
+	A64_LD1R_asisdlsop_R1_i = 209,
+	A64_LD3R_asisdlsop_R3_i = 210,
+	A64_LD2_asisdlsop_BX2_r2b = 211,
+	A64_LD4_asisdlsop_BX4_r4b = 212,
+	A64_LD2_asisdlsop_HX2_r2h = 213,
+	A64_LD4_asisdlsop_HX4_r4h = 214,
+	A64_LD2_asisdlsop_SX2_r2s = 215,
+	A64_LD2_asisdlsop_DX2_r2d = 216,
+	A64_LD4_asisdlsop_SX4_r4s = 217,
+	A64_LD4_asisdlsop_DX4_r4d = 218,
+	A64_LD2R_asisdlsop_RX2_r = 219,
+	A64_LD4R_asisdlsop_RX4_r = 220,
+	A64_LD2_asisdlsop_B2_i2b = 221,
+	A64_LD4_asisdlsop_B4_i4b = 222,
+	A64_LD2_asisdlsop_H2_i2h = 223,
+	A64_LD4_asisdlsop_H4_i4h = 224,
+	A64_LD2_asisdlsop_S2_i2s = 225,
+	A64_LD2_asisdlsop_D2_i2d = 226,
+	A64_LD4_asisdlsop_S4_i4s = 227,
+	A64_LD4_asisdlsop_D4_i4d = 228,
+	A64_LD2R_asisdlsop_R2_i = 229,
+	A64_LD4R_asisdlsop_R4_i = 230,
+	A64_STXP_SP32_ldstexclp = 231,
+	A64_STLXP_SP32_ldstexclp = 232,
+	A64_LDXP_LP32_ldstexclp = 233,
+	A64_LDAXP_LP32_ldstexclp = 234,
+	A64_STXP_SP64_ldstexclp = 235,
+	A64_STLXP_SP64_ldstexclp = 236,
+	A64_LDXP_LP64_ldstexclp = 237,
+	A64_LDAXP_LP64_ldstexclp = 238,
+	A64_STXRB_SR32_ldstexclr = 239,
+	A64_STLXRB_SR32_ldstexclr = 240,
+	A64_LDXRB_LR32_ldstexclr = 241,
+	A64_LDAXRB_LR32_ldstexclr = 242,
+	A64_STXRH_SR32_ldstexclr = 243,
+	A64_STLXRH_SR32_ldstexclr = 244,
+	A64_LDXRH_LR32_ldstexclr = 245,
+	A64_LDAXRH_LR32_ldstexclr = 246,
+	A64_STXR_SR32_ldstexclr = 247,
+	A64_STLXR_SR32_ldstexclr = 248,
+	A64_LDXR_LR32_ldstexclr = 249,
+	A64_LDAXR_LR32_ldstexclr = 250,
+	A64_STXR_SR64_ldstexclr = 251,
+	A64_STLXR_SR64_ldstexclr = 252,
+	A64_LDXR_LR64_ldstexclr = 253,
+	A64_LDAXR_LR64_ldstexclr = 254,
+	A64_STLRB_SL32_ldstord = 255,
+	A64_LDARB_LR32_ldstord = 256,
+	A64_STLRH_SL32_ldstord = 257,
+	A64_LDARH_LR32_ldstord = 258,
+	A64_STLR_SL32_ldstord = 259,
+	A64_LDAR_LR32_ldstord = 260,
+	A64_STLR_SL64_ldstord = 261,
+	A64_LDAR_LR64_ldstord = 262,
+	A64_CASB_C32_comswap = 263,
+	A64_CASLB_C32_comswap = 264,
+	A64_CASAB_C32_comswap = 265,
+	A64_CASALB_C32_comswap = 266,
+	A64_CASH_C32_comswap = 267,
+	A64_CASLH_C32_comswap = 268,
+	A64_CASAH_C32_comswap = 269,
+	A64_CASALH_C32_comswap = 270,
+	A64_CAS_C32_comswap = 271,
+	A64_CASL_C32_comswap = 272,
+	A64_CASA_C32_comswap = 273,
+	A64_CASAL_C32_comswap = 274,
+	A64_CAS_C64_comswap = 275,
+	A64_CASL_C64_comswap = 276,
+	A64_CASA_C64_comswap = 277,
+	A64_CASAL_C64_comswap = 278,
+	A64_LDR_32_loadlit = 279,
+	A64_LDR_S_loadlit = 280,
+	A64_LDR_64_loadlit = 281,
+	A64_LDR_D_loadlit = 282,
+	A64_LDRSW_64_loadlit = 283,
+	A64_LDR_Q_loadlit = 284,
+	A64_PRFM_P_loadlit = 285,
+	A64_STNP_32_ldstnapair_offs = 286,
+	A64_LDNP_32_ldstnapair_offs = 287,
+	A64_STNP_S_ldstnapair_offs = 288,
+	A64_LDNP_S_ldstnapair_offs = 289,
+	A64_STNP_D_ldstnapair_offs = 290,
+	A64_LDNP_D_ldstnapair_offs = 291,
+	A64_STNP_64_ldstnapair_offs = 292,
+	A64_LDNP_64_ldstnapair_offs = 293,
+	A64_STNP_Q_ldstnapair_offs = 294,
+	A64_LDNP_Q_ldstnapair_offs = 295,
+	A64_STP_32_ldstpair_post = 296,
+	A64_LDP_32_ldstpair_post = 297,
+	A64_STP_S_ldstpair_post = 298,
+	A64_LDP_S_ldstpair_post = 299,
+	A64_LDPSW_64_ldstpair_post = 300,
+	A64_STP_D_ldstpair_post = 301,
+	A64_LDP_D_ldstpair_post = 302,
+	A64_STP_64_ldstpair_post = 303,
+	A64_LDP_64_ldstpair_post = 304,
+	A64_STP_Q_ldstpair_post = 305,
+	A64_LDP_Q_ldstpair_post = 306,
+	A64_STP_32_ldstpair_off = 307,
+	A64_LDP_32_ldstpair_off = 308,
+	A64_STP_S_ldstpair_off = 309,
+	A64_LDP_S_ldstpair_off = 310,
+	A64_LDPSW_64_ldstpair_off = 311,
+	A64_STP_D_ldstpair_off = 312,
+	A64_LDP_D_ldstpair_off = 313,
+	A64_STP_64_ldstpair_off = 314,
+	A64_LDP_64_ldstpair_off = 315,
+	A64_STP_Q_ldstpair_off = 316,
+	A64_LDP_Q_ldstpair_off = 317,
+	A64_STP_32_ldstpair_pre = 318,
+	A64_LDP_32_ldstpair_pre = 319,
+	A64_STP_S_ldstpair_pre = 320,
+	A64_LDP_S_ldstpair_pre = 321,
+	A64_LDPSW_64_ldstpair_pre = 322,
+	A64_STP_D_ldstpair_pre = 323,
+	A64_LDP_D_ldstpair_pre = 324,
+	A64_STP_64_ldstpair_pre = 325,
+	A64_LDP_64_ldstpair_pre = 326,
+	A64_STP_Q_ldstpair_pre = 327,
+	A64_LDP_Q_ldstpair_pre = 328,
+	A64_STURB_32_ldst_unscaled = 329,
+	A64_LDURB_32_ldst_unscaled = 330,
+	A64_LDURSB_64_ldst_unscaled = 331,
+	A64_LDURSB_32_ldst_unscaled = 332,
+	A64_STUR_B_ldst_unscaled = 333,
+	A64_LDUR_B_ldst_unscaled = 334,
+	A64_STUR_Q_ldst_unscaled = 335,
+	A64_LDUR_Q_ldst_unscaled = 336,
+	A64_STURH_32_ldst_unscaled = 337,
+	A64_LDURH_32_ldst_unscaled = 338,
+	A64_LDURSH_64_ldst_unscaled = 339,
+	A64_LDURSH_32_ldst_unscaled = 340,
+	A64_STUR_H_ldst_unscaled = 341,
+	A64_LDUR_H_ldst_unscaled = 342,
+	A64_STUR_32_ldst_unscaled = 343,
+	A64_LDUR_32_ldst_unscaled = 344,
+	A64_LDURSW_64_ldst_unscaled = 345,
+	A64_STUR_S_ldst_unscaled = 346,
+	A64_LDUR_S_ldst_unscaled = 347,
+	A64_STUR_64_ldst_unscaled = 348,
+	A64_LDUR_64_ldst_unscaled = 349,
+	A64_PRFUM_P_ldst_unscaled = 350,
+	A64_STUR_D_ldst_unscaled = 351,
+	A64_LDUR_D_ldst_unscaled = 352,
+	A64_STRB_32_ldst_immpost = 353,
+	A64_LDRB_32_ldst_immpost = 354,
+	A64_LDRSB_64_ldst_immpost = 355,
+	A64_LDRSB_32_ldst_immpost = 356,
+	A64_STR_B_ldst_immpost = 357,
+	A64_LDR_B_ldst_immpost = 358,
+	A64_STR_Q_ldst_immpost = 359,
+	A64_LDR_Q_ldst_immpost = 360,
+	A64_STRH_32_ldst_immpost = 361,
+	A64_LDRH_32_ldst_immpost = 362,
+	A64_LDRSH_64_ldst_immpost = 363,
+	A64_LDRSH_32_ldst_immpost = 364,
+	A64_STR_H_ldst_immpost = 365,
+	A64_LDR_H_ldst_immpost = 366,
+	A64_STR_32_ldst_immpost = 367,
+	A64_LDR_32_ldst_immpost = 368,
+	A64_LDRSW_64_ldst_immpost = 369,
+	A64_STR_S_ldst_immpost = 370,
+	A64_LDR_S_ldst_immpost = 371,
+	A64_STR_64_ldst_immpost = 372,
+	A64_LDR_64_ldst_immpost = 373,
+	A64_STR_D_ldst_immpost = 374,
+	A64_LDR_D_ldst_immpost = 375,
+	A64_STTRB_32_ldst_unpriv = 376,
+	A64_LDTRB_32_ldst_unpriv = 377,
+	A64_LDTRSB_64_ldst_unpriv = 378,
+	A64_LDTRSB_32_ldst_unpriv = 379,
+	A64_STTRH_32_ldst_unpriv = 380,
+	A64_LDTRH_32_ldst_unpriv = 381,
+	A64_LDTRSH_64_ldst_unpriv = 382,
+	A64_LDTRSH_32_ldst_unpriv = 383,
+	A64_STTR_32_ldst_unpriv = 384,
+	A64_LDTR_32_ldst_unpriv = 385,
+	A64_LDTRSW_64_ldst_unpriv = 386,
+	A64_STTR_64_ldst_unpriv = 387,
+	A64_LDTR_64_ldst_unpriv = 388,
+	A64_STRB_32_ldst_immpre = 389,
+	A64_LDRB_32_ldst_immpre = 390,
+	A64_LDRSB_64_ldst_immpre = 391,
+	A64_LDRSB_32_ldst_immpre = 392,
+	A64_STR_B_ldst_immpre = 393,
+	A64_LDR_B_ldst_immpre = 394,
+	A64_STR_Q_ldst_immpre = 395,
+	A64_LDR_Q_ldst_immpre = 396,
+	A64_STRH_32_ldst_immpre = 397,
+	A64_LDRH_32_ldst_immpre = 398,
+	A64_LDRSH_64_ldst_immpre = 399,
+	A64_LDRSH_32_ldst_immpre = 400,
+	A64_STR_H_ldst_immpre = 401,
+	A64_LDR_H_ldst_immpre = 402,
+	A64_STR_32_ldst_immpre = 403,
+	A64_LDR_32_ldst_immpre = 404,
+	A64_LDRSW_64_ldst_immpre = 405,
+	A64_STR_S_ldst_immpre = 406,
+	A64_LDR_S_ldst_immpre = 407,
+	A64_STR_64_ldst_immpre = 408,
+	A64_LDR_64_ldst_immpre = 409,
+	A64_STR_D_ldst_immpre = 410,
+	A64_LDR_D_ldst_immpre = 411,
+	A64_LDADDB_32_memop = 412,
+	A64_LDCLRB_32_memop = 413,
+	A64_LDEORB_32_memop = 414,
+	A64_LDSETB_32_memop = 415,
+	A64_LDSMAXB_32_memop = 416,
+	A64_LDSMINB_32_memop = 417,
+	A64_LDUMAXB_32_memop = 418,
+	A64_LDUMINB_32_memop = 419,
+	A64_SWPB_32_memop = 420,
+	A64_LDADDLB_32_memop = 421,
+	A64_LDCLRLB_32_memop = 422,
+	A64_LDEORLB_32_memop = 423,
+	A64_LDSETLB_32_memop = 424,
+	A64_LDSMAXLB_32_memop = 425,
+	A64_LDSMINLB_32_memop = 426,
+	A64_LDUMAXLB_32_memop = 427,
+	A64_LDUMINLB_32_memop = 428,
+	A64_SWPLB_32_memop = 429,
+	A64_LDADDAB_32_memop = 430,
+	A64_LDCLRAB_32_memop = 431,
+	A64_LDEORAB_32_memop = 432,
+	A64_LDSETAB_32_memop = 433,
+	A64_LDSMAXAB_32_memop = 434,
+	A64_LDSMINAB_32_memop = 435,
+	A64_LDUMAXAB_32_memop = 436,
+	A64_LDUMINAB_32_memop = 437,
+	A64_SWPAB_32_memop = 438,
+	A64_LDAPRB_32L_memop = 439,
+	A64_LDADDALB_32_memop = 440,
+	A64_LDCLRALB_32_memop = 441,
+	A64_LDEORALB_32_memop = 442,
+	A64_LDSETALB_32_memop = 443,
+	A64_LDSMAXALB_32_memop = 444,
+	A64_LDSMINALB_32_memop = 445,
+	A64_LDUMAXALB_32_memop = 446,
+	A64_LDUMINALB_32_memop = 447,
+	A64_SWPALB_32_memop = 448,
+	A64_LDADDH_32_memop = 449,
+	A64_LDCLRH_32_memop = 450,
+	A64_LDEORH_32_memop = 451,
+	A64_LDSETH_32_memop = 452,
+	A64_LDSMAXH_32_memop = 453,
+	A64_LDSMINH_32_memop = 454,
+	A64_LDUMAXH_32_memop = 455,
+	A64_LDUMINH_32_memop = 456,
+	A64_SWPH_32_memop = 457,
+	A64_LDADDLH_32_memop = 458,
+	A64_LDCLRLH_32_memop = 459,
+	A64_LDEORLH_32_memop = 460,
+	A64_LDSETLH_32_memop = 461,
+	A64_LDSMAXLH_32_memop = 462,
+	A64_LDSMINLH_32_memop = 463,
+	A64_LDUMAXLH_32_memop = 464,
+	A64_LDUMINLH_32_memop = 465,
+	A64_SWPLH_32_memop = 466,
+	A64_LDADDAH_32_memop = 467,
+	A64_LDCLRAH_32_memop = 468,
+	A64_LDEORAH_32_memop = 469,
+	A64_LDSETAH_32_memop = 470,
+	A64_LDSMAXAH_32_memop = 471,
+	A64_LDSMINAH_32_memop = 472,
+	A64_LDUMAXAH_32_memop = 473,
+	A64_LDUMINAH_32_memop = 474,
+	A64_SWPAH_32_memop = 475,
+	A64_LDAPRH_32L_memop = 476,
+	A64_LDADDALH_32_memop = 477,
+	A64_LDCLRALH_32_memop = 478,
+	A64_LDEORALH_32_memop = 479,
+	A64_LDSETALH_32_memop = 480,
+	A64_LDSMAXALH_32_memop = 481,
+	A64_LDSMINALH_32_memop = 482,
+	A64_LDUMAXALH_32_memop = 483,
+	A64_LDUMINALH_32_memop = 484,
+	A64_SWPALH_32_memop = 485,
+	A64_LDADD_32_memop = 486,
+	A64_LDCLR_32_memop = 487,
+	A64_LDEOR_32_memop = 488,
+	A64_LDSET_32_memop = 489,
+	A64_LDSMAX_32_memop = 490,
+	A64_LDSMIN_32_memop = 491,
+	A64_LDUMAX_32_memop = 492,
+	A64_LDUMIN_32_memop = 493,
+	A64_SWP_32_memop = 494,
+	A64_LDADDL_32_memop = 495,
+	A64_LDCLRL_32_memop = 496,
+	A64_LDEORL_32_memop = 497,
+	A64_LDSETL_32_memop = 498,
+	A64_LDSMAXL_32_memop = 499,
+	A64_LDSMINL_32_memop = 500,
+	A64_LDUMAXL_32_memop = 501,
+	A64_LDUMINL_32_memop = 502,
+	A64_SWPL_32_memop = 503,
+	A64_LDADDA_32_memop = 504,
+	A64_LDCLRA_32_memop = 505,
+	A64_LDEORA_32_memop = 506,
+	A64_LDSETA_32_memop = 507,
+	A64_LDSMAXA_32_memop = 508,
+	A64_LDSMINA_32_memop = 509,
+	A64_LDUMAXA_32_memop = 510,
+	A64_LDUMINA_32_memop = 511,
+	A64_SWPA_32_memop = 512,
+	A64_LDAPR_32L_memop = 513,
+	A64_LDADDAL_32_memop = 514,
+	A64_LDCLRAL_32_memop = 515,
+	A64_LDEORAL_32_memop = 516,
+	A64_LDSETAL_32_memop = 517,
+	A64_LDSMAXAL_32_memop = 518,
+	A64_LDSMINAL_32_memop = 519,
+	A64_LDUMAXAL_32_memop = 520,
+	A64_LDUMINAL_32_memop = 521,
+	A64_SWPAL_32_memop = 522,
+	A64_LDADD_64_memop = 523,
+	A64_LDCLR_64_memop = 524,
+	A64_LDEOR_64_memop = 525,
+	A64_LDSET_64_memop = 526,
+	A64_LDSMAX_64_memop = 527,
+	A64_LDSMIN_64_memop = 528,
+	A64_LDUMAX_64_memop = 529,
+	A64_LDUMIN_64_memop = 530,
+	A64_SWP_64_memop = 531,
+	A64_LDADDL_64_memop = 532,
+	A64_LDCLRL_64_memop = 533,
+	A64_LDEORL_64_memop = 534,
+	A64_LDSETL_64_memop = 535,
+	A64_LDSMAXL_64_memop = 536,
+	A64_LDSMINL_64_memop = 537,
+	A64_LDUMAXL_64_memop = 538,
+	A64_LDUMINL_64_memop = 539,
+	A64_SWPL_64_memop = 540,
+	A64_LDADDA_64_memop = 541,
+	A64_LDCLRA_64_memop = 542,
+	A64_LDEORA_64_memop = 543,
+	A64_LDSETA_64_memop = 544,
+	A64_LDSMAXA_64_memop = 545,
+	A64_LDSMINA_64_memop = 546,
+	A64_LDUMAXA_64_memop = 547,
+	A64_LDUMINA_64_memop = 548,
+	A64_SWPA_64_memop = 549,
+	A64_LDAPR_64L_memop = 550,
+	A64_LDADDAL_64_memop = 551,
+	A64_LDCLRAL_64_memop = 552,
+	A64_LDEORAL_64_memop = 553,
+	A64_LDSETAL_64_memop = 554,
+	A64_LDSMAXAL_64_memop = 555,
+	A64_LDSMINAL_64_memop = 556,
+	A64_LDUMAXAL_64_memop = 557,
+	A64_LDUMINAL_64_memop = 558,
+	A64_SWPAL_64_memop = 559,
+	A64_STRB_32B_ldst_regoff = 560,
+	A64_STRB_32BL_ldst_regoff = 561,
+	A64_LDRB_32B_ldst_regoff = 562,
+	A64_LDRB_32BL_ldst_regoff = 563,
+	A64_LDRSB_64B_ldst_regoff = 564,
+	A64_LDRSB_64BL_ldst_regoff = 565,
+	A64_LDRSB_32B_ldst_regoff = 566,
+	A64_LDRSB_32BL_ldst_regoff = 567,
+	A64_STR_B_ldst_regoff = 568,
+	A64_STR_BL_ldst_regoff = 569,
+	A64_LDR_B_ldst_regoff = 570,
+	A64_LDR_BL_ldst_regoff = 571,
+	A64_STR_Q_ldst_regoff = 572,
+	A64_LDR_Q_ldst_regoff = 573,
+	A64_STRH_32_ldst_regoff = 574,
+	A64_LDRH_32_ldst_regoff = 575,
+	A64_LDRSH_64_ldst_regoff = 576,
+	A64_LDRSH_32_ldst_regoff = 577,
+	A64_STR_H_ldst_regoff = 578,
+	A64_LDR_H_ldst_regoff = 579,
+	A64_STR_32_ldst_regoff = 580,
+	A64_LDR_32_ldst_regoff = 581,
+	A64_LDRSW_64_ldst_regoff = 582,
+	A64_STR_S_ldst_regoff = 583,
+	A64_LDR_S_ldst_regoff = 584,
+	A64_STR_64_ldst_regoff = 585,
+	A64_LDR_64_ldst_regoff = 586,
+	A64_PRFM_P_ldst_regoff = 587,
+	A64_STR_D_ldst_regoff = 588,
+	A64_LDR_D_ldst_regoff = 589,
+	A64_STRB_32_ldst_pos = 590,
+	A64_LDRB_32_ldst_pos = 591,
+	A64_LDRSB_64_ldst_pos = 592,
+	A64_LDRSB_32_ldst_pos = 593,
+	A64_STR_B_ldst_pos = 594,
+	A64_LDR_B_ldst_pos = 595,
+	A64_STR_Q_ldst_pos = 596,
+	A64_LDR_Q_ldst_pos = 597,
+	A64_STRH_32_ldst_pos = 598,
+	A64_LDRH_32_ldst_pos = 599,
+	A64_LDRSH_64_ldst_pos = 600,
+	A64_LDRSH_32_ldst_pos = 601,
+	A64_STR_H_ldst_pos = 602,
+	A64_LDR_H_ldst_pos = 603,
+	A64_STR_32_ldst_pos = 604,
+	A64_LDR_32_ldst_pos = 605,
+	A64_LDRSW_64_ldst_pos = 606,
+	A64_STR_S_ldst_pos = 607,
+	A64_LDR_S_ldst_pos = 608,
+	A64_STR_64_ldst_pos = 609,
+	A64_LDR_64_ldst_pos = 610,
+	A64_PRFM_P_ldst_pos = 611,
+	A64_STR_D_ldst_pos = 612,
+	A64_LDR_D_ldst_pos = 613,
+	A64_UDIV_32_dp_2src = 614,
+	A64_SDIV_32_dp_2src = 615,
+	A64_LSLV_32_dp_2src = 616,
+	A64_LSRV_32_dp_2src = 617,
+	A64_ASRV_32_dp_2src = 618,
+	A64_RORV_32_dp_2src = 619,
+	A64_CRC32B_32C_dp_2src = 620,
+	A64_CRC32H_32C_dp_2src = 621,
+	A64_CRC32W_32C_dp_2src = 622,
+	A64_CRC32CB_32C_dp_2src = 623,
+	A64_CRC32CH_32C_dp_2src = 624,
+	A64_CRC32CW_32C_dp_2src = 625,
+	A64_UDIV_64_dp_2src = 626,
+	A64_SDIV_64_dp_2src = 627,
+	A64_LSLV_64_dp_2src = 628,
+	A64_LSRV_64_dp_2src = 629,
+	A64_ASRV_64_dp_2src = 630,
+	A64_RORV_64_dp_2src = 631,
+	A64_CRC32X_64C_dp_2src = 632,
+	A64_CRC32CX_64C_dp_2src = 633,
+	A64_RBIT_32_dp_1src = 634,
+	A64_REV16_32_dp_1src = 635,
+	A64_REV_32_dp_1src = 636,
+	A64_CLZ_32_dp_1src = 637,
+	A64_CLS_32_dp_1src = 638,
+	A64_RBIT_64_dp_1src = 639,
+	A64_REV16_64_dp_1src = 640,
+	A64_REV32_64_dp_1src = 641,
+	A64_REV_64_dp_1src = 642,
+	A64_CLZ_64_dp_1src = 643,
+	A64_CLS_64_dp_1src = 644,
+	A64_AND_32_log_shift = 645,
+	A64_BIC_32_log_shift = 646,
+	A64_ORR_32_log_shift = 647,
+	A64_ORN_32_log_shift = 648,
+	A64_EOR_32_log_shift = 649,
+	A64_EON_32_log_shift = 650,
+	A64_ANDS_32_log_shift = 651,
+	A64_BICS_32_log_shift = 652,
+	A64_AND_64_log_shift = 653,
+	A64_BIC_64_log_shift = 654,
+	A64_ORR_64_log_shift = 655,
+	A64_ORN_64_log_shift = 656,
+	A64_EOR_64_log_shift = 657,
+	A64_EON_64_log_shift = 658,
+	A64_ANDS_64_log_shift = 659,
+	A64_BICS_64_log_shift = 660,
+	A64_ADD_32_addsub_shift = 661,
+	A64_ADDS_32_addsub_shift = 662,
+	A64_SUB_32_addsub_shift = 663,
+	A64_SUBS_32_addsub_shift = 664,
+	A64_ADD_64_addsub_shift = 665,
+	A64_ADDS_64_addsub_shift = 666,
+	A64_SUB_64_addsub_shift = 667,
+	A64_SUBS_64_addsub_shift = 668,
+	A64_ADD_32_addsub_ext = 669,
+	A64_ADDS_32S_addsub_ext = 670,
+	A64_SUB_32_addsub_ext = 671,
+	A64_SUBS_32S_addsub_ext = 672,
+	A64_ADD_64_addsub_ext = 673,
+	A64_ADDS_64S_addsub_ext = 674,
+	A64_SUB_64_addsub_ext = 675,
+	A64_SUBS_64S_addsub_ext = 676,
+	A64_ADC_32_addsub_carry = 677,
+	A64_ADCS_32_addsub_carry = 678,
+	A64_SBC_32_addsub_carry = 679,
+	A64_SBCS_32_addsub_carry = 680,
+	A64_ADC_64_addsub_carry = 681,
+	A64_ADCS_64_addsub_carry = 682,
+	A64_SBC_64_addsub_carry = 683,
+	A64_SBCS_64_addsub_carry = 684,
+	A64_CCMN_32_condcmp_reg = 685,
+	A64_CCMP_32_condcmp_reg = 686,
+	A64_CCMN_64_condcmp_reg = 687,
+	A64_CCMP_64_condcmp_reg = 688,
+	A64_CCMN_32_condcmp_imm = 689,
+	A64_CCMP_32_condcmp_imm = 690,
+	A64_CCMN_64_condcmp_imm = 691,
+	A64_CCMP_64_condcmp_imm = 692,
+	A64_CSEL_32_condsel = 693,
+	A64_CSINC_32_condsel = 694,
+	A64_CSINV_32_condsel = 695,
+	A64_CSNEG_32_condsel = 696,
+	A64_CSEL_64_condsel = 697,
+	A64_CSINC_64_condsel = 698,
+	A64_CSINV_64_condsel = 699,
+	A64_CSNEG_64_condsel = 700,
+	A64_MADD_32A_dp_3src = 701,
+	A64_MSUB_32A_dp_3src = 702,
+	A64_MADD_64A_dp_3src = 703,
+	A64_MSUB_64A_dp_3src = 704,
+	A64_SMADDL_64WA_dp_3src = 705,
+	A64_SMSUBL_64WA_dp_3src = 706,
+	A64_SMULH_64_dp_3src = 707,
+	A64_UMADDL_64WA_dp_3src = 708,
+	A64_UMSUBL_64WA_dp_3src = 709,
+	A64_UMULH_64_dp_3src = 710,
+	A64_DUP_asisdone_only = 711,
+	A64_SUQADD_asisdmisc_R = 712,
+	A64_SQABS_asisdmisc_R = 713,
+	A64_CMGT_asisdmisc_Z = 714,
+	A64_CMEQ_asisdmisc_Z = 715,
+	A64_CMLT_asisdmisc_Z = 716,
+	A64_ABS_asisdmisc_R = 717,
+	A64_SQXTN_asisdmisc_N = 718,
+	A64_FCVTNS_asisdmisc_R = 719,
+	A64_FCVTMS_asisdmisc_R = 720,
+	A64_FCVTAS_asisdmisc_R = 721,
+	A64_SCVTF_asisdmisc_R = 722,
+	A64_FCMGT_asisdmisc_FZ = 723,
+	A64_FCMEQ_asisdmisc_FZ = 724,
+	A64_FCMLT_asisdmisc_FZ = 725,
+	A64_FCVTPS_asisdmisc_R = 726,
+	A64_FCVTZS_asisdmisc_R = 727,
+	A64_FRECPE_asisdmisc_R = 728,
+	A64_FRECPX_asisdmisc_R = 729,
+	A64_USQADD_asisdmisc_R = 730,
+	A64_SQNEG_asisdmisc_R = 731,
+	A64_CMGE_asisdmisc_Z = 732,
+	A64_CMLE_asisdmisc_Z = 733,
+	A64_NEG_asisdmisc_R = 734,
+	A64_SQXTUN_asisdmisc_N = 735,
+	A64_UQXTN_asisdmisc_N = 736,
+	A64_FCVTXN_asisdmisc_N = 737,
+	A64_FCVTNU_asisdmisc_R = 738,
+	A64_FCVTMU_asisdmisc_R = 739,
+	A64_FCVTAU_asisdmisc_R = 740,
+	A64_UCVTF_asisdmisc_R = 741,
+	A64_FCMGE_asisdmisc_FZ = 742,
+	A64_FCMLE_asisdmisc_FZ = 743,
+	A64_FCVTPU_asisdmisc_R = 744,
+	A64_FCVTZU_asisdmisc_R = 745,
+	A64_FRSQRTE_asisdmisc_R = 746,
+	A64_ADDP_asisdpair_only = 747,
+	A64_FMAXNMP_asisdpair_only_SD = 748,
+	A64_FADDP_asisdpair_only_SD = 749,
+	A64_FMAXP_asisdpair_only_SD = 750,
+	A64_FMINNMP_asisdpair_only_SD = 751,
+	A64_FMINP_asisdpair_only_SD = 752,
+	A64_SQDMLAL_asisddiff_only = 753,
+	A64_SQDMLSL_asisddiff_only = 754,
+	A64_SQDMULL_asisddiff_only = 755,
+	A64_SQADD_asisdsame_only = 756,
+	A64_SQSUB_asisdsame_only = 757,
+	A64_CMGT_asisdsame_only = 758,
+	A64_CMGE_asisdsame_only = 759,
+	A64_SSHL_asisdsame_only = 760,
+	A64_SQSHL_asisdsame_only = 761,
+	A64_SRSHL_asisdsame_only = 762,
+	A64_SQRSHL_asisdsame_only = 763,
+	A64_ADD_asisdsame_only = 764,
+	A64_CMTST_asisdsame_only = 765,
+	A64_SQDMULH_asisdsame_only = 766,
+	A64_FMULX_asisdsame_only = 767,
+	A64_FCMEQ_asisdsame_only = 768,
+	A64_FRECPS_asisdsame_only = 769,
+	A64_FRSQRTS_asisdsame_only = 770,
+	A64_UQADD_asisdsame_only = 771,
+	A64_UQSUB_asisdsame_only = 772,
+	A64_CMHI_asisdsame_only = 773,
+	A64_CMHS_asisdsame_only = 774,
+	A64_USHL_asisdsame_only = 775,
+	A64_UQSHL_asisdsame_only = 776,
+	A64_URSHL_asisdsame_only = 777,
+	A64_UQRSHL_asisdsame_only = 778,
+	A64_SUB_asisdsame_only = 779,
+	A64_CMEQ_asisdsame_only = 780,
+	A64_SQRDMULH_asisdsame_only = 781,
+	A64_FCMGE_asisdsame_only = 782,
+	A64_FACGE_asisdsame_only = 783,
+	A64_FABD_asisdsame_only = 784,
+	A64_FCMGT_asisdsame_only = 785,
+	A64_FACGT_asisdsame_only = 786,
+	A64_SSHR_asisdshf_R = 787,
+	A64_SSRA_asisdshf_R = 788,
+	A64_SRSHR_asisdshf_R = 789,
+	A64_SRSRA_asisdshf_R = 790,
+	A64_SHL_asisdshf_R = 791,
+	A64_SQSHL_asisdshf_R = 792,
+	A64_SQSHRN_asisdshf_N = 793,
+	A64_SQRSHRN_asisdshf_N = 794,
+	A64_SCVTF_asisdshf_C = 795,
+	A64_FCVTZS_asisdshf_C = 796,
+	A64_USHR_asisdshf_R = 797,
+	A64_USRA_asisdshf_R = 798,
+	A64_URSHR_asisdshf_R = 799,
+	A64_URSRA_asisdshf_R = 800,
+	A64_SRI_asisdshf_R = 801,
+	A64_SLI_asisdshf_R = 802,
+	A64_SQSHLU_asisdshf_R = 803,
+	A64_UQSHL_asisdshf_R = 804,
+	A64_SQSHRUN_asisdshf_N = 805,
+	A64_SQRSHRUN_asisdshf_N = 806,
+	A64_UQSHRN_asisdshf_N = 807,
+	A64_UQRSHRN_asisdshf_N = 808,
+	A64_UCVTF_asisdshf_C = 809,
+	A64_FCVTZU_asisdshf_C = 810,
+	A64_SQDMLAL_asisdelem_L = 811,
+	A64_SQDMLSL_asisdelem_L = 812,
+	A64_SQDMULL_asisdelem_L = 813,
+	A64_SQDMULH_asisdelem_R = 814,
+	A64_SQRDMULH_asisdelem_R = 815,
+	A64_FMLA_asisdelem_R_SD = 816,
+	A64_FMLS_asisdelem_R_SD = 817,
+	A64_FMUL_asisdelem_R_SD = 818,
+	A64_FMULX_asisdelem_R_SD = 819,
+	A64_TBL_asimdtbl_L1_1 = 820,
+	A64_TBX_asimdtbl_L1_1 = 821,
+	A64_TBL_asimdtbl_L2_2 = 822,
+	A64_TBX_asimdtbl_L2_2 = 823,
+	A64_TBL_asimdtbl_L3_3 = 824,
+	A64_TBX_asimdtbl_L3_3 = 825,
+	A64_TBL_asimdtbl_L4_4 = 826,
+	A64_TBX_asimdtbl_L4_4 = 827,
+	A64_UZP1_asimdperm_only = 828,
+	A64_TRN1_asimdperm_only = 829,
+	A64_ZIP1_asimdperm_only = 830,
+	A64_UZP2_asimdperm_only = 831,
+	A64_TRN2_asimdperm_only = 832,
+	A64_ZIP2_asimdperm_only = 833,
+	A64_EXT_asimdext_only = 834,
+	A64_DUP_asimdins_DV_v = 835,
+	A64_DUP_asimdins_DR_r = 836,
+	A64_SMOV_asimdins_W_w = 837,
+	A64_UMOV_asimdins_W_w = 838,
+	A64_INS_asimdins_IR_r = 839,
+	A64_SMOV_asimdins_X_x = 840,
+	A64_UMOV_asimdins_X_x = 841,
+	A64_INS_asimdins_IV_v = 842,
+	A64_REV64_asimdmisc_R = 843,
+	A64_REV16_asimdmisc_R = 844,
+	A64_SADDLP_asimdmisc_P = 845,
+	A64_SUQADD_asimdmisc_R = 846,
+	A64_CLS_asimdmisc_R = 847,
+	A64_CNT_asimdmisc_R = 848,
+	A64_SADALP_asimdmisc_P = 849,
+	A64_SQABS_asimdmisc_R = 850,
+	A64_CMGT_asimdmisc_Z = 851,
+	A64_CMEQ_asimdmisc_Z = 852,
+	A64_CMLT_asimdmisc_Z = 853,
+	A64_ABS_asimdmisc_R = 854,
+	A64_XTN_asimdmisc_N = 855,
+	A64_SQXTN_asimdmisc_N = 856,
+	A64_FCVTN_asimdmisc_N = 857,
+	A64_FCVTL_asimdmisc_L = 858,
+	A64_FRINTN_asimdmisc_R = 859,
+	A64_FRINTM_asimdmisc_R = 860,
+	A64_FCVTNS_asimdmisc_R = 861,
+	A64_FCVTMS_asimdmisc_R = 862,
+	A64_FCVTAS_asimdmisc_R = 863,
+	A64_SCVTF_asimdmisc_R = 864,
+	A64_FCMGT_asimdmisc_FZ = 865,
+	A64_FCMEQ_asimdmisc_FZ = 866,
+	A64_FCMLT_asimdmisc_FZ = 867,
+	A64_FABS_asimdmisc_R = 868,
+	A64_FRINTP_asimdmisc_R = 869,
+	A64_FRINTZ_asimdmisc_R = 870,
+	A64_FCVTPS_asimdmisc_R = 871,
+	A64_FCVTZS_asimdmisc_R = 872,
+	A64_URECPE_asimdmisc_R = 873,
+	A64_FRECPE_asimdmisc_R = 874,
+	A64_REV32_asimdmisc_R = 875,
+	A64_UADDLP_asimdmisc_P = 876,
+	A64_USQADD_asimdmisc_R = 877,
+	A64_CLZ_asimdmisc_R = 878,
+	A64_UADALP_asimdmisc_P = 879,
+	A64_SQNEG_asimdmisc_R = 880,
+	A64_CMGE_asimdmisc_Z = 881,
+	A64_CMLE_asimdmisc_Z = 882,
+	A64_NEG_asimdmisc_R = 883,
+	A64_SQXTUN_asimdmisc_N = 884,
+	A64_SHLL_asimdmisc_S = 885,
+	A64_UQXTN_asimdmisc_N = 886,
+	A64_FCVTXN_asimdmisc_N = 887,
+	A64_FRINTA_asimdmisc_R = 888,
+	A64_FRINTX_asimdmisc_R = 889,
+	A64_FCVTNU_asimdmisc_R = 890,
+	A64_FCVTMU_asimdmisc_R = 891,
+	A64_FCVTAU_asimdmisc_R = 892,
+	A64_UCVTF_asimdmisc_R = 893,
+	A64_NOT_asimdmisc_R = 894,
+	A64_RBIT_asimdmisc_R = 895,
+	A64_FCMGE_asimdmisc_FZ = 896,
+	A64_FCMLE_asimdmisc_FZ = 897,
+	A64_FNEG_asimdmisc_R = 898,
+	A64_FRINTI_asimdmisc_R = 899,
+	A64_FCVTPU_asimdmisc_R = 900,
+	A64_FCVTZU_asimdmisc_R = 901,
+	A64_URSQRTE_asimdmisc_R = 902,
+	A64_FRSQRTE_asimdmisc_R = 903,
+	A64_FSQRT_asimdmisc_R = 904,
+	A64_SADDLV_asimdall_only = 905,
+	A64_SMAXV_asimdall_only = 906,
+	A64_SMINV_asimdall_only = 907,
+	A64_ADDV_asimdall_only = 908,
+	A64_UADDLV_asimdall_only = 909,
+	A64_UMAXV_asimdall_only = 910,
+	A64_UMINV_asimdall_only = 911,
+	A64_FMAXNMV_asimdall_only_SD = 912,
+	A64_FMAXV_asimdall_only_SD = 913,
+	A64_FMINNMV_asimdall_only_SD = 914,
+	A64_FMINV_asimdall_only_SD = 915,
+	A64_SADDL_asimddiff_L = 916,
+	A64_SADDW_asimddiff_W = 917,
+	A64_SSUBL_asimddiff_L = 918,
+	A64_SSUBW_asimddiff_W = 919,
+	A64_ADDHN_asimddiff_N = 920,
+	A64_SABAL_asimddiff_L = 921,
+	A64_SUBHN_asimddiff_N = 922,
+	A64_SABDL_asimddiff_L = 923,
+	A64_SMLAL_asimddiff_L = 924,
+	A64_SQDMLAL_asimddiff_L = 925,
+	A64_SMLSL_asimddiff_L = 926,
+	A64_SQDMLSL_asimddiff_L = 927,
+	A64_SMULL_asimddiff_L = 928,
+	A64_SQDMULL_asimddiff_L = 929,
+	A64_PMULL_asimddiff_L = 930,
+	A64_UADDL_asimddiff_L = 931,
+	A64_UADDW_asimddiff_W = 932,
+	A64_USUBL_asimddiff_L = 933,
+	A64_USUBW_asimddiff_W = 934,
+	A64_RADDHN_asimddiff_N = 935,
+	A64_UABAL_asimddiff_L = 936,
+	A64_RSUBHN_asimddiff_N = 937,
+	A64_UABDL_asimddiff_L = 938,
+	A64_UMLAL_asimddiff_L = 939,
+	A64_UMLSL_asimddiff_L = 940,
+	A64_UMULL_asimddiff_L = 941,
+	A64_SHADD_asimdsame_only = 942,
+	A64_SQADD_asimdsame_only = 943,
+	A64_SRHADD_asimdsame_only = 944,
+	A64_SHSUB_asimdsame_only = 945,
+	A64_SQSUB_asimdsame_only = 946,
+	A64_CMGT_asimdsame_only = 947,
+	A64_CMGE_asimdsame_only = 948,
+	A64_SSHL_asimdsame_only = 949,
+	A64_SQSHL_asimdsame_only = 950,
+	A64_SRSHL_asimdsame_only = 951,
+	A64_SQRSHL_asimdsame_only = 952,
+	A64_SMAX_asimdsame_only = 953,
+	A64_SMIN_asimdsame_only = 954,
+	A64_SABD_asimdsame_only = 955,
+	A64_SABA_asimdsame_only = 956,
+	A64_ADD_asimdsame_only = 957,
+	A64_CMTST_asimdsame_only = 958,
+	A64_MLA_asimdsame_only = 959,
+	A64_MUL_asimdsame_only = 960,
+	A64_SMAXP_asimdsame_only = 961,
+	A64_SMINP_asimdsame_only = 962,
+	A64_SQDMULH_asimdsame_only = 963,
+	A64_ADDP_asimdsame_only = 964,
+	A64_FMAXNM_asimdsame_only = 965,
+	A64_FMLA_asimdsame_only = 966,
+	A64_FADD_asimdsame_only = 967,
+	A64_FMULX_asimdsame_only = 968,
+	A64_FCMEQ_asimdsame_only = 969,
+	A64_FMAX_asimdsame_only = 970,
+	A64_FRECPS_asimdsame_only = 971,
+	A64_AND_asimdsame_only = 972,
+	A64_BIC_asimdsame_only = 973,
+	A64_FMINNM_asimdsame_only = 974,
+	A64_FMLS_asimdsame_only = 975,
+	A64_FSUB_asimdsame_only = 976,
+	A64_FMIN_asimdsame_only = 977,
+	A64_FRSQRTS_asimdsame_only = 978,
+	A64_ORR_asimdsame_only = 979,
+	A64_ORN_asimdsame_only = 980,
+	A64_UHADD_asimdsame_only = 981,
+	A64_UQADD_asimdsame_only = 982,
+	A64_URHADD_asimdsame_only = 983,
+	A64_UHSUB_asimdsame_only = 984,
+	A64_UQSUB_asimdsame_only = 985,
+	A64_CMHI_asimdsame_only = 986,
+	A64_CMHS_asimdsame_only = 987,
+	A64_USHL_asimdsame_only = 988,
+	A64_UQSHL_asimdsame_only = 989,
+	A64_URSHL_asimdsame_only = 990,
+	A64_UQRSHL_asimdsame_only = 991,
+	A64_UMAX_asimdsame_only = 992,
+	A64_UMIN_asimdsame_only = 993,
+	A64_UABD_asimdsame_only = 994,
+	A64_UABA_asimdsame_only = 995,
+	A64_SUB_asimdsame_only = 996,
+	A64_CMEQ_asimdsame_only = 997,
+	A64_MLS_asimdsame_only = 998,
+	A64_PMUL_asimdsame_only = 999,
+	A64_UMAXP_asimdsame_only = 1000,
+	A64_UMINP_asimdsame_only = 1001,
+	A64_SQRDMULH_asimdsame_only = 1002,
+	A64_FMAXNMP_asimdsame_only = 1003,
+	A64_FADDP_asimdsame_only = 1004,
+	A64_FMUL_asimdsame_only = 1005,
+	A64_FCMGE_asimdsame_only = 1006,
+	A64_FACGE_asimdsame_only = 1007,
+	A64_FMAXP_asimdsame_only = 1008,
+	A64_FDIV_asimdsame_only = 1009,
+	A64_EOR_asimdsame_only = 1010,
+	A64_BSL_asimdsame_only = 1011,
+	A64_FMINNMP_asimdsame_only = 1012,
+	A64_FABD_asimdsame_only = 1013,
+	A64_FCMGT_asimdsame_only = 1014,
+	A64_FACGT_asimdsame_only = 1015,
+	A64_FMINP_asimdsame_only = 1016,
+	A64_BIT_asimdsame_only = 1017,
+	A64_BIF_asimdsame_only = 1018,
+	A64_MOVI_asimdimm_L_sl = 1019,
+	A64_ORR_asimdimm_L_sl = 1020,
+	A64_MOVI_asimdimm_L_hl = 1021,
+	A64_ORR_asimdimm_L_hl = 1022,
+	A64_MOVI_asimdimm_M_sm = 1023,
+	A64_MOVI_asimdimm_N_b = 1024,
+	A64_FMOV_asimdimm_S_s = 1025,
+	A64_MVNI_asimdimm_L_sl = 1026,
+	A64_BIC_asimdimm_L_sl = 1027,
+	A64_MVNI_asimdimm_L_hl = 1028,
+	A64_BIC_asimdimm_L_hl = 1029,
+	A64_MVNI_asimdimm_M_sm = 1030,
+	A64_MOVI_asimdimm_D_ds = 1031,
+	A64_MOVI_asimdimm_D2_d = 1032,
+	A64_FMOV_asimdimm_D2_d = 1033,
+	A64_SSHR_asimdshf_R = 1034,
+	A64_SSRA_asimdshf_R = 1035,
+	A64_SRSHR_asimdshf_R = 1036,
+	A64_SRSRA_asimdshf_R = 1037,
+	A64_SHL_asimdshf_R = 1038,
+	A64_SQSHL_asimdshf_R = 1039,
+	A64_SHRN_asimdshf_N = 1040,
+	A64_RSHRN_asimdshf_N = 1041,
+	A64_SQSHRN_asimdshf_N = 1042,
+	A64_SQRSHRN_asimdshf_N = 1043,
+	A64_SSHLL_asimdshf_L = 1044,
+	A64_SCVTF_asimdshf_C = 1045,
+	A64_FCVTZS_asimdshf_C = 1046,
+	A64_USHR_asimdshf_R = 1047,
+	A64_USRA_asimdshf_R = 1048,
+	A64_URSHR_asimdshf_R = 1049,
+	A64_URSRA_asimdshf_R = 1050,
+	A64_SRI_asimdshf_R = 1051,
+	A64_SLI_asimdshf_R = 1052,
+	A64_SQSHLU_asimdshf_R = 1053,
+	A64_UQSHL_asimdshf_R = 1054,
+	A64_SQSHRUN_asimdshf_N = 1055,
+	A64_SQRSHRUN_asimdshf_N = 1056,
+	A64_UQSHRN_asimdshf_N = 1057,
+	A64_UQRSHRN_asimdshf_N = 1058,
+	A64_USHLL_asimdshf_L = 1059,
+	A64_UCVTF_asimdshf_C = 1060,
+	A64_FCVTZU_asimdshf_C = 1061,
+	A64_SMLAL_asimdelem_L = 1062,
+	A64_SQDMLAL_asimdelem_L = 1063,
+	A64_SMLSL_asimdelem_L = 1064,
+	A64_SQDMLSL_asimdelem_L = 1065,
+	A64_MUL_asimdelem_R = 1066,
+	A64_SMULL_asimdelem_L = 1067,
+	A64_SQDMULL_asimdelem_L = 1068,
+	A64_SQDMULH_asimdelem_R = 1069,
+	A64_SQRDMULH_asimdelem_R = 1070,
+	A64_FMLA_asimdelem_R_SD = 1071,
+	A64_FMLS_asimdelem_R_SD = 1072,
+	A64_FMUL_asimdelem_R_SD = 1073,
+	A64_MLA_asimdelem_R = 1074,
+	A64_UMLAL_asimdelem_L = 1075,
+	A64_MLS_asimdelem_R = 1076,
+	A64_UMLSL_asimdelem_L = 1077,
+	A64_UMULL_asimdelem_L = 1078,
+	A64_FMULX_asimdelem_R_SD = 1079,
+	A64_SCVTF_S32_float2fix = 1080,
+	A64_UCVTF_S32_float2fix = 1081,
+	A64_FCVTZS_32S_float2fix = 1082,
+	A64_FCVTZU_32S_float2fix = 1083,
+	A64_SCVTF_D32_float2fix = 1084,
+	A64_UCVTF_D32_float2fix = 1085,
+	A64_FCVTZS_32D_float2fix = 1086,
+	A64_FCVTZU_32D_float2fix = 1087,
+	A64_SCVTF_S64_float2fix = 1088,
+	A64_UCVTF_S64_float2fix = 1089,
+	A64_FCVTZS_64S_float2fix = 1090,
+	A64_FCVTZU_64S_float2fix = 1091,
+	A64_SCVTF_D64_float2fix = 1092,
+	A64_UCVTF_D64_float2fix = 1093,
+	A64_FCVTZS_64D_float2fix = 1094,
+	A64_FCVTZU_64D_float2fix = 1095,
+	A64_FCVTNS_32S_float2int = 1096,
+	A64_FCVTNU_32S_float2int = 1097,
+	A64_SCVTF_S32_float2int = 1098,
+	A64_UCVTF_S32_float2int = 1099,
+	A64_FCVTAS_32S_float2int = 1100,
+	A64_FCVTAU_32S_float2int = 1101,
+	A64_FMOV_32S_float2int = 1102,
+	A64_FMOV_S32_float2int = 1103,
+	A64_FCVTPS_32S_float2int = 1104,
+	A64_FCVTPU_32S_float2int = 1105,
+	A64_FCVTMS_32S_float2int = 1106,
+	A64_FCVTMU_32S_float2int = 1107,
+	A64_FCVTZS_32S_float2int = 1108,
+	A64_FCVTZU_32S_float2int = 1109,
+	A64_FCVTNS_32D_float2int = 1110,
+	A64_FCVTNU_32D_float2int = 1111,
+	A64_SCVTF_D32_float2int = 1112,
+	A64_UCVTF_D32_float2int = 1113,
+	A64_FCVTAS_32D_float2int = 1114,
+	A64_FCVTAU_32D_float2int = 1115,
+	A64_FCVTPS_32D_float2int = 1116,
+	A64_FCVTPU_32D_float2int = 1117,
+	A64_FCVTMS_32D_float2int = 1118,
+	A64_FCVTMU_32D_float2int = 1119,
+	A64_FCVTZS_32D_float2int = 1120,
+	A64_FCVTZU_32D_float2int = 1121,
+	A64_FCVTNS_64S_float2int = 1122,
+	A64_FCVTNU_64S_float2int = 1123,
+	A64_SCVTF_S64_float2int = 1124,
+	A64_UCVTF_S64_float2int = 1125,
+	A64_FCVTAS_64S_float2int = 1126,
+	A64_FCVTAU_64S_float2int = 1127,
+	A64_FCVTPS_64S_float2int = 1128,
+	A64_FCVTPU_64S_float2int = 1129,
+	A64_FCVTMS_64S_float2int = 1130,
+	A64_FCVTMU_64S_float2int = 1131,
+	A64_FCVTZS_64S_float2int = 1132,
+	A64_FCVTZU_64S_float2int = 1133,
+	A64_FCVTNS_64D_float2int = 1134,
+	A64_FCVTNU_64D_float2int = 1135,
+	A64_SCVTF_D64_float2int = 1136,
+	A64_UCVTF_D64_float2int = 1137,
+	A64_FCVTAS_64D_float2int = 1138,
+	A64_FCVTAU_64D_float2int = 1139,
+	A64_FMOV_64D_float2int = 1140,
+	A64_FMOV_D64_float2int = 1141,
+	A64_FCVTPS_64D_float2int = 1142,
+	A64_FCVTPU_64D_float2int = 1143,
+	A64_FCVTMS_64D_float2int = 1144,
+	A64_FCVTMU_64D_float2int = 1145,
+	A64_FCVTZS_64D_float2int = 1146,
+	A64_FCVTZU_64D_float2int = 1147,
+	A64_FMOV_64VX_float2int = 1148,
+	A64_FMOV_V64I_float2int = 1149,
+	A64_FMOV_S_floatdp1 = 1150,
+	A64_FABS_S_floatdp1 = 1151,
+	A64_FNEG_S_floatdp1 = 1152,
+	A64_FSQRT_S_floatdp1 = 1153,
+	A64_FCVT_DS_floatdp1 = 1154,
+	A64_FCVT_HS_floatdp1 = 1155,
+	A64_FRINTN_S_floatdp1 = 1156,
+	A64_FRINTP_S_floatdp1 = 1157,
+	A64_FRINTM_S_floatdp1 = 1158,
+	A64_FRINTZ_S_floatdp1 = 1159,
+	A64_FRINTA_S_floatdp1 = 1160,
+	A64_FRINTX_S_floatdp1 = 1161,
+	A64_FRINTI_S_floatdp1 = 1162,
+	A64_FMOV_D_floatdp1 = 1163,
+	A64_FABS_D_floatdp1 = 1164,
+	A64_FNEG_D_floatdp1 = 1165,
+	A64_FSQRT_D_floatdp1 = 1166,
+	A64_FCVT_SD_floatdp1 = 1167,
+	A64_FCVT_HD_floatdp1 = 1168,
+	A64_FRINTN_D_floatdp1 = 1169,
+	A64_FRINTP_D_floatdp1 = 1170,
+	A64_FRINTM_D_floatdp1 = 1171,
+	A64_FRINTZ_D_floatdp1 = 1172,
+	A64_FRINTA_D_floatdp1 = 1173,
+	A64_FRINTX_D_floatdp1 = 1174,
+	A64_FRINTI_D_floatdp1 = 1175,
+	A64_FCVT_SH_floatdp1 = 1176,
+	A64_FCVT_DH_floatdp1 = 1177,
+	A64_FCMP_S_floatcmp = 1178,
+	A64_FCMP_SZ_floatcmp = 1179,
+	A64_FCMPE_S_floatcmp = 1180,
+	A64_FCMPE_SZ_floatcmp = 1181,
+	A64_FCMP_D_floatcmp = 1182,
+	A64_FCMP_DZ_floatcmp = 1183,
+	A64_FCMPE_D_floatcmp = 1184,
+	A64_FCMPE_DZ_floatcmp = 1185,
+	A64_FMOV_S_floatimm = 1186,
+	A64_FMOV_D_floatimm = 1187,
+	A64_FCCMP_S_floatccmp = 1188,
+	A64_FCCMPE_S_floatccmp = 1189,
+	A64_FCCMP_D_floatccmp = 1190,
+	A64_FCCMPE_D_floatccmp = 1191,
+	A64_FMUL_S_floatdp2 = 1192,
+	A64_FDIV_S_floatdp2 = 1193,
+	A64_FADD_S_floatdp2 = 1194,
+	A64_FSUB_S_floatdp2 = 1195,
+	A64_FMAX_S_floatdp2 = 1196,
+	A64_FMIN_S_floatdp2 = 1197,
+	A64_FMAXNM_S_floatdp2 = 1198,
+	A64_FMINNM_S_floatdp2 = 1199,
+	A64_FNMUL_S_floatdp2 = 1200,
+	A64_FMUL_D_floatdp2 = 1201,
+	A64_FDIV_D_floatdp2 = 1202,
+	A64_FADD_D_floatdp2 = 1203,
+	A64_FSUB_D_floatdp2 = 1204,
+	A64_FMAX_D_floatdp2 = 1205,
+	A64_FMIN_D_floatdp2 = 1206,
+	A64_FMAXNM_D_floatdp2 = 1207,
+	A64_FMINNM_D_floatdp2 = 1208,
+	A64_FNMUL_D_floatdp2 = 1209,
+	A64_FCSEL_S_floatsel = 1210,
+	A64_FCSEL_D_floatsel = 1211,
+	A64_FMADD_S_floatdp3 = 1212,
+	A64_FMSUB_S_floatdp3 = 1213,
+	A64_FNMADD_S_floatdp3 = 1214,
+	A64_FNMSUB_S_floatdp3 = 1215,
+	A64_FMADD_D_floatdp3 = 1216,
+	A64_FMSUB_D_floatdp3 = 1217,
+	A64_FNMADD_D_floatdp3 = 1218,
+	A64_FNMSUB_D_floatdp3 = 1219,
+	A64_ID_NUM = 1220
 } A64DecodeId;
 
 extern const char *const a64_decode_names[A64_ID_NUM];
@@ -1280,6 +1452,30 @@ static inline uint32_t a64_TBNZ_only_testbranch_b5(uint32_t insn) { return (insn
 static inline uint32_t a64_TBNZ_only_testbranch_b40(uint32_t insn) { return (insn >> 19) & 0x1FU; }
 static inline uint32_t a64_TBNZ_only_testbranch_imm14(uint32_t insn) { return (insn >> 5) & 0x3FFFU; }
 static inline uint32_t a64_TBNZ_only_testbranch_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASP_CP32_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASP_CP32_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASP_CP32_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASPL_CP32_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASPL_CP32_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASPL_CP32_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASPA_CP32_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASPA_CP32_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASPA_CP32_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASPAL_CP32_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASPAL_CP32_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASPAL_CP32_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASP_CP64_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASP_CP64_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASP_CP64_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASPL_CP64_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASPL_CP64_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASPL_CP64_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASPA_CP64_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASPA_CP64_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASPA_CP64_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASPAL_CP64_comswappr_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASPAL_CP64_comswappr_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASPAL_CP64_comswappr_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
 static inline uint32_t a64_ST4_asisdlse_R4_Q(uint32_t insn) { return (insn >> 30) & 0x1U; }
 static inline uint32_t a64_ST4_asisdlse_R4_size(uint32_t insn) { return (insn >> 10) & 0x3U; }
 static inline uint32_t a64_ST4_asisdlse_R4_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
@@ -2038,6 +2234,54 @@ static inline uint32_t a64_STLR_SL64_ldstord_Rn(uint32_t insn) { return (insn >>
 static inline uint32_t a64_STLR_SL64_ldstord_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
 static inline uint32_t a64_LDAR_LR64_ldstord_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
 static inline uint32_t a64_LDAR_LR64_ldstord_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASB_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASB_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASB_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASLB_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASLB_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASLB_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASAB_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASAB_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASAB_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASALB_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASALB_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASALB_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASH_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASH_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASH_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASLH_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASLH_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASLH_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASAH_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASAH_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASAH_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASALH_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASALH_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASALH_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CAS_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CAS_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CAS_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASL_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASL_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASL_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASA_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASA_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASA_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASAL_C32_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASAL_C32_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASAL_C32_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CAS_C64_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CAS_C64_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CAS_C64_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASL_C64_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASL_C64_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASL_C64_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASA_C64_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASA_C64_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASA_C64_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_CASAL_C64_comswap_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_CASAL_C64_comswap_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_CASAL_C64_comswap_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
 static inline uint32_t a64_LDR_32_loadlit_imm19(uint32_t insn) { return (insn >> 5) & 0x7FFFFU; }
 static inline uint32_t a64_LDR_32_loadlit_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
 static inline uint32_t a64_LDR_S_loadlit_imm19(uint32_t insn) { return (insn >> 5) & 0x7FFFFU; }
@@ -2473,6 +2717,446 @@ static inline uint32_t a64_STR_D_ldst_immpre_Rt(uint32_t insn) { return (insn >>
 static inline uint32_t a64_LDR_D_ldst_immpre_imm9(uint32_t insn) { return (insn >> 12) & 0x1FFU; }
 static inline uint32_t a64_LDR_D_ldst_immpre_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
 static inline uint32_t a64_LDR_D_ldst_immpre_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPLB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPLB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPLB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPAB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPAB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPAB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDAPRB_32L_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDAPRB_32L_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPALB_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPALB_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPALB_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPLH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPLH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPLH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPAH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPAH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPAH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDAPRH_32L_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDAPRH_32L_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPALH_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPALH_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPALH_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADD_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADD_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADD_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLR_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLR_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLR_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEOR_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEOR_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEOR_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSET_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSET_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSET_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAX_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAX_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAX_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMIN_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMIN_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMIN_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAX_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAX_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAX_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMIN_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMIN_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMIN_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWP_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWP_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWP_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPA_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPA_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPA_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDAPR_32L_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDAPR_32L_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPAL_32_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPAL_32_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPAL_32_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADD_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADD_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADD_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLR_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLR_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLR_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEOR_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEOR_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEOR_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSET_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSET_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSET_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAX_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAX_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAX_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMIN_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMIN_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMIN_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAX_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAX_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAX_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMIN_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMIN_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMIN_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWP_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWP_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWP_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPA_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPA_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPA_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDAPR_64L_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDAPR_64L_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDADDAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDADDAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDADDAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDCLRAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDCLRAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDCLRAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDEORAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDEORAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDEORAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSETAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSETAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSETAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMAXAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDSMINAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDSMINAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDSMINAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMAXAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_LDUMINAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_LDUMINAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_LDUMINAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
+static inline uint32_t a64_SWPAL_64_memop_Rs(uint32_t insn) { return (insn >> 16) & 0x1FU; }
+static inline uint32_t a64_SWPAL_64_memop_Rn(uint32_t insn) { return (insn >> 5) & 0x1FU; }
+static inline uint32_t a64_SWPAL_64_memop_Rt(uint32_t insn) { return (insn >> 0) & 0x1FU; }
 static inline uint32_t a64_STRB_32B_ldst_regoff_Rm(uint32_t insn) { return (insn >> 16) & 0x1FU; }
 static inline uint32_t a64_STRB_32B_ldst_regoff_option(uint32_t insn) { return (insn >> 13) & 0x7U; }
 static inline uint32_t a64_STRB_32B_ldst_regoff_S(uint32_t insn) { return (insn >> 12) & 0x1U; }

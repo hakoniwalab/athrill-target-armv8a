@@ -13,6 +13,8 @@
 
 Std_ReturnType armv8a_memory_read_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 *value);
 Std_ReturnType armv8a_memory_write_slow(TargetCoreType *core, uint64 address, uint32 size, A64AccessType type, uint64 value);
+Std_ReturnType A64MemAtomic(TargetCoreType *core, uint64 address, uint32 size, A64MemAtomicOp op,
+	const uint64 operand[2], const uint64 expected[2], uint64 old[2]);
 
 /* A descriptor of a translation table (athrill-arm-common's walk) */
 Std_ReturnType A64PhysicalRead64(TargetCoreType *core, uint64 address, uint64 *value);

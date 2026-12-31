@@ -6,6 +6,9 @@
 
 #include "target_cpu.h"
 
+#define ARMV8A_A76_ISAR0 0x00210000U	/* Atomic = 2, CRC32 = 1 */
+#define ARMV8A_A76_ISAR1 0x00100000U	/* LRCPC = 1 */
+
 /*
  * The state after reset. The core starts at EL2, as the Raspberry Pi 4's
  * firmware hands it to the kernel.

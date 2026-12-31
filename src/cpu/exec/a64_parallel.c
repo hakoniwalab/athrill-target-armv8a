@@ -7,7 +7,7 @@
  * so the host's order holds where the guest has no rule. For the rules there is
  * the host's barrier
  * - in DMB, DSB, ISB and ERET;
- * - after LDAR, before STLR, and also after STLR and each store-exclusive, as a
+ * - after LDAR and LDAPR, before STLR, and also after STLR and each store-exclusive, as a
  *   later LDAR may not come before them. LDAR itself then needs nothing before it.
  * Whatever makes the core stop orders everything: the threads wait for each
  * other. That is so for devices, TLBI and new code (armv8a_is_parallel()).
@@ -16,6 +16,9 @@
  * the load found, and then write: another thread may write in between. Here
  * both are one atomic operation of the host. And the monitor keeps the very
  * value the program got, not one read a second time.
+ *
+ * LSE uses A64MemAtomic() in armv8a_memory.c, with the same host operations
+ * and a barrier afterwards as for a store-exclusive.
  *
  * Where that is not enough (a device, no entry in the TLB, a page with
  * translated code), the core stops, and the usual executor does it while the
@@ -56,58 +59,6 @@ static Std_ReturnType run_usual(TargetCoreType *core, uint32 insn)
 {
 	return a64_generated_executors[a64_decode(insn)](core, insn);
 }
-
-/* ------------------------------------------------------------------ */
-/* The host's memory */
-
-/*
- * The same for 16 bytes, with the host's own instructions: compilers call a
- * library for them, and it may use a lock that other accesses do not know.
- */
-#if defined(__aarch64__)
-#define HAS_SWAP_16 1
-
-static std_bool compare_and_swap_16(uint8 *host, const uint64 expected[2], const uint64 value[2])
-{
-	uint64 low;
-	uint64 high;
-	uint32 failed;
-
-	do {
-		__asm__ volatile("ldaxp %0, %1, [%2]" : "=&r"(low), "=&r"(high) : "r"(host) : "memory");
-		if ((low != expected[0]) || (high != expected[1])) {
-			__asm__ volatile("clrex");
-			return FALSE;
-		}
-		__asm__ volatile("stlxp %w0, %1, %2, [%3]" : "=&r"(failed) : "r"(value[0]), "r"(value[1]), "r"(host) : "memory");
-	} while (failed != 0U);
-	return TRUE;
-}
-#elif defined(__x86_64__)
-#define HAS_SWAP_16 1
-
-static std_bool compare_and_swap_16(uint8 *host, const uint64 expected[2], const uint64 value[2])
-{
-	uint64 low = expected[0];
-	uint64 high = expected[1];
-	uint8 swapped;
-
-	__asm__ volatile("lock cmpxchg16b %1\n\tsete %0"
-		: "=q"(swapped), "+m"(*(uint8 (*)[16])host), "+a"(low), "+d"(high)
-		: "b"(value[0]), "c"(value[1]) : "cc", "memory");
-	return swapped != 0U;
-}
-#else
-#define HAS_SWAP_16 0
-
-static std_bool compare_and_swap_16(uint8 *host, const uint64 expected[2], const uint64 value[2])
-{
-	(void)host;
-	(void)expected;
-	(void)value;
-	return FALSE;
-}
-#endif
 
 /* ------------------------------------------------------------------ */
 /* The instructions */
@@ -208,7 +159,7 @@ static Std_ReturnType exec_barrier(TargetCoreType *core, uint32 insn)
 	return STD_E_OK;
 }
 
-/* LDAR and ERET: what follows is read later. */
+/* LDAR, LDAPR and ERET: what follows is read later. */
 static Std_ReturnType exec_then_barrier(TargetCoreType *core, uint32 insn)
 {
 	Std_ReturnType err = run_usual(core, insn);
@@ -239,6 +190,10 @@ A64Executor a64_find_parallel_executor(A64DecodeId id)
 	case A64_LDARH_LR32_ldstord:
 	case A64_LDAR_LR32_ldstord:
 	case A64_LDAR_LR64_ldstord:
+	case A64_LDAPRB_32L_memop:
+	case A64_LDAPRH_32L_memop:
+	case A64_LDAPR_32L_memop:
+	case A64_LDAPR_64L_memop:
 	case A64_ERET_64E_branch_reg:
 		return exec_then_barrier;
 	case A64_STLRB_SL32_ldstord:

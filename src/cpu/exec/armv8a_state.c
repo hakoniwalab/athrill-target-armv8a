@@ -48,8 +48,23 @@ static void processor_state(CpuRegisterType *reg, const AthrillStateIo *io)
 	}
 }
 
-static void registers(CpuRegisterType *reg, const AthrillStateIo *io)
+/* Each field is a separate feature level. An older state can advertise less. */
+static std_bool newer_features(uint64 saved, uint64 supported)
 {
+	while (saved != 0U) {
+		if ((saved & 0xFU) > (supported & 0xFU)) {
+			return TRUE;
+		}
+		saved >>= 4U;
+		supported >>= 4U;
+	}
+	return FALSE;
+}
+
+static void registers(TargetCoreType *core, const AthrillStateIo *io)
+{
+	CpuRegisterType *reg = &core->reg;
+	std_bool newer = FALSE;
 	uint32 i;
 
 	for (i = 0U; i < 31U; i++) {
@@ -71,6 +86,15 @@ static void registers(CpuRegisterType *reg, const AthrillStateIo *io)
 		if ((i == A64_SYSREG_PMSELR_EL0) && (value > PMSELR_LAST)) {
 			io->refuse(io->context, "invalid event counter");	/* it selects among system[] */
 		}
+		if ((io->mode == ATHRILL_STATE_CHECK) && (core->processor == ARMV8A_CORTEX_A76)) {
+			if (((i == A64_SYSREG_ID_AA64ISAR0_EL1) && newer_features(value, ARMV8A_A76_ISAR0))
+				|| ((i == A64_SYSREG_ID_AA64ISAR1_EL1) && newer_features(value, ARMV8A_A76_ISAR1))) {
+				newer = TRUE;
+			}
+		}
+	}
+	if (newer) {
+		io->refuse(io->context, "Cortex-A76 ID_AA64ISAR0 or ID_AA64ISAR1 requires a newer Athrill");
 	}
 }
 
@@ -153,7 +177,7 @@ void armv8a_core_state(TargetCoreType *core, const MpuAddressMapType *map, const
 	if ((io->mode == ATHRILL_STATE_ASK) && (core->fault != NULL)) {
 		io->refuse(io->context, "the core has stopped");
 	}
-	registers(&core->reg, io);
+	registers(core, io);
 	ATHRILL_STATE_U64(io, core, instructions);
 	ATHRILL_STATE_U64(io, core, vector);
 	ATHRILL_STATE_BOOL(io, core, event);

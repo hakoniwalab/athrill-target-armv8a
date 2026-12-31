@@ -16,7 +16,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GIC, CLOCK, GPIO, LIGHT_SENSORS, PWM, BODY, LOCAL_INTERRUPTS, DMA, USB, RP1, RP1_GPIO, RP1_DMA, RP1_PWM = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13	# the phandles
+GIC, CLOCK, GPIO, LIGHT_SENSORS, PWM, BODY, LOCAL_INTERRUPTS, DMA, USB, RP1, RP1_GPIO, RP1_DMA, RP1_PWM, RADIO_GPIO = range(1, 15)	# the phandles
 EMMC_CLOCK = 10
 SPI, PPI, LEVEL_HIGH, LEVEL_LOW = 0, 1, 4, 0xF08
 
@@ -557,6 +557,35 @@ def raspi5_board():
             "reg": [high, 0x00FFF000, 0, 0x260, high, 0x00FFF400, 0, 0x200],
             "interrupts": [SPI, 273, LEVEL_HIGH],
             "card": {"compatible": ("zephyr,sdmmc-disk",)},
+        },
+        "interrupt-controller@107d508400": {		# of the next GPIO, whose pins nobody changes: it has no events
+            "compatible": ("athrill,register-block",),
+            "reg": [high, 0x7D508400, 0, 0x10],
+        },
+        "gpio@107d508500": {		# the radio's power on the pins 28 (Wi-Fi) and 29 (Bluetooth)
+            "compatible": ("brcm,brcmstb-gpio",),
+            "reg": [high, 0x7D508500, 0, 0x40],
+            "gpio-controller": [],
+            "#gpio-cells": [2],
+            "brcm,gpio-bank-widths": [32, 4],
+            "phandle": [RADIO_GPIO],
+        },
+        "mmc@1001100000": {
+            "compatible": ("brcm,bcm2712-sdhci",),
+            "reg": [high, 0x01100000, 0, 0x260, high, 0x01100400, 0, 0x200],
+            "interrupts": [SPI, 274, LEVEL_HIGH],
+            "card": {"compatible": ("athrill,sdio-card",), "athrill,chip": [43455]},
+        },
+        "serial@107d50c000": {
+            "compatible": ("brcm,bcm7271-uart",),
+            "reg": [high, 0x7D50C000, 0, 0x20],
+            "interrupts": [SPI, 276, LEVEL_HIGH],
+            "clock-frequency": [96000000],
+            "bluetooth": {
+                "compatible": ("brcm,bcm43438-bt",),
+                "athrill,chip": [43455],
+                "shutdown-gpios": [RADIO_GPIO, 29, 0],
+            },
         },
     }
 

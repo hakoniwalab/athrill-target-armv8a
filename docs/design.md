@@ -6,7 +6,8 @@
    instructions keep their executor after the first time, as long as the word
    in memory is the same.
 2. `src/cpu/decoder/` (generated) names the instruction and gives its fields.
-3. `src/cpu/exec/a64_gen.c` (generated from `tools/glue_table.py` and `tools/glue_table_fp.py`) turns the
+3. `src/cpu/exec/a64_gen.c` (generated from `tools/glue_table.py`, `tools/glue_table_fp.py` and
+   `tools/glue_table_a76.py`) turns the
    fields into the inputs of the instruction's pseudo-code. Every instruction
    of the decoder has an executor; the generator checks it.
    `src/cpu/exec/a64_exec.c` has the few executors written by hand.
@@ -19,6 +20,15 @@ with one entry every 2 bytes, made when the first such instruction runs on the
 page (`src/cpu/exec/aarch32_exec.c`).
 
 One instruction takes one clock.
+
+The Cortex-A53, Cortex-A72 and Cortex-A76 share the A64 decoder. The executors
+check the core's features before running an instruction. Only the Cortex-A76
+has LSE and LDAPR. The JIT calls the executors for both.
+
+`arm_common/a64_pseudo_atomic.h` calls `A64MemAtomic()` in `src/cpu/exec/armv8a_memory.c`
+for LSE. When cores take turns, it checks both permissions and updates memory
+in one instruction. With parallel cores it uses the host compare and swap
+operations in `armv8a_atomic.h`, shared with the exclusive stores in `a64_parallel.c`.
 
 ## The JIT
 
@@ -269,8 +279,9 @@ does not allow SETEND.
 
 The decoder comes from Arm's open-source package
 `AARCHMRS_OPENSOURCE_A_profile_FAT-2026-09` (BSD 3-clause), with the rules of
-a Cortex-A72 (`rules_armv8a.py` in athrill-arm-common: Armv8.0-A, floating
-point, SIMD and CRC32). The package is not kept here:
+`rules_armv8a.py` in athrill-arm-common. These cover Armv8.0-A, floating
+point, SIMD and CRC32, plus LSE and LRCPC for the Cortex-A76. The package is
+not kept here:
 
 ```bash
 python3 ../athrill-arm-common/tools/generate_a64_decoder.py armv8a <Instructions.json> AARCHMRS_OPENSOURCE_A_profile_FAT-2026-09 src/cpu/decoder

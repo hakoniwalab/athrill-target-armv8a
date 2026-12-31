@@ -20,6 +20,8 @@ Board = namedtuple("Board", (
     "added",			# overlays beside what config.txt asks for
     "clocks",			# (node, Hz) as set by the firmware
     "cable",			# the setting for the port of its Ethernet's cable
+    "wifi",			# the slot of the Wi-Fi chip: in the card's Devicetree and in ours
+    "bluetooth",		# the UART of the Bluetooth chip, the same
 ))
 
 ADDED = (("disable-bt", ()), ("w5500", ()))		# the UART for the console; the Ethernet chip
@@ -39,6 +41,8 @@ ZERO2W = Board(
     added=ADDED,
     clocks=(),
     cable="DEVICE_CONFIG_W5500_TCP_PORT",
+    wifi=("/soc/mmcnr@7e300000", "/mmcnr@3f300000"),
+    bluetooth=("/soc/serial@7e201000", "/serial@3f201000"),
 )
 PI4 = Board(
     title="Raspberry Pi 4",
@@ -55,6 +59,8 @@ PI4 = Board(
     added=ADDED,
     clocks=(),
     cable="DEVICE_CONFIG_W5500_TCP_PORT",
+    wifi=("/soc/mmcnr@7e300000", None),
+    bluetooth=("/soc/serial@7e201000", None),
 )
 PI5 = Board(
     title="Raspberry Pi 5",
@@ -66,10 +72,12 @@ PI5 = Board(
     memory=0x3F800000,				# 1 GiB less 8 MiB
     start="start-pi5.bin",
     missing=("interrupt-controller@7d517000",),
-    options=(),
+    options=("wifi", "bluetooth"),
     console="ttyAMA10",
     added=(),
     clocks=(("/clocks/clk-uart", 44236800),),
     cable="DEVICE_CONFIG_ETHERNET_TCP_PORT",
+    wifi=("/axi/mmc@1100000", "/mmc@1001100000"),
+    bluetooth=("/soc@107c000000/serial@7d50c000", "/serial@107d50c000"),
 )
 BOARDS = {"zero2w": ZERO2W, "pi4": PI4, "pi5": PI5}

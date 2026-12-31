@@ -6,6 +6,7 @@ python3 test/raspberry_pi_os/snapshot_wireless.py build/athrill3 pi/card.img --b
 
 The machines connect by Bluetooth LE, exchange packets, disconnect and scan, again and again. Each sends frames over Wi-Fi to
 the access point of its chip and scans, asks its USB keyboard who it is, and draws on the screen, which nobody looks at.
+With --board pi5 they are two Raspberry Pi 5, whose USB and screen are not there.
 The image is only read: each machine starts a copy with a script instead of systemd.
 SPDX-License-Identifier: MIT
 """
@@ -30,7 +31,7 @@ python3 /mnt/work.py; exec sleep 1000
 WORK = """import ctypes,fcntl,glob,os,socket,struct,subprocess,threading,time
 n=NUMBER
 peer=bytes.fromhex('PEER')
-done=[0,0,0,0]
+done=[0]*len('WORKS'.split(','))
 
 class Radio:
     # The whole controller for this program, HCI_CHANNEL_USER
@@ -134,9 +135,10 @@ def screen():
         done[3]+=1
         time.sleep(0.003)
 time.sleep(max(0,START-time.monotonic()))
-for work in (bluetooth,wifi,scan,usb,screen):
+works=(WORKS,scan)
+for work in works:
     threading.Thread(target=work,daemon=True).start()
-while threading.active_count()==6:
+while threading.active_count()==1+len(works):
     print('DONE',n,*done,flush=True)
     time.sleep(0.05)
 print('STOPPED',flush=True)
@@ -175,6 +177,7 @@ def is_connected(data):
 
 class Wireless(snapshot.Machines):
     WORK = "Bluetooth, Wi-Fi, USB, screen"
+    WORKS = "bluetooth,wifi,usb,screen"
     USED = {
         "brcm,bcm43438-bt": is_connected,
         "brcm,bcm2835-sdhci": lambda data: any(data[67:71]),		# length of the transfer
@@ -196,21 +199,32 @@ class Wireless(snapshot.Machines):
         card = work / "card.img"
         boot.card.copy_image(str(self.options.image), str(card), self.options.image.stat().st_size)
         peer = boot.seed_address(2 - number, "bluetooth")[::-1]		# HCI has it in this order
-        code = WORK.replace("NUMBER", str(number)).replace("PEER", peer.hex()).replace("START", str(START))
+        code = WORK.replace("NUMBER", str(number)).replace("PEER", peer.hex()).replace("START", str(START)).replace("WORKS", self.WORKS)
         with boot.card.BootPartition(card, writable=True) as partition:
             partition.add_file("bt.sh", SCRIPT.encode())
             partition.add_file("work.py", code.encode())
-        board = boot.Devicetree(boot.board_blob(True))
+        board = boot.Devicetree(boot.board_blob(True, self.MODEL))
         with boot.card.BootPartition(card) as partition:
-            program = boot.make_program(partition, screen=True, serial_init=INIT, seed=number + 1, bluetooth=True, board=board,
-                                        wifi=True, ethernet=False)
-        board.node("/serial@3f201000/bluetooth").set_text("athrill,bus", "air")
+            program = boot.make_program(partition, screen="screen" in self.MODEL.options, serial_init=INIT, seed=number + 1, bluetooth=True, board=board,
+                                        wifi=True, ethernet=False, model=self.MODEL)
+        board.node(self.MODEL.bluetooth[1] + "/bluetooth").set_text("athrill,bus", "air")
         (work / "system.elf").write_bytes(program)
         (work / "board.dtb").write_bytes(board.to_bytes())
         (work / "device.txt").write_text(
             f"DEVICE_CPU_FREQ {boot.CPU_MHZ}\nDEBUG_FUNC_ENABLE_SKIP_CLOCK 1\nDEVICE_CONFIG_ARMV8A_JIT 1\n"
-            f"DEVICE_CONFIG_DEVICE_TREE {work / 'board.dtb'}\nDEVICE_CONFIG_SDCARD_IMAGE {card}\n")
+            f"DEVICE_CONFIG_CONSOLE_STDIN 0\nDEVICE_CONFIG_DEVICE_TREE {work / 'board.dtb'}\nDEVICE_CONFIG_SDCARD_IMAGE {card}\n")
+
+
+class Pi5(Wireless):
+    MODEL = boot.boards.PI5
+    WORK = "Bluetooth, Wi-Fi"
+    WORKS = "bluetooth,wifi"
+    USED = {
+        **{name: Wireless.USED[name] for name in ("brcm,bcm43438-bt", "athrill,sdio-card")},
+        "brcm,bcm2712-sdhci": lambda data: any(a & b for a, b in zip(data[40:44], data[48:52])),		# an interrupt
+        "brcm,bcm7271-uart": lambda data: data[33] or any(data[47:55]),		# an interrupt, characters in the FIFOs
+    }
 
 
 if __name__ == "__main__":
-    snapshot.main(__doc__, Wireless, START)
+    snapshot.main(__doc__, {"zero2w": Wireless, "pi5": Pi5}, START)

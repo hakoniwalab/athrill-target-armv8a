@@ -3,6 +3,7 @@
  * the exceptions.
  */
 #include "armv8a_memory.h"
+#include "armv8a_atomic.h"
 #include "a64_jit.h"
 #include "arm_common/a64_pseudo_mmu.h"
 #include "bus.h"
@@ -347,6 +348,155 @@ Std_ReturnType armv8a_memory_write_slow(TargetCoreType *core, uint64 address, ui
 		return err;
 	}
 	return write_parts(core, address, size, parts, count, value);
+}
+
+/* Signed comparisons use the sign bit of the memory operand. */
+static uint64 atomic_result(A64MemAtomicOp op, uint32 size, uint64 old, uint64 operand)
+{
+	uint64 sign = 1ULL << (size * 8U - 1U);
+
+	switch (op) {
+	case A64MemAtomic_ADD:
+		return old + operand;
+	case A64MemAtomic_CLR:
+		return old & ~operand;
+	case A64MemAtomic_EOR:
+		return old ^ operand;
+	case A64MemAtomic_SET:
+		return old | operand;
+	case A64MemAtomic_SMAX:
+		return ((old ^ sign) > (operand ^ sign)) ? old : operand;
+	case A64MemAtomic_SMIN:
+		return ((old ^ sign) < (operand ^ sign)) ? old : operand;
+	case A64MemAtomic_UMAX:
+		return (old > operand) ? old : operand;
+	case A64MemAtomic_UMIN:
+		return (old < operand) ? old : operand;
+	default:	/* SWP or a successful CAS */
+		return operand;
+	}
+}
+
+/* Two loads may see different writes. Even a failed CASP must confirm
+ * the pair it returns, by swapping it for itself. */
+static void atomic_pair(uint8 *host, const uint64 operand[2], const uint64 expected[2], uint64 old[2])
+{
+	const uint64 *value;
+
+	do {
+		old[0] = armv8a_atomic_load(host, 8U);
+		old[1] = armv8a_atomic_load(host + 8U, 8U);
+		value = ((old[0] == expected[0]) && (old[1] == expected[1])) ? operand : old;
+	} while (!compare_and_swap_16(host, old, value));
+}
+
+static void atomic_word(uint8 *host, uint32 size, A64MemAtomicOp op, uint64 operand, uint64 expected, uint64 *old)
+{
+	uint64 value;
+
+	do {
+		*old = armv8a_atomic_load(host, size);
+		if ((op == A64MemAtomic_CAS) && (*old != expected)) {
+			return;
+		}
+		value = atomic_result(op, size, *old, operand);
+	} while (!armv8a_compare_and_swap(host, size, *old, value));
+}
+
+static Std_ReturnType parallel_atomic(TargetCoreType *core, uint64 address, uint32 size, A64MemAtomicOp op,
+	const uint64 operand[2], const uint64 expected[2], uint64 old[2])
+{
+	uint8 *host = armv8a_memory_pointer(core, address, size, A64AccessType_NORMAL, FALSE);
+
+	if ((host == NULL) || (host != armv8a_memory_pointer(core, address, size, A64AccessType_NORMAL, TRUE))
+		|| ((size == 16U) && (HAS_SWAP_16 == 0))) {
+		return ARMV8A_E_ORDER;
+	}
+	if (size == 16U) {
+		atomic_pair(host, operand, expected, old);
+	}
+	else {
+		old[1] = 0U;
+		atomic_word(host, size, op, operand[0], expected[0], &old[0]);
+	}
+	__atomic_thread_fence(__ATOMIC_SEQ_CST);
+	return STD_E_OK;
+}
+
+/* An aligned atomic access fits in one page. Check both permissions even
+ * for a compare that fails, before reading the data or calling the bus. */
+static Std_ReturnType atomic_prepare(TargetCoreType *core, uint64 address, uint32 size, PartType *part, std_bool *writable)
+{
+	uint32 el = core->reg.pstate.el;
+	Armv8aTlbEntry *entry;
+	uint32 fault;
+
+	fault = look_up(core, el, address, A64Permission_READ, &entry);
+	if (fault != A64_FSC_NONE) {
+		return a64_data_abort(core, address, fault, FALSE);
+	}
+	fault = look_up(core, el, address, A64Permission_WRITE, &entry);
+	if (fault != A64_FSC_NONE) {
+		return a64_data_abort(core, address, fault, TRUE);
+	}
+	set_tags(entry);
+	part->physical = entry->physical + (address & ARMV8A_PAGE_MASK);
+	if ((entry->page & ARMV8A_TLB_DEVICE) != 0U) {
+		return a64_data_abort(core, address, A64_FSC_UNSUPPORTED_ATOMIC, FALSE);
+	}
+	if ((entry->page & ARMV8A_TLB_MEMORY) != 0U) {
+		part->data = (uint8 *)(uintptr_t)(address + entry->host);
+		*writable = (entry->page & ARMV8A_TLB_WRITABLE) != 0U;
+	}
+	else {
+		/* A region of RAM or ROM may cover only part of the page. */
+		part->data = host_memory(core, part->physical, size, writable);
+		if (part->data == NULL) {
+			return a64_data_abort(core, address, A64_FSC_UNSUPPORTED_ATOMIC, FALSE);
+		}
+	}
+	return STD_E_OK;
+}
+
+Std_ReturnType A64MemAtomic(TargetCoreType *core, uint64 address, uint32 size, A64MemAtomicOp op,
+	const uint64 operand[2], const uint64 expected[2], uint64 old[2])
+{
+	PartType part;
+	std_bool writable;
+	uint32 bytes = (size == 16U) ? 8U : size;
+	uint64 value;
+	Std_ReturnType err;
+
+	if ((address & (size - 1U)) != 0U) {
+		return a64_data_abort(core, address, A64_FSC_ALIGNMENT, FALSE);
+	}
+	if (armv8a_is_parallel(core)) {
+		return parallel_atomic(core, address, size, op, operand, expected, old);
+	}
+	err = atomic_prepare(core, address, size, &part, &writable);
+	if (err != STD_E_OK) {
+		return err;
+	}
+	old[0] = armv8a_host_read(part.data, bytes);
+	old[1] = (size == 16U) ? armv8a_host_read(part.data + 8U, 8U) : 0U;
+	if ((op == A64MemAtomic_CAS) && ((old[0] != expected[0]) || (old[1] != expected[1]))) {
+		return STD_E_OK;
+	}
+	value = atomic_result(op, bytes, old[0], operand[0]);
+	if (!writable) {
+		/* As for a normal store to ROM, the bus reports the write fault. */
+		err = armv8a_memory_write_slow(core, address, bytes, A64AccessType_NORMAL, value);
+		if ((err == STD_E_OK) && (size == 16U)) {
+			err = armv8a_memory_write_slow(core, address + 8U, 8U, A64AccessType_NORMAL, operand[1]);
+		}
+		return err;
+	}
+	a64_jit_memory_written(part.physical, size);
+	armv8a_host_write(part.data, bytes, value);
+	if (size == 16U) {
+		armv8a_host_write(part.data + 8U, 8U, operand[1]);
+	}
+	return STD_E_OK;
 }
 
 /* An unaligned AArch32 access can wrap from the last page to page zero. */

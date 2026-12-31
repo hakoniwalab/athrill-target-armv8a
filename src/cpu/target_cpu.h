@@ -9,7 +9,7 @@
 #include "a64_sysreg.h"
 
 #define ATHRILL_TARGET_ARCH "Armv8-A (AArch64)"
-#define ATHRILL_TARGET_VERSION "0.1.1"
+#define ATHRILL_TARGET_VERSION "0.2.0"
 
 typedef enum {
 	CpuMemoryAccess_NONE = 0,
@@ -161,6 +161,11 @@ typedef enum {
 } Armv8aProcessor;
 
 typedef enum {
+	ARMV8A_FEATURE_LRCPC,
+	ARMV8A_FEATURE_LSE,
+} Armv8aFeature;
+
+typedef enum {
 	ARMV8A_POWER_ON = 0,
 	ARMV8A_POWER_OFF,
 	ARMV8A_POWER_STARTING,
@@ -206,6 +211,12 @@ typedef struct TargetCoreTypeTag {
 	std_bool jit_map_global[ARMV8A_LEVELS][ARMV8A_TLB_ENTRIES];	/* the mapping is for all ASIDs */
 #endif
 } TargetCoreType;
+
+static inline std_bool armv8a_has_feature(const TargetCoreType *core, Armv8aFeature feature)
+{
+	return (core->processor == ARMV8A_CORTEX_A76)
+		&& ((feature == ARMV8A_FEATURE_LRCPC) || (feature == ARMV8A_FEATURE_LSE));
+}
 
 /*
  * Whether other cores run in other threads at this moment. Then the core has

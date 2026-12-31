@@ -9,13 +9,14 @@ tools/generate_glue.py writes src/cpu/exec/a64_gen.c from the entries.
 
 
 class Entry:
-    def __init__(self, id, syntax, call, kind, members, decode=""):
+    def __init__(self, id, syntax, call, kind, members, decode="", feature=None):
         self.id = id
         self.syntax = syntax
         self.call = call          # pseudo-code function
         self.kind = kind          # its input structure: a64_<kind>_input_type; None: no input
         self.members = members    # [(member, C expression)]
         self.decode = decode      # the encoding's decode pseudo-code
+        self.feature = feature    # checked by the executor on the running core
 
 
 ENTRIES = []

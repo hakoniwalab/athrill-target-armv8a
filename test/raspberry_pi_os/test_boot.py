@@ -301,6 +301,34 @@ class CardTest(unittest.TestCase):
                 file.write(content)
             self.assertRaises(card.CardError, card.BootPartition, self.path)
 
+    def test_autoboot(self):
+        # Put the bootstrap FAT *after* the kernel FAT on disk, but first in the MBR.
+        for slot, trial in ((2, 3), (3, 2)):
+            make_image(self.path, False, [("kernel8.img", b"kernel")])
+            config = f"[all]\ntryboot_a_b=1\nboot_partition = {slot} # boot\n[tryboot]\nboot_partition={trial}\n"
+            make_image(self.path + ".auto", False, [("autoboot.txt", config.encode())])
+            with open(self.path + ".auto", "rb") as other, open(self.path, "r+b") as disk:
+                other.seek(START * 512)
+                offset = disk.seek(0, os.SEEK_END) // 512
+                shutil.copyfileobj(other, disk)
+                disk.seek(446)
+                entry = disk.read(16)
+                disk.seek(446 + 16 * (slot - 1))
+                disk.write(entry)
+                disk.seek(446 + 8)
+                disk.write(struct.pack("<I", offset))
+            with card.BootPartition(self.path) as default:
+                self.assertTrue(default.exists("autoboot.txt"))
+            with card.BootPartition(self.path, autoboot=True) as booted:
+                self.assertEqual(booted.number, slot)
+                self.assertEqual(booted.read("kernel8.img"), b"kernel")
+
+    def test_bad_autoboot(self):
+        for value in (b"0", b"-1", b"missing", b"5", b"2"):
+            make_image(self.path, False, [("autoboot.txt", b"boot_partition=" + value)])
+            with self.assertRaises(card.CardError):
+                card.BootPartition(self.path, autoboot=True)
+
     def test_copy(self):
         content = bytes(card.CHUNK) + b"x" * 100 + bytes(2 * card.CHUNK)
         for name in ("a.img", "a.img.xz"):
@@ -370,6 +398,8 @@ class SettingsTest(unittest.TestCase):
 
     def test_command_line(self):
         for text, expected in (("console=serial0,115200 root=x\nnot this", "console=ttyAMA0,115200 root=x"),
+                               ("  # UART\r\n\r\n# root\nroot=/dev/mmcblk0p5 rootwait console=serial0,115200 quiet\n",
+                                "root=/dev/mmcblk0p5 rootwait console=ttyAMA0,115200 quiet"),
                                ("console=tty1 quiet", "console=ttyAMA0,115200 console=tty1 quiet")):
             self.assertEqual(Settings(Files(cmdline_txt=text)).command_line, expected)
 
@@ -409,9 +439,11 @@ class BootTest(unittest.TestCase):
                    [("vc4-kms-v3d.dtbo", blob(tree(""))), ("w5500.dtbo", w5500_blob()), ("disable-bt.dtbo", blob(tree(""))), ("dwc2.dtbo", dwc2_blob()),
                     ("mcp2515-can1.dtbo", can_blob())])
 
-    def program(self, screen=False, can=False, bluetooth=False, wifi=False, seed=None, board=None, model=boot.boards.ZERO2W):
+    def program(self, screen=False, can=False, bluetooth=False, wifi=False, seed=None, board=None,
+                model=boot.boards.ZERO2W, nerves=False):
         with contextlib.redirect_stdout(io.StringIO()) as output, card.BootPartition(self.image) as partition:
-            data = boot.make_program(partition, screen, can, bluetooth=bluetooth, wifi=wifi, seed=seed, board=board, model=model)
+            data = boot.make_program(partition, screen, can, bluetooth=bluetooth, wifi=wifi, seed=seed,
+                                     board=board, model=model, nerves=nerves)
         entry, offset, count = struct.unpack("<QQ", data[24:40]) + struct.unpack("<H", data[56:58])
         segments = {}
         for i in range(count):
@@ -439,6 +471,63 @@ class BootTest(unittest.TestCase):
         self.assertIn("vc4-kms-v3d is left out", output)
         self.assertIn("absent has no effect", output)
         self.assertNotEqual(chosen.properties["rng-seed"], Devicetree(self.program()[1][0x100000]).node("/chosen").properties["rng-seed"])
+
+    def test_nerves_serial(self):
+        make_image(self.image, False, [("kernel8.img", kernel()), ("bcm2710-rpi-zero-2-w.dtb", base_blob()),
+                                      ("cmdline.txt", b"# notes\nroot=/dev/mmcblk0p5 console=serial0,115200\n")])
+        with mock.patch.object(sys, "argv", ["boot.py", "--nerves", "--size", "0", "--dir", self.directory, self.image]):
+            options = boot.parse()
+        self.assertTrue(options.no_network)
+        machine = boot.Machine(options)
+        self.assertEqual(machine.ports(), (None, None))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            machine.prepare()
+            machine.write_files(*machine.ports())
+        self.assertIn("IEx on ttyAMA0", output.getvalue())
+        tree = Devicetree(self.program(nerves=True)[1][0x100000])
+        self.assertEqual(tree.node("/chosen").text("bootargs"), "from=dtb root=/dev/mmcblk0p5 console=ttyAMA0,115200")
+        with open(machine.path("device.txt")) as file:
+            self.assertNotIn("TCP_PORT", file.read())
+        with self.assertRaisesRegex(boot.BootError, "disable-bt"):
+            self.program()  # The regular launcher still requests its overlays.
+
+    def test_nerves_pi4(self):
+        model = boot.boards.PI4
+        files = [("kernel8.img", kernel()), (model.devicetree, pi4_blob()),
+                 ("config.txt", b"dtoverlay=dwc2\n"),
+                 ("cmdline.txt", b"# slot B\nconsole=tty1 console=serial0,115200 root=/dev/mmcblk0p6 quiet\n")]
+        make_image(self.image, True, files, [("miniuart-bt.dtbo", blob(tree(""))), ("dwc2.dtbo", dwc2_blob())])
+        expected = "from=dtb console=tty1 console=ttyAMA0,115200 root=/dev/mmcblk0p6 quiet"
+        for screen in (False, True):
+            with self.subTest(screen=screen):
+                _, segments, output = self.program(model=model, screen=screen, nerves=True)
+                system = Devicetree(segments[0x100000])
+                self.assertEqual(system.node("/chosen").text("bootargs"), expected if screen else expected + " -- -c ttyAMA0")
+                self.assertIn("IEx on tty1 (VNC)" if screen else "IEx on ttyAMA0", output)
+                usb = system.node("/soc/usb@7e980000")
+                if screen:
+                    self.assertEqual(usb.text("dr_mode"), "host")
+                else:
+                    self.assertEqual(usb.text("status"), "disabled")
+
+    def test_nerves_no_pl011(self):
+        dt = Devicetree(base_blob())
+        dt.node("/aliases").set_text("serial0", "/soc/serial@7e215040")
+        make_image(self.image, False, [("kernel8.img", kernel()), (boot.boards.ZERO2W.devicetree, dt.to_bytes())])
+        with self.assertRaisesRegex(boot.BootError, "PL011"):
+            self.program(nerves=True)
+
+    def test_nerves_options(self):
+        with mock.patch.object(sys, "argv", ["boot.py", "--nerves", "--board", "pi4", "--screen"]):
+            options = boot.parse()
+        self.assertEqual(options.screen, 5901)
+        self.assertTrue(options.no_network)
+        for args in (["--wifi"], ["--user", "me"], ["--screen"], ["--wifi-port", "4242"],
+                     ["--bluetooth"], ["--can"], ["--cable-port", "4242"]):
+            with mock.patch.object(sys, "argv", ["boot.py", "--nerves", *args]), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                boot.parse()
+            self.assertEqual(error.exception.code, 2)
 
     def test_wifi_board(self):
         with open(boot.board_file(boot.boards.ZERO2W, "board.dtb"), "rb") as file:
@@ -672,6 +761,31 @@ class BootTest(unittest.TestCase):
         chip = board.node("/pcie/rp1@0")
         chip.make_child("mailbox").set_cells("reg", 0xC0, 0x40088000, 0, 0x1000)
         self.assertEqual(statuses(board.to_bytes()), ["", "", disabled, ""])
+
+    def test_pi5_radio(self):
+        """Each half of the radio is switched on by its option only, with one address in both trees."""
+        bus = {"compatible": b"simple-bus\0", "#size-cells": cells(1)}
+        wifi, bluetooth = "/axi/mmc@1100000", "/soc@107c000000/serial@7d50c000"
+        root = tree("", {"#address-cells": cells(2), "#size-cells": cells(2)},
+            tree("soc@107c000000", {**bus, "#address-cells": cells(1), "ranges": cells(0, 0x10, 0, 0x80000000)},
+                 tree("serial@7d50c000", {"reg": cells(0x7D50C000, 0x20)}, tree("bluetooth", {"local-bd-address": bytes(6)}))),
+            tree("axi", {**bus, "#address-cells": cells(2), "ranges": cells(0x10, 0, 0x10, 0, 0xFFFFFFFF)},
+                 tree("mmc@1100000", {"reg": cells(0x10, 0x1100000, 0x260)}, tree("wifi@1", {"reg": cells(1)}))))
+        self.make_card(**{"bcm2712-rpi-5-b.dtb": blob(root), "config.txt": b""})
+        for options in ({}, {"wifi": True}, {"bluetooth": True}, {"wifi": True, "bluetooth": True}):
+            board = Devicetree(boot.board_blob(False, boot.boards.PI5))
+            _, segments, _ = self.program(seed=7, board=board, model=boot.boards.PI5, **options)
+            result = Devicetree(segments[0x100000])
+            self.assertIn("console=ttyAMA10,115200", result.node("/chosen").text("bootargs"))
+            for path, chip, own, key, option in (
+                    (wifi, "/wifi@1", "/mmc@1001100000/card", "local-mac-address", "wifi"),
+                    (bluetooth, "/bluetooth", "/serial@107d50c000/bluetooth", "local-bd-address", "bluetooth")):
+                on = option in options
+                self.assertEqual(result.node(path).text("status"), "" if on else "disabled")
+                address = boot.seed_address(7, option) if on else None
+                self.assertEqual(board.node(own).properties.get(key), address)
+                if on:
+                    self.assertEqual(result.node(path + chip).properties[key], address)
 
     def test_pi5_network(self):
         with mock.patch("sys.argv", ["boot.py", "--board", "pi5", "--cable-port", "21001"]):

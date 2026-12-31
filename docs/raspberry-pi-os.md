@@ -6,7 +6,7 @@ card. The card is not changed. You give the tool an image of it, and the system 
 copy of the image. Choose `--board pi4` for a [Raspberry Pi 4](#raspberry-pi-4) or
 `--board pi5` for a [Raspberry Pi 5](#raspberry-pi-5).
 
-These instructions are for macOS and Linux.
+These instructions are for macOS and Linux. For a Nerves image see [Nerves](nerves.md).
 
 ## 1. Build
 
@@ -126,7 +126,7 @@ Bluetooth address in the card's Devicetree takes precedence. Give each machine a
 `--no-network` skips the host router. For an isolated run, leave cable clients and the VNC
 viewer disconnected and send no keys. The launcher starts one machine. To share virtual
 time, use a multi-instance build and the [CAN](testing.md#can-on-the-zero-2-w) or
-[Bluetooth](testing.md#bluetooth-on-the-zero-2-w) examples.
+[Bluetooth](testing.md#bluetooth-on-the-zero-2-w-and-the-raspberry-pi-5) examples.
 
 **Never make keys or passwords in a machine started with `--seed`.** Anyone who knows
 the number can make them again.
@@ -185,14 +185,14 @@ ssh -p 2222 me@127.0.0.1
 
 Checked with the Raspberry Pi OS releases trixie (Linux 6.18.65) and bookworm (Linux 6.12.119).
 The stock driver sees one open 2.4 GHz access point. The model supports station mode
-only, with no WPA or 5 GHz. Signal and speed are fixed because there is no radio.
+only, with no WPA or 5 GHz: a network with a password cannot be used, so remove that setting in the guest. Signal and speed are fixed because there is no radio.
 
 With `--wifi`, the network program serves Wi-Fi and forwards SSH. Use `--wifi-port` to
 choose its cable port. Ethernet is disconnected unless you give `--cable-port` for a
 separate program such as `ethernet_tap.py`. With `--wifi --no-network` the access point
 is still there. Add `--wifi-port 7700` to connect your own program to `127.0.0.1:7700`.
-Use different ports for Wi-Fi and Ethernet. The card's Devicetree needs an enabled
-`mmcnr@7e300000`. Remove `dtoverlay=disable-wifi` before using `--wifi`.
+Use different ports for Wi-Fi and Ethernet. The card's Devicetree needs its Wi-Fi slot enabled:
+`mmcnr@7e300000`, on the Raspberry Pi 5 `mmc@1100000`. Remove `dtoverlay=disable-wifi` before using `--wifi`.
 
 ## Raspberry Pi 4
 
@@ -211,7 +211,7 @@ the USB-C socket, which `dtoverlay=dwc2,dr_mode=host` makes a host.
 | There | four Cortex-A72 cores taking turns, 948 MiB of guest RAM, a simulated CPU frequency of 300 MHz, the SD card on its own controller (EMMC2), the serial console, GPIO, SPI 0, I2C 0 and 1, PWM 0, the watchdog, Ethernet by a W5500 on SPI 0, `vcgencmd`, 32-bit programs, a display and USB keyboard and mouse with `--screen` |
 | Not there | the board's own Ethernet (GENET), PCIe with the USB sockets behind it, Wi-Fi, Bluetooth, CAN, the GPU, the DMA channels 11 to 14, virtual machines in the guest (KVM says that it is there, but it has no second translation stage) |
 
-`--wifi`, `--bluetooth` and `--can` are for the Zero 2 W only.
+`--wifi`, `--bluetooth` and `--can` are not for this board.
 
 ## Raspberry Pi 5
 
@@ -228,14 +228,24 @@ The default Devicetree is `bcm2712-rpi-5-b.dtb`. Linux starts all four Cortex-A7
 cores, which support 16 KiB pages, and sees 1016 MiB of RAM. The serial console
 is `ttyAMA10` on the board's debug connector between the HDMI sockets.
 
+The Pi 5's Cortex-A76 implements the Armv8.1 LSE atomics and the Armv8.3
+loads LDAPR, LDAPRB and LDAPRH. For these instructions the ID registers
+report Atomic = 2 in `ID_AA64ISAR0_EL1` and LRCPC = 1 in `ID_AA64ISAR1_EL1`.
+The other new instructions of Armv8.1, Armv8.2 and Armv8.3 are undefined
+and absent from the ID registers.
+
 The system starts from the card to the login prompt, runs commands and powers off.
 
 | | |
 |---|---|
-| There | four Cortex-A76 cores taking turns, a simulated CPU frequency of 300 MHz, the SD card on its own controller, the serial console, the watchdog, `vcgencmd`, the PCIe root, and an RP1 with its clocks, GPIO (`gpioset`, `gpioget`, `gpiomon`), UART 0 (`/dev/ttyAMA0`, pins 14 and 15), I2C 1 (pins 2 and 3), SPI 0 (pins 7 to 11), PWM 0 (pins 12 to 15, 18 and 19), its DMA controller and Ethernet: the network and `ssh` as on the other boards. Both USB controllers with the ports of the real board. A keyboard with a mouse is plugged into the first one. It is what a display sends its keys to, so it stays silent until the board has one. As on a real one, `config.txt` switches the UART, I2C and SPI on: `dtparam=uart0=on`, `dtparam=i2c_arm=on`, `dtparam=spi=on`. `dtoverlay=pwm-2chan` gives the PWM to the pins 18 and 19. Nothing is connected to them |
-| Not there | Wi-Fi and the display. Other USB devices. The other UARTs, I2C and SPI buses of the 40-pin connector, also in the RP1. The power button. The EEPROM of the boot loader: `rpi-eeprom-update.service` fails |
+| There | four Cortex-A76 cores taking turns, a simulated CPU frequency of 300 MHz, the SD card on its own controller, the serial console, the watchdog, `vcgencmd`, the PCIe root, and an RP1 with its clocks, GPIO (`gpioset`, `gpioget`, `gpiomon`), UART 0 (`/dev/ttyAMA0`, pins 14 and 15), I2C 1 (pins 2 and 3), SPI 0 (pins 7 to 11), PWM 0 (pins 12 to 15, 18 and 19), its DMA controller and Ethernet: the network and `ssh` as on the other boards. Both USB controllers with the ports of the real board. A keyboard with a mouse is plugged into the first one. It is what a display sends its keys to, so it stays silent until the board has one. As on a real one, `config.txt` switches the UART, I2C and SPI on: `dtparam=uart0=on`, `dtparam=i2c_arm=on`, `dtparam=spi=on`. `dtoverlay=pwm-2chan` gives the PWM to the pins 18 and 19. Nothing is connected to them. [Wi-Fi](#wi-fi) with `--wifi` and Bluetooth LE with `--bluetooth` |
+| Not there | WPA and 5 GHz Wi-Fi and Classic Bluetooth. The display. Other USB devices. The other UARTs, I2C and SPI buses of the 40-pin connector, also in the RP1. The power button. The EEPROM of the boot loader: `rpi-eeprom-update.service` fails |
 
-`--screen`, `--wifi`, `--bluetooth` and `--can` are not for this board.
+Its radio chip is a CYW43455. Linux gives it the firmware from the card. Bluetooth has a UART of its own, so the serial
+console stays as it is. Without `--bluetooth` or `--wifi` that half is switched off. Remove `disable-bt-pi5` and
+`disable-wifi-pi5` from the card's settings to use them.
+
+`--screen` and `--can` are not for this board.
 
 ## What is there
 
@@ -257,7 +267,7 @@ no peer to acknowledge frames. For two machines see
 console is `ttyS0` on the small one. Remove `disable-bt`, `miniuart-bt`, `pi3-disable-bt` and
 `pi3-miniuart-bt` from the card's settings. Bluetooth LE supports advertising, scanning and
 one connection at a time. For two machines on a shared radio bus see
-[the Bluetooth tests](testing.md#bluetooth-on-the-zero-2-w). What the model can do is in `docs/bluetooth.md` of
+[the Bluetooth tests](testing.md#bluetooth-on-the-zero-2-w-and-the-raspberry-pi-5). What the model can do is in `docs/bluetooth.md` of
 athrill-device.
 
 The I2C buses have no sensors attached.

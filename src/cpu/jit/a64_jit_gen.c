@@ -3223,6 +3223,2823 @@ static A64JitResult translate_SYSL_RC_systeminstrs(A64JitEmitter *e, uint32 insn
 	return a64_jit_mrs(e, &in);
 }
 
+/* FMOV_S_floatdp1: FMOV <Sd>, <Sn> */
+static A64JitResult translate_FMOV_S_floatdp1(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_unary_input_type in;
+
+	in.op = A64FPUnaryOp_MOV;
+	in.rounding = A64_ROUNDING_CURRENT;
+	in.fltsize = 32U;
+	in.d = a64_FMOV_S_floatdp1_Rd(insn);
+	in.n = a64_FMOV_S_floatdp1_Rn(insn);
+	return a64_jit_fp_unary(e, &in);
+}
+
+/* FMOV_S_floatimm: FMOV <Sd>, #<imm> */
+static A64JitResult translate_FMOV_S_floatimm(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_imm_input_type in;
+
+	in.fltsize = 32U;
+	in.imm8 = a64_FMOV_S_floatimm_imm8(insn);
+	in.d = a64_FMOV_S_floatimm_Rd(insn);
+	return a64_jit_fmov_imm(e, &in);
+}
+
+/* FMOV_D_floatdp1: FMOV <Dd>, <Dn> */
+static A64JitResult translate_FMOV_D_floatdp1(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_unary_input_type in;
+
+	in.op = A64FPUnaryOp_MOV;
+	in.rounding = A64_ROUNDING_CURRENT;
+	in.fltsize = 64U;
+	in.d = a64_FMOV_D_floatdp1_Rd(insn);
+	in.n = a64_FMOV_D_floatdp1_Rn(insn);
+	return a64_jit_fp_unary(e, &in);
+}
+
+/* FMOV_D_floatimm: FMOV <Dd>, #<imm> */
+static A64JitResult translate_FMOV_D_floatimm(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_imm_input_type in;
+
+	in.fltsize = 64U;
+	in.imm8 = a64_FMOV_D_floatimm_imm8(insn);
+	in.d = a64_FMOV_D_floatimm_Rd(insn);
+	return a64_jit_fmov_imm(e, &in);
+}
+
+/* FMOV_32S_float2int: FMOV <Wd>, <Sn> */
+static A64JitResult translate_FMOV_32S_float2int(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_transfer_input_type in;
+
+	in.size = 32U;
+	in.part = 0U;
+	in.d = a64_FMOV_32S_float2int_Rd(insn);
+	in.n = a64_FMOV_32S_float2int_Rn(insn);
+	return a64_jit_fmov_to_general(e, &in);
+}
+
+/* FMOV_S32_float2int: FMOV <Sd>, <Wn> */
+static A64JitResult translate_FMOV_S32_float2int(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_transfer_input_type in;
+
+	in.size = 32U;
+	in.part = 0U;
+	in.d = a64_FMOV_S32_float2int_Rd(insn);
+	in.n = a64_FMOV_S32_float2int_Rn(insn);
+	return a64_jit_fmov_from_general(e, &in);
+}
+
+/* FMOV_64D_float2int: FMOV <Xd>, <Dn> */
+static A64JitResult translate_FMOV_64D_float2int(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_transfer_input_type in;
+
+	in.size = 64U;
+	in.part = 0U;
+	in.d = a64_FMOV_64D_float2int_Rd(insn);
+	in.n = a64_FMOV_64D_float2int_Rn(insn);
+	return a64_jit_fmov_to_general(e, &in);
+}
+
+/* FMOV_D64_float2int: FMOV <Dd>, <Xn> */
+static A64JitResult translate_FMOV_D64_float2int(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_transfer_input_type in;
+
+	in.size = 64U;
+	in.part = 0U;
+	in.d = a64_FMOV_D64_float2int_Rd(insn);
+	in.n = a64_FMOV_D64_float2int_Rn(insn);
+	return a64_jit_fmov_from_general(e, &in);
+}
+
+/* FMOV_64VX_float2int: FMOV <Xd>, <Vn>.D[1] */
+static A64JitResult translate_FMOV_64VX_float2int(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_transfer_input_type in;
+
+	in.size = 64U;
+	in.part = 1U;
+	in.d = a64_FMOV_64VX_float2int_Rd(insn);
+	in.n = a64_FMOV_64VX_float2int_Rn(insn);
+	return a64_jit_fmov_to_general(e, &in);
+}
+
+/* FMOV_V64I_float2int: FMOV <Vd>.D[1], <Xn> */
+static A64JitResult translate_FMOV_V64I_float2int(A64JitEmitter *e, uint32 insn)
+{
+	a64_fp_transfer_input_type in;
+
+	in.size = 64U;
+	in.part = 1U;
+	in.d = a64_FMOV_V64I_float2int_Rd(insn);
+	in.n = a64_FMOV_V64I_float2int_Rn(insn);
+	return a64_jit_fmov_from_general(e, &in);
+}
+
+/* CMGT_asimdsame_only: CMGT <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_CMGT_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGT;
+	in.is_unsigned = FALSE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_CMGT_asimdsame_only_Q(insn);
+	in.size = a64_CMGT_asimdsame_only_size(insn);
+	in.d = a64_CMGT_asimdsame_only_Rd(insn);
+	in.n = a64_CMGT_asimdsame_only_Rn(insn);
+	in.m = a64_CMGT_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMGT_asisdsame_only: CMGT <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_CMGT_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGT;
+	in.is_unsigned = FALSE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMGT_asisdsame_only_Rd(insn);
+	in.n = a64_CMGT_asisdsame_only_Rn(insn);
+	in.m = a64_CMGT_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMHI_asimdsame_only: CMHI <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_CMHI_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGT;
+	in.is_unsigned = TRUE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_CMHI_asimdsame_only_Q(insn);
+	in.size = a64_CMHI_asimdsame_only_size(insn);
+	in.d = a64_CMHI_asimdsame_only_Rd(insn);
+	in.n = a64_CMHI_asimdsame_only_Rn(insn);
+	in.m = a64_CMHI_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMHI_asisdsame_only: CMHI <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_CMHI_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGT;
+	in.is_unsigned = TRUE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMHI_asisdsame_only_Rd(insn);
+	in.n = a64_CMHI_asisdsame_only_Rn(insn);
+	in.m = a64_CMHI_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMGE_asimdsame_only: CMGE <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_CMGE_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGE;
+	in.is_unsigned = FALSE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_CMGE_asimdsame_only_Q(insn);
+	in.size = a64_CMGE_asimdsame_only_size(insn);
+	in.d = a64_CMGE_asimdsame_only_Rd(insn);
+	in.n = a64_CMGE_asimdsame_only_Rn(insn);
+	in.m = a64_CMGE_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMGE_asisdsame_only: CMGE <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_CMGE_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGE;
+	in.is_unsigned = FALSE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMGE_asisdsame_only_Rd(insn);
+	in.n = a64_CMGE_asisdsame_only_Rn(insn);
+	in.m = a64_CMGE_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMHS_asimdsame_only: CMHS <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_CMHS_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGE;
+	in.is_unsigned = TRUE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_CMHS_asimdsame_only_Q(insn);
+	in.size = a64_CMHS_asimdsame_only_size(insn);
+	in.d = a64_CMHS_asimdsame_only_Rd(insn);
+	in.n = a64_CMHS_asimdsame_only_Rn(insn);
+	in.m = a64_CMHS_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMHS_asisdsame_only: CMHS <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_CMHS_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMGE;
+	in.is_unsigned = TRUE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMHS_asisdsame_only_Rd(insn);
+	in.n = a64_CMHS_asisdsame_only_Rn(insn);
+	in.m = a64_CMHS_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMEQ_asimdsame_only: CMEQ <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_CMEQ_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMEQ;
+	in.is_unsigned = FALSE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_CMEQ_asimdsame_only_Q(insn);
+	in.size = a64_CMEQ_asimdsame_only_size(insn);
+	in.d = a64_CMEQ_asimdsame_only_Rd(insn);
+	in.n = a64_CMEQ_asimdsame_only_Rn(insn);
+	in.m = a64_CMEQ_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMEQ_asisdsame_only: CMEQ <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_CMEQ_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMEQ;
+	in.is_unsigned = FALSE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMEQ_asisdsame_only_Rd(insn);
+	in.n = a64_CMEQ_asisdsame_only_Rn(insn);
+	in.m = a64_CMEQ_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMTST_asimdsame_only: CMTST <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_CMTST_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMTST;
+	in.is_unsigned = FALSE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_CMTST_asimdsame_only_Q(insn);
+	in.size = a64_CMTST_asimdsame_only_size(insn);
+	in.d = a64_CMTST_asimdsame_only_Rd(insn);
+	in.n = a64_CMTST_asimdsame_only_Rn(insn);
+	in.m = a64_CMTST_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* CMTST_asisdsame_only: CMTST <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_CMTST_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_CMTST;
+	in.is_unsigned = FALSE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMTST_asisdsame_only_Rd(insn);
+	in.n = a64_CMTST_asisdsame_only_Rn(insn);
+	in.m = a64_CMTST_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* ADD_asimdsame_only: ADD <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_ADD_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_ADD;
+	in.is_unsigned = FALSE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_ADD_asimdsame_only_Q(insn);
+	in.size = a64_ADD_asimdsame_only_size(insn);
+	in.d = a64_ADD_asimdsame_only_Rd(insn);
+	in.n = a64_ADD_asimdsame_only_Rn(insn);
+	in.m = a64_ADD_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* ADD_asisdsame_only: ADD <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_ADD_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_ADD;
+	in.is_unsigned = FALSE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_ADD_asisdsame_only_Rd(insn);
+	in.n = a64_ADD_asisdsame_only_Rn(insn);
+	in.m = a64_ADD_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* SUB_asimdsame_only: SUB <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_SUB_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_SUB;
+	in.is_unsigned = FALSE;
+	in.scalar = FALSE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0xFU;
+	in.Q = a64_SUB_asimdsame_only_Q(insn);
+	in.size = a64_SUB_asimdsame_only_size(insn);
+	in.d = a64_SUB_asimdsame_only_Rd(insn);
+	in.n = a64_SUB_asimdsame_only_Rn(insn);
+	in.m = a64_SUB_asimdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* SUB_asisdsame_only: SUB <V><d>, <V><n>, <V><m> */
+static A64JitResult translate_SUB_asisdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_integer_input_type in;
+
+	in.op = A64IntegerOp_SUB;
+	in.is_unsigned = FALSE;
+	in.scalar = TRUE;
+	in.pairwise = FALSE;
+	in.by_element = FALSE;
+	in.index = 0U;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_SUB_asisdsame_only_Rd(insn);
+	in.n = a64_SUB_asisdsame_only_Rn(insn);
+	in.m = a64_SUB_asisdsame_only_Rm(insn);
+	return a64_jit_simd_integer(e, &in);
+}
+
+/* AND_asimdsame_only: AND <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_AND_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_AND;
+	in.Q = a64_AND_asimdsame_only_Q(insn);
+	in.d = a64_AND_asimdsame_only_Rd(insn);
+	in.n = a64_AND_asimdsame_only_Rn(insn);
+	in.m = a64_AND_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* BIC_asimdsame_only: BIC <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_BIC_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_BIC;
+	in.Q = a64_BIC_asimdsame_only_Q(insn);
+	in.d = a64_BIC_asimdsame_only_Rd(insn);
+	in.n = a64_BIC_asimdsame_only_Rn(insn);
+	in.m = a64_BIC_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* ORR_asimdsame_only: ORR <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_ORR_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_ORR;
+	in.Q = a64_ORR_asimdsame_only_Q(insn);
+	in.d = a64_ORR_asimdsame_only_Rd(insn);
+	in.n = a64_ORR_asimdsame_only_Rn(insn);
+	in.m = a64_ORR_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* ORN_asimdsame_only: ORN <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_ORN_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_ORN;
+	in.Q = a64_ORN_asimdsame_only_Q(insn);
+	in.d = a64_ORN_asimdsame_only_Rd(insn);
+	in.n = a64_ORN_asimdsame_only_Rn(insn);
+	in.m = a64_ORN_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* EOR_asimdsame_only: EOR <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_EOR_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_EOR;
+	in.Q = a64_EOR_asimdsame_only_Q(insn);
+	in.d = a64_EOR_asimdsame_only_Rd(insn);
+	in.n = a64_EOR_asimdsame_only_Rn(insn);
+	in.m = a64_EOR_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* BSL_asimdsame_only: BSL <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_BSL_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_BSL;
+	in.Q = a64_BSL_asimdsame_only_Q(insn);
+	in.d = a64_BSL_asimdsame_only_Rd(insn);
+	in.n = a64_BSL_asimdsame_only_Rn(insn);
+	in.m = a64_BSL_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* BIT_asimdsame_only: BIT <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_BIT_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_BIT;
+	in.Q = a64_BIT_asimdsame_only_Q(insn);
+	in.d = a64_BIT_asimdsame_only_Rd(insn);
+	in.n = a64_BIT_asimdsame_only_Rn(insn);
+	in.m = a64_BIT_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* BIF_asimdsame_only: BIF <Vd>.<T>, <Vn>.<T>, <Vm>.<T> */
+static A64JitResult translate_BIF_asimdsame_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_logical_input_type in;
+
+	in.op = A64VectorLogic_BIF;
+	in.Q = a64_BIF_asimdsame_only_Q(insn);
+	in.d = a64_BIF_asimdsame_only_Rd(insn);
+	in.n = a64_BIF_asimdsame_only_Rn(insn);
+	in.m = a64_BIF_asimdsame_only_Rm(insn);
+	return a64_jit_simd_logical(e, &in);
+}
+
+/* CMGT_asimdmisc_Z: CMGT <Vd>.<T>, <Vn>.<T>, #0 */
+static A64JitResult translate_CMGT_asimdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMGT0;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_CMGT_asimdmisc_Z_Q(insn);
+	in.size = a64_CMGT_asimdmisc_Z_size(insn);
+	in.d = a64_CMGT_asimdmisc_Z_Rd(insn);
+	in.n = a64_CMGT_asimdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMGT_asisdmisc_Z: CMGT <V><d>, <V><n>, #0 */
+static A64JitResult translate_CMGT_asisdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMGT0;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMGT_asisdmisc_Z_Rd(insn);
+	in.n = a64_CMGT_asisdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMGE_asimdmisc_Z: CMGE <Vd>.<T>, <Vn>.<T>, #0 */
+static A64JitResult translate_CMGE_asimdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMGE0;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_CMGE_asimdmisc_Z_Q(insn);
+	in.size = a64_CMGE_asimdmisc_Z_size(insn);
+	in.d = a64_CMGE_asimdmisc_Z_Rd(insn);
+	in.n = a64_CMGE_asimdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMGE_asisdmisc_Z: CMGE <V><d>, <V><n>, #0 */
+static A64JitResult translate_CMGE_asisdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMGE0;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMGE_asisdmisc_Z_Rd(insn);
+	in.n = a64_CMGE_asisdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMEQ_asimdmisc_Z: CMEQ <Vd>.<T>, <Vn>.<T>, #0 */
+static A64JitResult translate_CMEQ_asimdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMEQ0;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_CMEQ_asimdmisc_Z_Q(insn);
+	in.size = a64_CMEQ_asimdmisc_Z_size(insn);
+	in.d = a64_CMEQ_asimdmisc_Z_Rd(insn);
+	in.n = a64_CMEQ_asimdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMEQ_asisdmisc_Z: CMEQ <V><d>, <V><n>, #0 */
+static A64JitResult translate_CMEQ_asisdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMEQ0;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMEQ_asisdmisc_Z_Rd(insn);
+	in.n = a64_CMEQ_asisdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMLE_asimdmisc_Z: CMLE <Vd>.<T>, <Vn>.<T>, #0 */
+static A64JitResult translate_CMLE_asimdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMLE0;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_CMLE_asimdmisc_Z_Q(insn);
+	in.size = a64_CMLE_asimdmisc_Z_size(insn);
+	in.d = a64_CMLE_asimdmisc_Z_Rd(insn);
+	in.n = a64_CMLE_asimdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMLE_asisdmisc_Z: CMLE <V><d>, <V><n>, #0 */
+static A64JitResult translate_CMLE_asisdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMLE0;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMLE_asisdmisc_Z_Rd(insn);
+	in.n = a64_CMLE_asisdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMLT_asimdmisc_Z: CMLT <Vd>.<T>, <Vn>.<T>, #0 */
+static A64JitResult translate_CMLT_asimdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMLT0;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_CMLT_asimdmisc_Z_Q(insn);
+	in.size = a64_CMLT_asimdmisc_Z_size(insn);
+	in.d = a64_CMLT_asimdmisc_Z_Rd(insn);
+	in.n = a64_CMLT_asimdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* CMLT_asisdmisc_Z: CMLT <V><d>, <V><n>, #0 */
+static A64JitResult translate_CMLT_asisdmisc_Z(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_unary_input_type in;
+
+	in.op = A64UnaryOp_CMLT0;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.size = 3U;
+	in.d = a64_CMLT_asisdmisc_Z_Rd(insn);
+	in.n = a64_CMLT_asisdmisc_Z_Rn(insn);
+	return a64_jit_simd_unary(e, &in);
+}
+
+/* USHR_asimdshf_R: USHR <Vd>.<T>, <Vn>.<T>, #<shift> */
+static A64JitResult translate_USHR_asimdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SHR;
+	in.is_unsigned = TRUE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_USHR_asimdshf_R_Q(insn);
+	in.immh = a64_USHR_asimdshf_R_immh(insn);
+	in.immb = a64_USHR_asimdshf_R_immb(insn);
+	in.d = a64_USHR_asimdshf_R_Rd(insn);
+	in.n = a64_USHR_asimdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* USHR_asisdshf_R: USHR <V><d>, <V><n>, #<shift> */
+static A64JitResult translate_USHR_asisdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SHR;
+	in.is_unsigned = TRUE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.immh = a64_USHR_asisdshf_R_immh(insn);
+	in.immb = a64_USHR_asisdshf_R_immb(insn);
+	in.d = a64_USHR_asisdshf_R_Rd(insn);
+	in.n = a64_USHR_asisdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* USRA_asimdshf_R: USRA <Vd>.<T>, <Vn>.<T>, #<shift> */
+static A64JitResult translate_USRA_asimdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SHR;
+	in.is_unsigned = TRUE;
+	in.rounding = FALSE;
+	in.accumulate = TRUE;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_USRA_asimdshf_R_Q(insn);
+	in.immh = a64_USRA_asimdshf_R_immh(insn);
+	in.immb = a64_USRA_asimdshf_R_immb(insn);
+	in.d = a64_USRA_asimdshf_R_Rd(insn);
+	in.n = a64_USRA_asimdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* USRA_asisdshf_R: USRA <V><d>, <V><n>, #<shift> */
+static A64JitResult translate_USRA_asisdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SHR;
+	in.is_unsigned = TRUE;
+	in.rounding = FALSE;
+	in.accumulate = TRUE;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.immh = a64_USRA_asisdshf_R_immh(insn);
+	in.immb = a64_USRA_asisdshf_R_immb(insn);
+	in.d = a64_USRA_asisdshf_R_Rd(insn);
+	in.n = a64_USRA_asisdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* SHL_asimdshf_R: SHL <Vd>.<T>, <Vn>.<T>, #<shift> */
+static A64JitResult translate_SHL_asimdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SHL;
+	in.is_unsigned = FALSE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_SHL_asimdshf_R_Q(insn);
+	in.immh = a64_SHL_asimdshf_R_immh(insn);
+	in.immb = a64_SHL_asimdshf_R_immb(insn);
+	in.d = a64_SHL_asimdshf_R_Rd(insn);
+	in.n = a64_SHL_asimdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* SHL_asisdshf_R: SHL <V><d>, <V><n>, #<shift> */
+static A64JitResult translate_SHL_asisdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SHL;
+	in.is_unsigned = FALSE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.immh = a64_SHL_asisdshf_R_immh(insn);
+	in.immb = a64_SHL_asisdshf_R_immb(insn);
+	in.d = a64_SHL_asisdshf_R_Rd(insn);
+	in.n = a64_SHL_asisdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* SRI_asimdshf_R: SRI <Vd>.<T>, <Vn>.<T>, #<shift> */
+static A64JitResult translate_SRI_asimdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SRI;
+	in.is_unsigned = FALSE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_SRI_asimdshf_R_Q(insn);
+	in.immh = a64_SRI_asimdshf_R_immh(insn);
+	in.immb = a64_SRI_asimdshf_R_immb(insn);
+	in.d = a64_SRI_asimdshf_R_Rd(insn);
+	in.n = a64_SRI_asimdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* SRI_asisdshf_R: SRI <V><d>, <V><n>, #<shift> */
+static A64JitResult translate_SRI_asisdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SRI;
+	in.is_unsigned = FALSE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.immh = a64_SRI_asisdshf_R_immh(insn);
+	in.immb = a64_SRI_asisdshf_R_immb(insn);
+	in.d = a64_SRI_asisdshf_R_Rd(insn);
+	in.n = a64_SRI_asisdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* SLI_asimdshf_R: SLI <Vd>.<T>, <Vn>.<T>, #<shift> */
+static A64JitResult translate_SLI_asimdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SLI;
+	in.is_unsigned = FALSE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = FALSE;
+	in.sizes = 0xFU;
+	in.Q = a64_SLI_asimdshf_R_Q(insn);
+	in.immh = a64_SLI_asimdshf_R_immh(insn);
+	in.immb = a64_SLI_asimdshf_R_immb(insn);
+	in.d = a64_SLI_asimdshf_R_Rd(insn);
+	in.n = a64_SLI_asimdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* SLI_asisdshf_R: SLI <V><d>, <V><n>, #<shift> */
+static A64JitResult translate_SLI_asisdshf_R(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_shift_input_type in;
+
+	in.op = A64ShiftOp_SLI;
+	in.is_unsigned = FALSE;
+	in.rounding = FALSE;
+	in.accumulate = FALSE;
+	in.scalar = TRUE;
+	in.sizes = 0x8U;
+	in.Q = 0U;
+	in.immh = a64_SLI_asisdshf_R_immh(insn);
+	in.immb = a64_SLI_asisdshf_R_immb(insn);
+	in.d = a64_SLI_asisdshf_R_Rd(insn);
+	in.n = a64_SLI_asisdshf_R_Rn(insn);
+	return a64_jit_simd_shift(e, &in);
+}
+
+/* DUP_asisdone_only: DUP <V><d>, <Vn>.<T>[<index>] */
+static A64JitResult translate_DUP_asisdone_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_dup_input_type in;
+
+	in.scalar = TRUE;
+	in.from_general = FALSE;
+	in.Q = 0U;
+	in.imm5 = a64_DUP_asisdone_only_imm5(insn);
+	in.d = a64_DUP_asisdone_only_Rd(insn);
+	in.n = a64_DUP_asisdone_only_Rn(insn);
+	return a64_jit_simd_dup(e, &in);
+}
+
+/* DUP_asimdins_DV_v: DUP <Vd>.<T>, <Vn>.<Ts>[<index>] */
+static A64JitResult translate_DUP_asimdins_DV_v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_dup_input_type in;
+
+	in.scalar = FALSE;
+	in.from_general = FALSE;
+	in.Q = a64_DUP_asimdins_DV_v_Q(insn);
+	in.imm5 = a64_DUP_asimdins_DV_v_imm5(insn);
+	in.d = a64_DUP_asimdins_DV_v_Rd(insn);
+	in.n = a64_DUP_asimdins_DV_v_Rn(insn);
+	return a64_jit_simd_dup(e, &in);
+}
+
+/* DUP_asimdins_DR_r: DUP <Vd>.<T>, <R><n> */
+static A64JitResult translate_DUP_asimdins_DR_r(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_dup_input_type in;
+
+	in.scalar = FALSE;
+	in.from_general = TRUE;
+	in.Q = a64_DUP_asimdins_DR_r_Q(insn);
+	in.imm5 = a64_DUP_asimdins_DR_r_imm5(insn);
+	in.d = a64_DUP_asimdins_DR_r_Rd(insn);
+	in.n = a64_DUP_asimdins_DR_r_Rn(insn);
+	return a64_jit_simd_dup(e, &in);
+}
+
+/* INS_asimdins_IR_r: INS <Vd>.<Ts>[<index>], <R><n> */
+static A64JitResult translate_INS_asimdins_IR_r(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ins_input_type in;
+
+	in.from_general = TRUE;
+	in.imm5 = a64_INS_asimdins_IR_r_imm5(insn);
+	in.imm4 = 0U;
+	in.d = a64_INS_asimdins_IR_r_Rd(insn);
+	in.n = a64_INS_asimdins_IR_r_Rn(insn);
+	return a64_jit_simd_ins(e, &in);
+}
+
+/* INS_asimdins_IV_v: INS <Vd>.<Ts>[<index1>], <Vn>.<Ts>[<index2>] */
+static A64JitResult translate_INS_asimdins_IV_v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ins_input_type in;
+
+	in.from_general = FALSE;
+	in.imm5 = a64_INS_asimdins_IV_v_imm5(insn);
+	in.imm4 = a64_INS_asimdins_IV_v_imm4(insn);
+	in.d = a64_INS_asimdins_IV_v_Rd(insn);
+	in.n = a64_INS_asimdins_IV_v_Rn(insn);
+	return a64_jit_simd_ins(e, &in);
+}
+
+/* SMOV_asimdins_W_w: SMOV <Wd>, <Vn>.<Ts>[<index>] */
+static A64JitResult translate_SMOV_asimdins_W_w(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_to_general_input_type in;
+
+	in.is_signed = TRUE;
+	in.regsize = 32U;
+	in.sizes = 0x3U;
+	in.imm5 = a64_SMOV_asimdins_W_w_imm5(insn);
+	in.d = a64_SMOV_asimdins_W_w_Rd(insn);
+	in.n = a64_SMOV_asimdins_W_w_Rn(insn);
+	return a64_jit_simd_to_general(e, &in);
+}
+
+/* SMOV_asimdins_X_x: SMOV <Xd>, <Vn>.<Ts>[<index>] */
+static A64JitResult translate_SMOV_asimdins_X_x(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_to_general_input_type in;
+
+	in.is_signed = TRUE;
+	in.regsize = 64U;
+	in.sizes = 0x7U;
+	in.imm5 = a64_SMOV_asimdins_X_x_imm5(insn);
+	in.d = a64_SMOV_asimdins_X_x_Rd(insn);
+	in.n = a64_SMOV_asimdins_X_x_Rn(insn);
+	return a64_jit_simd_to_general(e, &in);
+}
+
+/* UMOV_asimdins_W_w: UMOV <Wd>, <Vn>.<Ts>[<index>] */
+static A64JitResult translate_UMOV_asimdins_W_w(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_to_general_input_type in;
+
+	in.is_signed = FALSE;
+	in.regsize = 32U;
+	in.sizes = 0x7U;
+	in.imm5 = a64_UMOV_asimdins_W_w_imm5(insn);
+	in.d = a64_UMOV_asimdins_W_w_Rd(insn);
+	in.n = a64_UMOV_asimdins_W_w_Rn(insn);
+	return a64_jit_simd_to_general(e, &in);
+}
+
+/* UMOV_asimdins_X_x: UMOV <Xd>, <Vn>.<Ts>[<index>] */
+static A64JitResult translate_UMOV_asimdins_X_x(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_to_general_input_type in;
+
+	in.is_signed = FALSE;
+	in.regsize = 64U;
+	in.sizes = 0x8U;
+	in.imm5 = a64_UMOV_asimdins_X_x_imm5(insn);
+	in.d = a64_UMOV_asimdins_X_x_Rd(insn);
+	in.n = a64_UMOV_asimdins_X_x_Rn(insn);
+	return a64_jit_simd_to_general(e, &in);
+}
+
+/* EXT_asimdext_only: EXT <Vd>.<T>, <Vn>.<T>, <Vm>.<T>, #<index> */
+static A64JitResult translate_EXT_asimdext_only(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_extract_input_type in;
+
+	in.Q = a64_EXT_asimdext_only_Q(insn);
+	in.position = a64_EXT_asimdext_only_imm4(insn);
+	in.d = a64_EXT_asimdext_only_Rd(insn);
+	in.n = a64_EXT_asimdext_only_Rn(insn);
+	in.m = a64_EXT_asimdext_only_Rm(insn);
+	return a64_jit_simd_ext(e, &in);
+}
+
+/* MOVI_asimdimm_L_sl: MOVI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MOVI_asimdimm_L_sl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = a64_MOVI_asimdimm_L_sl_Q(insn);
+	in.op = 0U;
+	in.cmode = a64_MOVI_asimdimm_L_sl_cmode(insn);
+	in.imm8 = (a64_MOVI_asimdimm_L_sl_a(insn) << 7U) | (a64_MOVI_asimdimm_L_sl_b(insn) << 6U) | (a64_MOVI_asimdimm_L_sl_c(insn) << 5U) | (a64_MOVI_asimdimm_L_sl_d(insn) << 4U) | (a64_MOVI_asimdimm_L_sl_e(insn) << 3U) | (a64_MOVI_asimdimm_L_sl_f(insn) << 2U) | (a64_MOVI_asimdimm_L_sl_g(insn) << 1U) | a64_MOVI_asimdimm_L_sl_h(insn);
+	in.d = a64_MOVI_asimdimm_L_sl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MOVI_asimdimm_L_hl: MOVI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MOVI_asimdimm_L_hl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = a64_MOVI_asimdimm_L_hl_Q(insn);
+	in.op = 0U;
+	in.cmode = a64_MOVI_asimdimm_L_hl_cmode(insn);
+	in.imm8 = (a64_MOVI_asimdimm_L_hl_a(insn) << 7U) | (a64_MOVI_asimdimm_L_hl_b(insn) << 6U) | (a64_MOVI_asimdimm_L_hl_c(insn) << 5U) | (a64_MOVI_asimdimm_L_hl_d(insn) << 4U) | (a64_MOVI_asimdimm_L_hl_e(insn) << 3U) | (a64_MOVI_asimdimm_L_hl_f(insn) << 2U) | (a64_MOVI_asimdimm_L_hl_g(insn) << 1U) | a64_MOVI_asimdimm_L_hl_h(insn);
+	in.d = a64_MOVI_asimdimm_L_hl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MOVI_asimdimm_M_sm: MOVI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MOVI_asimdimm_M_sm(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = a64_MOVI_asimdimm_M_sm_Q(insn);
+	in.op = 0U;
+	in.cmode = a64_MOVI_asimdimm_M_sm_cmode(insn);
+	in.imm8 = (a64_MOVI_asimdimm_M_sm_a(insn) << 7U) | (a64_MOVI_asimdimm_M_sm_b(insn) << 6U) | (a64_MOVI_asimdimm_M_sm_c(insn) << 5U) | (a64_MOVI_asimdimm_M_sm_d(insn) << 4U) | (a64_MOVI_asimdimm_M_sm_e(insn) << 3U) | (a64_MOVI_asimdimm_M_sm_f(insn) << 2U) | (a64_MOVI_asimdimm_M_sm_g(insn) << 1U) | a64_MOVI_asimdimm_M_sm_h(insn);
+	in.d = a64_MOVI_asimdimm_M_sm_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MOVI_asimdimm_N_b: MOVI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MOVI_asimdimm_N_b(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = a64_MOVI_asimdimm_N_b_Q(insn);
+	in.op = 0U;
+	in.cmode = 14U;
+	in.imm8 = (a64_MOVI_asimdimm_N_b_a(insn) << 7U) | (a64_MOVI_asimdimm_N_b_b(insn) << 6U) | (a64_MOVI_asimdimm_N_b_c(insn) << 5U) | (a64_MOVI_asimdimm_N_b_d(insn) << 4U) | (a64_MOVI_asimdimm_N_b_e(insn) << 3U) | (a64_MOVI_asimdimm_N_b_f(insn) << 2U) | (a64_MOVI_asimdimm_N_b_g(insn) << 1U) | a64_MOVI_asimdimm_N_b_h(insn);
+	in.d = a64_MOVI_asimdimm_N_b_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MOVI_asimdimm_D_ds: MOVI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MOVI_asimdimm_D_ds(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = 0U;
+	in.op = 1U;
+	in.cmode = 14U;
+	in.imm8 = (a64_MOVI_asimdimm_D_ds_a(insn) << 7U) | (a64_MOVI_asimdimm_D_ds_b(insn) << 6U) | (a64_MOVI_asimdimm_D_ds_c(insn) << 5U) | (a64_MOVI_asimdimm_D_ds_d(insn) << 4U) | (a64_MOVI_asimdimm_D_ds_e(insn) << 3U) | (a64_MOVI_asimdimm_D_ds_f(insn) << 2U) | (a64_MOVI_asimdimm_D_ds_g(insn) << 1U) | a64_MOVI_asimdimm_D_ds_h(insn);
+	in.d = a64_MOVI_asimdimm_D_ds_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MOVI_asimdimm_D2_d: MOVI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MOVI_asimdimm_D2_d(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = 1U;
+	in.op = 1U;
+	in.cmode = 14U;
+	in.imm8 = (a64_MOVI_asimdimm_D2_d_a(insn) << 7U) | (a64_MOVI_asimdimm_D2_d_b(insn) << 6U) | (a64_MOVI_asimdimm_D2_d_c(insn) << 5U) | (a64_MOVI_asimdimm_D2_d_d(insn) << 4U) | (a64_MOVI_asimdimm_D2_d_e(insn) << 3U) | (a64_MOVI_asimdimm_D2_d_f(insn) << 2U) | (a64_MOVI_asimdimm_D2_d_g(insn) << 1U) | a64_MOVI_asimdimm_D2_d_h(insn);
+	in.d = a64_MOVI_asimdimm_D2_d_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* FMOV_asimdimm_S_s: FMOV <Vd>.<T>, #<imm> */
+static A64JitResult translate_FMOV_asimdimm_S_s(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = a64_FMOV_asimdimm_S_s_Q(insn);
+	in.op = 0U;
+	in.cmode = 15U;
+	in.imm8 = (a64_FMOV_asimdimm_S_s_a(insn) << 7U) | (a64_FMOV_asimdimm_S_s_b(insn) << 6U) | (a64_FMOV_asimdimm_S_s_c(insn) << 5U) | (a64_FMOV_asimdimm_S_s_d(insn) << 4U) | (a64_FMOV_asimdimm_S_s_e(insn) << 3U) | (a64_FMOV_asimdimm_S_s_f(insn) << 2U) | (a64_FMOV_asimdimm_S_s_g(insn) << 1U) | a64_FMOV_asimdimm_S_s_h(insn);
+	in.d = a64_FMOV_asimdimm_S_s_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* FMOV_asimdimm_D2_d: FMOV <Vd>.<T>, #<imm> */
+static A64JitResult translate_FMOV_asimdimm_D2_d(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MOVI;
+	in.Q = 1U;
+	in.op = 1U;
+	in.cmode = 15U;
+	in.imm8 = (a64_FMOV_asimdimm_D2_d_a(insn) << 7U) | (a64_FMOV_asimdimm_D2_d_b(insn) << 6U) | (a64_FMOV_asimdimm_D2_d_c(insn) << 5U) | (a64_FMOV_asimdimm_D2_d_d(insn) << 4U) | (a64_FMOV_asimdimm_D2_d_e(insn) << 3U) | (a64_FMOV_asimdimm_D2_d_f(insn) << 2U) | (a64_FMOV_asimdimm_D2_d_g(insn) << 1U) | a64_FMOV_asimdimm_D2_d_h(insn);
+	in.d = a64_FMOV_asimdimm_D2_d_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MVNI_asimdimm_L_sl: MVNI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MVNI_asimdimm_L_sl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MVNI;
+	in.Q = a64_MVNI_asimdimm_L_sl_Q(insn);
+	in.op = 1U;
+	in.cmode = a64_MVNI_asimdimm_L_sl_cmode(insn);
+	in.imm8 = (a64_MVNI_asimdimm_L_sl_a(insn) << 7U) | (a64_MVNI_asimdimm_L_sl_b(insn) << 6U) | (a64_MVNI_asimdimm_L_sl_c(insn) << 5U) | (a64_MVNI_asimdimm_L_sl_d(insn) << 4U) | (a64_MVNI_asimdimm_L_sl_e(insn) << 3U) | (a64_MVNI_asimdimm_L_sl_f(insn) << 2U) | (a64_MVNI_asimdimm_L_sl_g(insn) << 1U) | a64_MVNI_asimdimm_L_sl_h(insn);
+	in.d = a64_MVNI_asimdimm_L_sl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MVNI_asimdimm_L_hl: MVNI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MVNI_asimdimm_L_hl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MVNI;
+	in.Q = a64_MVNI_asimdimm_L_hl_Q(insn);
+	in.op = 1U;
+	in.cmode = a64_MVNI_asimdimm_L_hl_cmode(insn);
+	in.imm8 = (a64_MVNI_asimdimm_L_hl_a(insn) << 7U) | (a64_MVNI_asimdimm_L_hl_b(insn) << 6U) | (a64_MVNI_asimdimm_L_hl_c(insn) << 5U) | (a64_MVNI_asimdimm_L_hl_d(insn) << 4U) | (a64_MVNI_asimdimm_L_hl_e(insn) << 3U) | (a64_MVNI_asimdimm_L_hl_f(insn) << 2U) | (a64_MVNI_asimdimm_L_hl_g(insn) << 1U) | a64_MVNI_asimdimm_L_hl_h(insn);
+	in.d = a64_MVNI_asimdimm_L_hl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* MVNI_asimdimm_M_sm: MVNI <Vd>.<T>, #<imm> */
+static A64JitResult translate_MVNI_asimdimm_M_sm(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_MVNI;
+	in.Q = a64_MVNI_asimdimm_M_sm_Q(insn);
+	in.op = 1U;
+	in.cmode = a64_MVNI_asimdimm_M_sm_cmode(insn);
+	in.imm8 = (a64_MVNI_asimdimm_M_sm_a(insn) << 7U) | (a64_MVNI_asimdimm_M_sm_b(insn) << 6U) | (a64_MVNI_asimdimm_M_sm_c(insn) << 5U) | (a64_MVNI_asimdimm_M_sm_d(insn) << 4U) | (a64_MVNI_asimdimm_M_sm_e(insn) << 3U) | (a64_MVNI_asimdimm_M_sm_f(insn) << 2U) | (a64_MVNI_asimdimm_M_sm_g(insn) << 1U) | a64_MVNI_asimdimm_M_sm_h(insn);
+	in.d = a64_MVNI_asimdimm_M_sm_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* ORR_asimdimm_L_sl: ORR <Vd>.<T>, #<imm> */
+static A64JitResult translate_ORR_asimdimm_L_sl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_ORR;
+	in.Q = a64_ORR_asimdimm_L_sl_Q(insn);
+	in.op = 0U;
+	in.cmode = a64_ORR_asimdimm_L_sl_cmode(insn);
+	in.imm8 = (a64_ORR_asimdimm_L_sl_a(insn) << 7U) | (a64_ORR_asimdimm_L_sl_b(insn) << 6U) | (a64_ORR_asimdimm_L_sl_c(insn) << 5U) | (a64_ORR_asimdimm_L_sl_d(insn) << 4U) | (a64_ORR_asimdimm_L_sl_e(insn) << 3U) | (a64_ORR_asimdimm_L_sl_f(insn) << 2U) | (a64_ORR_asimdimm_L_sl_g(insn) << 1U) | a64_ORR_asimdimm_L_sl_h(insn);
+	in.d = a64_ORR_asimdimm_L_sl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* ORR_asimdimm_L_hl: ORR <Vd>.<T>, #<imm> */
+static A64JitResult translate_ORR_asimdimm_L_hl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_ORR;
+	in.Q = a64_ORR_asimdimm_L_hl_Q(insn);
+	in.op = 0U;
+	in.cmode = a64_ORR_asimdimm_L_hl_cmode(insn);
+	in.imm8 = (a64_ORR_asimdimm_L_hl_a(insn) << 7U) | (a64_ORR_asimdimm_L_hl_b(insn) << 6U) | (a64_ORR_asimdimm_L_hl_c(insn) << 5U) | (a64_ORR_asimdimm_L_hl_d(insn) << 4U) | (a64_ORR_asimdimm_L_hl_e(insn) << 3U) | (a64_ORR_asimdimm_L_hl_f(insn) << 2U) | (a64_ORR_asimdimm_L_hl_g(insn) << 1U) | a64_ORR_asimdimm_L_hl_h(insn);
+	in.d = a64_ORR_asimdimm_L_hl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* BIC_asimdimm_L_sl: BIC <Vd>.<T>, #<imm> */
+static A64JitResult translate_BIC_asimdimm_L_sl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_BIC;
+	in.Q = a64_BIC_asimdimm_L_sl_Q(insn);
+	in.op = 1U;
+	in.cmode = a64_BIC_asimdimm_L_sl_cmode(insn);
+	in.imm8 = (a64_BIC_asimdimm_L_sl_a(insn) << 7U) | (a64_BIC_asimdimm_L_sl_b(insn) << 6U) | (a64_BIC_asimdimm_L_sl_c(insn) << 5U) | (a64_BIC_asimdimm_L_sl_d(insn) << 4U) | (a64_BIC_asimdimm_L_sl_e(insn) << 3U) | (a64_BIC_asimdimm_L_sl_f(insn) << 2U) | (a64_BIC_asimdimm_L_sl_g(insn) << 1U) | a64_BIC_asimdimm_L_sl_h(insn);
+	in.d = a64_BIC_asimdimm_L_sl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* BIC_asimdimm_L_hl: BIC <Vd>.<T>, #<imm> */
+static A64JitResult translate_BIC_asimdimm_L_hl(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_imm_input_type in;
+
+	in.operation = A64ImmediateOp_BIC;
+	in.Q = a64_BIC_asimdimm_L_hl_Q(insn);
+	in.op = 1U;
+	in.cmode = a64_BIC_asimdimm_L_hl_cmode(insn);
+	in.imm8 = (a64_BIC_asimdimm_L_hl_a(insn) << 7U) | (a64_BIC_asimdimm_L_hl_b(insn) << 6U) | (a64_BIC_asimdimm_L_hl_c(insn) << 5U) | (a64_BIC_asimdimm_L_hl_d(insn) << 4U) | (a64_BIC_asimdimm_L_hl_e(insn) << 3U) | (a64_BIC_asimdimm_L_hl_f(insn) << 2U) | (a64_BIC_asimdimm_L_hl_g(insn) << 1U) | a64_BIC_asimdimm_L_hl_h(insn);
+	in.d = a64_BIC_asimdimm_L_hl_Rd(insn);
+	return a64_jit_simd_imm(e, &in);
+}
+
+/* STR_B_ldst_pos: STR <Bt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_B_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 8U;
+	in.t = a64_STR_B_ldst_pos_Rt(insn);
+	in.n = a64_STR_B_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_B_ldst_pos_imm12(insn) << 0U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_B_ldst_immpre: STR <Bt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_B_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 8U;
+	in.t = a64_STR_B_ldst_immpre_Rt(insn);
+	in.n = a64_STR_B_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_B_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_B_ldst_immpost: STR <Bt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_B_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 8U;
+	in.t = a64_STR_B_ldst_immpost_Rt(insn);
+	in.n = a64_STR_B_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_B_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STUR_B_ldst_unscaled: STUR <Bt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_B_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 8U;
+	in.t = a64_STUR_B_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_B_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_B_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_B_ldst_regoff: STR <Bt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_B_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 8U;
+	in.t = a64_STR_B_ldst_regoff_Rt(insn);
+	in.n = a64_STR_B_ldst_regoff_Rn(insn);
+	in.m = a64_STR_B_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_B_ldst_regoff_option(insn);
+	in.shift = 0U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* STR_BL_ldst_regoff: STR <Bt>, [<Xn|SP>, <Xm>{, LSL <amount>}] */
+static A64JitResult translate_STR_BL_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 8U;
+	in.t = a64_STR_BL_ldst_regoff_Rt(insn);
+	in.n = a64_STR_BL_ldst_regoff_Rn(insn);
+	in.m = a64_STR_BL_ldst_regoff_Rm(insn);
+	in.extend_type = A64ExtendType_UXTX;
+	in.shift = 0U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_B_ldst_pos: LDR <Bt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_B_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 8U;
+	in.t = a64_LDR_B_ldst_pos_Rt(insn);
+	in.n = a64_LDR_B_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_B_ldst_pos_imm12(insn) << 0U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_B_ldst_immpre: LDR <Bt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_B_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 8U;
+	in.t = a64_LDR_B_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_B_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_B_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_B_ldst_immpost: LDR <Bt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_B_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 8U;
+	in.t = a64_LDR_B_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_B_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_B_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDUR_B_ldst_unscaled: LDUR <Bt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_B_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 8U;
+	in.t = a64_LDUR_B_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_B_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_B_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_B_ldst_regoff: LDR <Bt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_B_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 8U;
+	in.t = a64_LDR_B_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_B_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_B_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_B_ldst_regoff_option(insn);
+	in.shift = 0U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_BL_ldst_regoff: LDR <Bt>, [<Xn|SP>, <Xm>{, LSL <amount>}] */
+static A64JitResult translate_LDR_BL_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 8U;
+	in.t = a64_LDR_BL_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_BL_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_BL_ldst_regoff_Rm(insn);
+	in.extend_type = A64ExtendType_UXTX;
+	in.shift = 0U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* STR_H_ldst_pos: STR <Ht>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_H_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 16U;
+	in.t = a64_STR_H_ldst_pos_Rt(insn);
+	in.n = a64_STR_H_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_H_ldst_pos_imm12(insn) << 1U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_H_ldst_immpre: STR <Ht>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_H_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 16U;
+	in.t = a64_STR_H_ldst_immpre_Rt(insn);
+	in.n = a64_STR_H_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_H_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_H_ldst_immpost: STR <Ht>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_H_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 16U;
+	in.t = a64_STR_H_ldst_immpost_Rt(insn);
+	in.n = a64_STR_H_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_H_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STUR_H_ldst_unscaled: STUR <Ht>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_H_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 16U;
+	in.t = a64_STUR_H_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_H_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_H_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_H_ldst_regoff: STR <Ht>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_H_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 16U;
+	in.t = a64_STR_H_ldst_regoff_Rt(insn);
+	in.n = a64_STR_H_ldst_regoff_Rn(insn);
+	in.m = a64_STR_H_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_H_ldst_regoff_option(insn);
+	in.shift = a64_STR_H_ldst_regoff_S(insn) * 1U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_H_ldst_pos: LDR <Ht>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_H_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 16U;
+	in.t = a64_LDR_H_ldst_pos_Rt(insn);
+	in.n = a64_LDR_H_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_H_ldst_pos_imm12(insn) << 1U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_H_ldst_immpre: LDR <Ht>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_H_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 16U;
+	in.t = a64_LDR_H_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_H_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_H_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_H_ldst_immpost: LDR <Ht>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_H_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 16U;
+	in.t = a64_LDR_H_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_H_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_H_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDUR_H_ldst_unscaled: LDUR <Ht>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_H_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 16U;
+	in.t = a64_LDUR_H_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_H_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_H_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_H_ldst_regoff: LDR <Ht>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_H_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 16U;
+	in.t = a64_LDR_H_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_H_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_H_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_H_ldst_regoff_option(insn);
+	in.shift = a64_LDR_H_ldst_regoff_S(insn) * 1U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* STR_S_ldst_pos: STR <St>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_S_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STR_S_ldst_pos_Rt(insn);
+	in.n = a64_STR_S_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_S_ldst_pos_imm12(insn) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_S_ldst_immpre: STR <St>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_S_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STR_S_ldst_immpre_Rt(insn);
+	in.n = a64_STR_S_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_S_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_S_ldst_immpost: STR <St>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_S_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STR_S_ldst_immpost_Rt(insn);
+	in.n = a64_STR_S_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_S_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STUR_S_ldst_unscaled: STUR <St>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_S_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STUR_S_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_S_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_S_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_S_ldst_regoff: STR <St>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_S_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STR_S_ldst_regoff_Rt(insn);
+	in.n = a64_STR_S_ldst_regoff_Rn(insn);
+	in.m = a64_STR_S_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_S_ldst_regoff_option(insn);
+	in.shift = a64_STR_S_ldst_regoff_S(insn) * 2U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_S_ldst_pos: LDR <St>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_S_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDR_S_ldst_pos_Rt(insn);
+	in.n = a64_LDR_S_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_S_ldst_pos_imm12(insn) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_S_ldst_immpre: LDR <St>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_S_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDR_S_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_S_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_S_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_S_ldst_immpost: LDR <St>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_S_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDR_S_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_S_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_S_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDUR_S_ldst_unscaled: LDUR <St>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_S_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDUR_S_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_S_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_S_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_S_ldst_regoff: LDR <St>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_S_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDR_S_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_S_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_S_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_S_ldst_regoff_option(insn);
+	in.shift = a64_LDR_S_ldst_regoff_S(insn) * 2U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* STR_D_ldst_pos: STR <Dt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_D_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STR_D_ldst_pos_Rt(insn);
+	in.n = a64_STR_D_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_D_ldst_pos_imm12(insn) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_D_ldst_immpre: STR <Dt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_D_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STR_D_ldst_immpre_Rt(insn);
+	in.n = a64_STR_D_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_D_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_D_ldst_immpost: STR <Dt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_D_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STR_D_ldst_immpost_Rt(insn);
+	in.n = a64_STR_D_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_D_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STUR_D_ldst_unscaled: STUR <Dt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_D_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STUR_D_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_D_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_D_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_D_ldst_regoff: STR <Dt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_D_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STR_D_ldst_regoff_Rt(insn);
+	in.n = a64_STR_D_ldst_regoff_Rn(insn);
+	in.m = a64_STR_D_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_D_ldst_regoff_option(insn);
+	in.shift = a64_STR_D_ldst_regoff_S(insn) * 3U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_D_ldst_pos: LDR <Dt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_D_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDR_D_ldst_pos_Rt(insn);
+	in.n = a64_LDR_D_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_D_ldst_pos_imm12(insn) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_D_ldst_immpre: LDR <Dt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_D_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDR_D_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_D_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_D_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_D_ldst_immpost: LDR <Dt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_D_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDR_D_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_D_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_D_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDUR_D_ldst_unscaled: LDUR <Dt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_D_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDUR_D_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_D_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_D_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_D_ldst_regoff: LDR <Dt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_D_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDR_D_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_D_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_D_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_D_ldst_regoff_option(insn);
+	in.shift = a64_LDR_D_ldst_regoff_S(insn) * 3U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* STR_Q_ldst_pos: STR <Qt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_STR_Q_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STR_Q_ldst_pos_Rt(insn);
+	in.n = a64_STR_Q_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_STR_Q_ldst_pos_imm12(insn) << 4U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_Q_ldst_immpre: STR <Qt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_STR_Q_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STR_Q_ldst_immpre_Rt(insn);
+	in.n = a64_STR_Q_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_Q_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_Q_ldst_immpost: STR <Qt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_STR_Q_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STR_Q_ldst_immpost_Rt(insn);
+	in.n = a64_STR_Q_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_STR_Q_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STUR_Q_ldst_unscaled: STUR <Qt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_STUR_Q_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STUR_Q_ldst_unscaled_Rt(insn);
+	in.n = a64_STUR_Q_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_STUR_Q_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* STR_Q_ldst_regoff: STR <Qt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_STR_Q_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STR_Q_ldst_regoff_Rt(insn);
+	in.n = a64_STR_Q_ldst_regoff_Rn(insn);
+	in.m = a64_STR_Q_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_STR_Q_ldst_regoff_option(insn);
+	in.shift = a64_STR_Q_ldst_regoff_S(insn) * 4U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_Q_ldst_pos: LDR <Qt>, [<Xn|SP>{, #<pimm>}] */
+static A64JitResult translate_LDR_Q_ldst_pos(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDR_Q_ldst_pos_Rt(insn);
+	in.n = a64_LDR_Q_ldst_pos_Rn(insn);
+	in.offset = (uint64)a64_LDR_Q_ldst_pos_imm12(insn) << 4U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_Q_ldst_immpre: LDR <Qt>, [<Xn|SP>, #<simm>]! */
+static A64JitResult translate_LDR_Q_ldst_immpre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDR_Q_ldst_immpre_Rt(insn);
+	in.n = a64_LDR_Q_ldst_immpre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_Q_ldst_immpre_imm9(insn), 9U, 64U);
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_Q_ldst_immpost: LDR <Qt>, [<Xn|SP>], #<simm> */
+static A64JitResult translate_LDR_Q_ldst_immpost(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDR_Q_ldst_immpost_Rt(insn);
+	in.n = a64_LDR_Q_ldst_immpost_Rn(insn);
+	in.offset = A64SignExtend(a64_LDR_Q_ldst_immpost_imm9(insn), 9U, 64U);
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDUR_Q_ldst_unscaled: LDUR <Qt>, [<Xn|SP>{, #<simm>}] */
+static A64JitResult translate_LDUR_Q_ldst_unscaled(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_imm_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDUR_Q_ldst_unscaled_Rt(insn);
+	in.n = a64_LDUR_Q_ldst_unscaled_Rn(insn);
+	in.offset = A64SignExtend(a64_LDUR_Q_ldst_unscaled_imm9(insn), 9U, 64U);
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_imm(e, &in);
+}
+
+/* LDR_Q_ldst_regoff: LDR <Qt>, [<Xn|SP>, (<Wm>|<Xm>){, <extend> {<amount>}}] */
+static A64JitResult translate_LDR_Q_ldst_regoff(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_reg_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDR_Q_ldst_regoff_Rt(insn);
+	in.n = a64_LDR_Q_ldst_regoff_Rn(insn);
+	in.m = a64_LDR_Q_ldst_regoff_Rm(insn);
+	in.extend_type = (A64ExtendType)a64_LDR_Q_ldst_regoff_option(insn);
+	in.shift = a64_LDR_Q_ldst_regoff_S(insn) * 4U;
+	return a64_jit_simd_ls_reg(e, &in);
+}
+
+/* LDR_S_loadlit: LDR <St>, <label> */
+static A64JitResult translate_LDR_S_loadlit(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_lit_input_type in;
+
+	in.datasize = 32U;
+	in.t = a64_LDR_S_loadlit_Rt(insn);
+	in.offset = A64SignExtend(a64_LDR_S_loadlit_imm19(insn), 19U, 62U) << 2U;
+	return a64_jit_simd_ldr_lit(e, &in);
+}
+
+/* STP_S_ldstpair_off: STP <St1>, <St2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STP_S_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STP_S_ldstpair_off_Rt(insn);
+	in.t2 = a64_STP_S_ldstpair_off_Rt2(insn);
+	in.n = a64_STP_S_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_S_ldstpair_off_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STP_S_ldstpair_pre: STP <St1>, <St2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_STP_S_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STP_S_ldstpair_pre_Rt(insn);
+	in.t2 = a64_STP_S_ldstpair_pre_Rt2(insn);
+	in.n = a64_STP_S_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_S_ldstpair_pre_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STP_S_ldstpair_post: STP <St1>, <St2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_STP_S_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STP_S_ldstpair_post_Rt(insn);
+	in.t2 = a64_STP_S_ldstpair_post_Rt2(insn);
+	in.n = a64_STP_S_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_S_ldstpair_post_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STNP_S_ldstnapair_offs: STNP <St1>, <St2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STNP_S_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 32U;
+	in.t = a64_STNP_S_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_STNP_S_ldstnapair_offs_Rt2(insn);
+	in.n = a64_STNP_S_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_STNP_S_ldstnapair_offs_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_S_ldstpair_off: LDP <St1>, <St2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDP_S_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDP_S_ldstpair_off_Rt(insn);
+	in.t2 = a64_LDP_S_ldstpair_off_Rt2(insn);
+	in.n = a64_LDP_S_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_S_ldstpair_off_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_S_ldstpair_pre: LDP <St1>, <St2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_LDP_S_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDP_S_ldstpair_pre_Rt(insn);
+	in.t2 = a64_LDP_S_ldstpair_pre_Rt2(insn);
+	in.n = a64_LDP_S_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_S_ldstpair_pre_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_S_ldstpair_post: LDP <St1>, <St2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_LDP_S_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDP_S_ldstpair_post_Rt(insn);
+	in.t2 = a64_LDP_S_ldstpair_post_Rt2(insn);
+	in.n = a64_LDP_S_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_S_ldstpair_post_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDNP_S_ldstnapair_offs: LDNP <St1>, <St2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDNP_S_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 32U;
+	in.t = a64_LDNP_S_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_LDNP_S_ldstnapair_offs_Rt2(insn);
+	in.n = a64_LDNP_S_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_LDNP_S_ldstnapair_offs_imm7(insn), 7U, 64U) << 2U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDR_D_loadlit: LDR <Dt>, <label> */
+static A64JitResult translate_LDR_D_loadlit(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_lit_input_type in;
+
+	in.datasize = 64U;
+	in.t = a64_LDR_D_loadlit_Rt(insn);
+	in.offset = A64SignExtend(a64_LDR_D_loadlit_imm19(insn), 19U, 62U) << 2U;
+	return a64_jit_simd_ldr_lit(e, &in);
+}
+
+/* STP_D_ldstpair_off: STP <Dt1>, <Dt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STP_D_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STP_D_ldstpair_off_Rt(insn);
+	in.t2 = a64_STP_D_ldstpair_off_Rt2(insn);
+	in.n = a64_STP_D_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_D_ldstpair_off_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STP_D_ldstpair_pre: STP <Dt1>, <Dt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_STP_D_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STP_D_ldstpair_pre_Rt(insn);
+	in.t2 = a64_STP_D_ldstpair_pre_Rt2(insn);
+	in.n = a64_STP_D_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_D_ldstpair_pre_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STP_D_ldstpair_post: STP <Dt1>, <Dt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_STP_D_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STP_D_ldstpair_post_Rt(insn);
+	in.t2 = a64_STP_D_ldstpair_post_Rt2(insn);
+	in.n = a64_STP_D_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_D_ldstpair_post_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STNP_D_ldstnapair_offs: STNP <Dt1>, <Dt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STNP_D_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 64U;
+	in.t = a64_STNP_D_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_STNP_D_ldstnapair_offs_Rt2(insn);
+	in.n = a64_STNP_D_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_STNP_D_ldstnapair_offs_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_D_ldstpair_off: LDP <Dt1>, <Dt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDP_D_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDP_D_ldstpair_off_Rt(insn);
+	in.t2 = a64_LDP_D_ldstpair_off_Rt2(insn);
+	in.n = a64_LDP_D_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_D_ldstpair_off_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_D_ldstpair_pre: LDP <Dt1>, <Dt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_LDP_D_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDP_D_ldstpair_pre_Rt(insn);
+	in.t2 = a64_LDP_D_ldstpair_pre_Rt2(insn);
+	in.n = a64_LDP_D_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_D_ldstpair_pre_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_D_ldstpair_post: LDP <Dt1>, <Dt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_LDP_D_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDP_D_ldstpair_post_Rt(insn);
+	in.t2 = a64_LDP_D_ldstpair_post_Rt2(insn);
+	in.n = a64_LDP_D_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_D_ldstpair_post_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDNP_D_ldstnapair_offs: LDNP <Dt1>, <Dt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDNP_D_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 64U;
+	in.t = a64_LDNP_D_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_LDNP_D_ldstnapair_offs_Rt2(insn);
+	in.n = a64_LDNP_D_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_LDNP_D_ldstnapair_offs_imm7(insn), 7U, 64U) << 3U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDR_Q_loadlit: LDR <Qt>, <label> */
+static A64JitResult translate_LDR_Q_loadlit(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_lit_input_type in;
+
+	in.datasize = 128U;
+	in.t = a64_LDR_Q_loadlit_Rt(insn);
+	in.offset = A64SignExtend(a64_LDR_Q_loadlit_imm19(insn), 19U, 62U) << 2U;
+	return a64_jit_simd_ldr_lit(e, &in);
+}
+
+/* STP_Q_ldstpair_off: STP <Qt1>, <Qt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STP_Q_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STP_Q_ldstpair_off_Rt(insn);
+	in.t2 = a64_STP_Q_ldstpair_off_Rt2(insn);
+	in.n = a64_STP_Q_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_Q_ldstpair_off_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STP_Q_ldstpair_pre: STP <Qt1>, <Qt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_STP_Q_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STP_Q_ldstpair_pre_Rt(insn);
+	in.t2 = a64_STP_Q_ldstpair_pre_Rt2(insn);
+	in.n = a64_STP_Q_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_Q_ldstpair_pre_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STP_Q_ldstpair_post: STP <Qt1>, <Qt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_STP_Q_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STP_Q_ldstpair_post_Rt(insn);
+	in.t2 = a64_STP_Q_ldstpair_post_Rt2(insn);
+	in.n = a64_STP_Q_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_STP_Q_ldstpair_post_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* STNP_Q_ldstnapair_offs: STNP <Qt1>, <Qt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_STNP_Q_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = FALSE;
+	in.datasize = 128U;
+	in.t = a64_STNP_Q_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_STNP_Q_ldstnapair_offs_Rt2(insn);
+	in.n = a64_STNP_Q_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_STNP_Q_ldstnapair_offs_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_Q_ldstpair_off: LDP <Qt1>, <Qt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDP_Q_ldstpair_off(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDP_Q_ldstpair_off_Rt(insn);
+	in.t2 = a64_LDP_Q_ldstpair_off_Rt2(insn);
+	in.n = a64_LDP_Q_ldstpair_off_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_Q_ldstpair_off_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_Q_ldstpair_pre: LDP <Qt1>, <Qt2>, [<Xn|SP>, #<imm>]! */
+static A64JitResult translate_LDP_Q_ldstpair_pre(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDP_Q_ldstpair_pre_Rt(insn);
+	in.t2 = a64_LDP_Q_ldstpair_pre_Rt2(insn);
+	in.n = a64_LDP_Q_ldstpair_pre_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_Q_ldstpair_pre_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_PRE;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDP_Q_ldstpair_post: LDP <Qt1>, <Qt2>, [<Xn|SP>], #<imm> */
+static A64JitResult translate_LDP_Q_ldstpair_post(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDP_Q_ldstpair_post_Rt(insn);
+	in.t2 = a64_LDP_Q_ldstpair_post_Rt2(insn);
+	in.n = a64_LDP_Q_ldstpair_post_Rn(insn);
+	in.offset = A64SignExtend(a64_LDP_Q_ldstpair_post_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_POST;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* LDNP_Q_ldstnapair_offs: LDNP <Qt1>, <Qt2>, [<Xn|SP>{, #<imm>}] */
+static A64JitResult translate_LDNP_Q_ldstnapair_offs(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_pair_input_type in;
+
+	in.load = TRUE;
+	in.datasize = 128U;
+	in.t = a64_LDNP_Q_ldstnapair_offs_Rt(insn);
+	in.t2 = a64_LDNP_Q_ldstnapair_offs_Rt2(insn);
+	in.n = a64_LDNP_Q_ldstnapair_offs_Rn(insn);
+	in.offset = A64SignExtend(a64_LDNP_Q_ldstnapair_offs_imm7(insn), 7U, 64U) << 4U;
+	in.index = A64Index_OFFSET;
+	return a64_jit_simd_ls_pair(e, &in);
+}
+
+/* ST1_asisdlse_R1_1v: ST1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_ST1_asisdlse_R1_1v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 1U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_ST1_asisdlse_R1_1v_Q(insn);
+	in.size = a64_ST1_asisdlse_R1_1v_size(insn);
+	in.t = a64_ST1_asisdlse_R1_1v_Rt(insn);
+	in.n = a64_ST1_asisdlse_R1_1v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_I1_i1: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_ST1_asisdlsep_I1_i1(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 1U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_I1_i1_Q(insn);
+	in.size = a64_ST1_asisdlsep_I1_i1_size(insn);
+	in.t = a64_ST1_asisdlsep_I1_i1_Rt(insn);
+	in.n = a64_ST1_asisdlsep_I1_i1_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_R1_r1: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_ST1_asisdlsep_R1_r1(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 1U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_R1_r1_Q(insn);
+	in.size = a64_ST1_asisdlsep_R1_r1_size(insn);
+	in.t = a64_ST1_asisdlsep_R1_r1_Rt(insn);
+	in.n = a64_ST1_asisdlsep_R1_r1_Rn(insn);
+	in.m = a64_ST1_asisdlsep_R1_r1_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlse_R2_2v: ST1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_ST1_asisdlse_R2_2v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 2U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_ST1_asisdlse_R2_2v_Q(insn);
+	in.size = a64_ST1_asisdlse_R2_2v_size(insn);
+	in.t = a64_ST1_asisdlse_R2_2v_Rt(insn);
+	in.n = a64_ST1_asisdlse_R2_2v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_I2_i2: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_ST1_asisdlsep_I2_i2(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 2U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_I2_i2_Q(insn);
+	in.size = a64_ST1_asisdlsep_I2_i2_size(insn);
+	in.t = a64_ST1_asisdlsep_I2_i2_Rt(insn);
+	in.n = a64_ST1_asisdlsep_I2_i2_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_R2_r2: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_ST1_asisdlsep_R2_r2(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 2U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_R2_r2_Q(insn);
+	in.size = a64_ST1_asisdlsep_R2_r2_size(insn);
+	in.t = a64_ST1_asisdlsep_R2_r2_Rt(insn);
+	in.n = a64_ST1_asisdlsep_R2_r2_Rn(insn);
+	in.m = a64_ST1_asisdlsep_R2_r2_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlse_R3_3v: ST1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_ST1_asisdlse_R3_3v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 3U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_ST1_asisdlse_R3_3v_Q(insn);
+	in.size = a64_ST1_asisdlse_R3_3v_size(insn);
+	in.t = a64_ST1_asisdlse_R3_3v_Rt(insn);
+	in.n = a64_ST1_asisdlse_R3_3v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_I3_i3: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_ST1_asisdlsep_I3_i3(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 3U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_I3_i3_Q(insn);
+	in.size = a64_ST1_asisdlsep_I3_i3_size(insn);
+	in.t = a64_ST1_asisdlsep_I3_i3_Rt(insn);
+	in.n = a64_ST1_asisdlsep_I3_i3_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_R3_r3: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_ST1_asisdlsep_R3_r3(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 3U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_R3_r3_Q(insn);
+	in.size = a64_ST1_asisdlsep_R3_r3_size(insn);
+	in.t = a64_ST1_asisdlsep_R3_r3_Rt(insn);
+	in.n = a64_ST1_asisdlsep_R3_r3_Rn(insn);
+	in.m = a64_ST1_asisdlsep_R3_r3_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlse_R4_4v: ST1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_ST1_asisdlse_R4_4v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 4U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_ST1_asisdlse_R4_4v_Q(insn);
+	in.size = a64_ST1_asisdlse_R4_4v_size(insn);
+	in.t = a64_ST1_asisdlse_R4_4v_Rt(insn);
+	in.n = a64_ST1_asisdlse_R4_4v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_I4_i4: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_ST1_asisdlsep_I4_i4(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 4U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_I4_i4_Q(insn);
+	in.size = a64_ST1_asisdlsep_I4_i4_size(insn);
+	in.t = a64_ST1_asisdlsep_I4_i4_Rt(insn);
+	in.n = a64_ST1_asisdlsep_I4_i4_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* ST1_asisdlsep_R4_r4: ST1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_ST1_asisdlsep_R4_r4(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = FALSE;
+	in.repeat = 4U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_ST1_asisdlsep_R4_r4_Q(insn);
+	in.size = a64_ST1_asisdlsep_R4_r4_size(insn);
+	in.t = a64_ST1_asisdlsep_R4_r4_Rt(insn);
+	in.n = a64_ST1_asisdlsep_R4_r4_Rn(insn);
+	in.m = a64_ST1_asisdlsep_R4_r4_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlse_R1_1v: LD1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_LD1_asisdlse_R1_1v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 1U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_LD1_asisdlse_R1_1v_Q(insn);
+	in.size = a64_LD1_asisdlse_R1_1v_size(insn);
+	in.t = a64_LD1_asisdlse_R1_1v_Rt(insn);
+	in.n = a64_LD1_asisdlse_R1_1v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_I1_i1: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_LD1_asisdlsep_I1_i1(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 1U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_I1_i1_Q(insn);
+	in.size = a64_LD1_asisdlsep_I1_i1_size(insn);
+	in.t = a64_LD1_asisdlsep_I1_i1_Rt(insn);
+	in.n = a64_LD1_asisdlsep_I1_i1_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_R1_r1: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_LD1_asisdlsep_R1_r1(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 1U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_R1_r1_Q(insn);
+	in.size = a64_LD1_asisdlsep_R1_r1_size(insn);
+	in.t = a64_LD1_asisdlsep_R1_r1_Rt(insn);
+	in.n = a64_LD1_asisdlsep_R1_r1_Rn(insn);
+	in.m = a64_LD1_asisdlsep_R1_r1_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlse_R2_2v: LD1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_LD1_asisdlse_R2_2v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 2U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_LD1_asisdlse_R2_2v_Q(insn);
+	in.size = a64_LD1_asisdlse_R2_2v_size(insn);
+	in.t = a64_LD1_asisdlse_R2_2v_Rt(insn);
+	in.n = a64_LD1_asisdlse_R2_2v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_I2_i2: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_LD1_asisdlsep_I2_i2(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 2U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_I2_i2_Q(insn);
+	in.size = a64_LD1_asisdlsep_I2_i2_size(insn);
+	in.t = a64_LD1_asisdlsep_I2_i2_Rt(insn);
+	in.n = a64_LD1_asisdlsep_I2_i2_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_R2_r2: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_LD1_asisdlsep_R2_r2(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 2U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_R2_r2_Q(insn);
+	in.size = a64_LD1_asisdlsep_R2_r2_size(insn);
+	in.t = a64_LD1_asisdlsep_R2_r2_Rt(insn);
+	in.n = a64_LD1_asisdlsep_R2_r2_Rn(insn);
+	in.m = a64_LD1_asisdlsep_R2_r2_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlse_R3_3v: LD1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_LD1_asisdlse_R3_3v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 3U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_LD1_asisdlse_R3_3v_Q(insn);
+	in.size = a64_LD1_asisdlse_R3_3v_size(insn);
+	in.t = a64_LD1_asisdlse_R3_3v_Rt(insn);
+	in.n = a64_LD1_asisdlse_R3_3v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_I3_i3: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_LD1_asisdlsep_I3_i3(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 3U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_I3_i3_Q(insn);
+	in.size = a64_LD1_asisdlsep_I3_i3_size(insn);
+	in.t = a64_LD1_asisdlsep_I3_i3_Rt(insn);
+	in.n = a64_LD1_asisdlsep_I3_i3_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_R3_r3: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_LD1_asisdlsep_R3_r3(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 3U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_R3_r3_Q(insn);
+	in.size = a64_LD1_asisdlsep_R3_r3_size(insn);
+	in.t = a64_LD1_asisdlsep_R3_r3_Rt(insn);
+	in.n = a64_LD1_asisdlsep_R3_r3_Rn(insn);
+	in.m = a64_LD1_asisdlsep_R3_r3_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlse_R4_4v: LD1 { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_LD1_asisdlse_R4_4v(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 4U;
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_LD1_asisdlse_R4_4v_Q(insn);
+	in.size = a64_LD1_asisdlse_R4_4v_size(insn);
+	in.t = a64_LD1_asisdlse_R4_4v_Rt(insn);
+	in.n = a64_LD1_asisdlse_R4_4v_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_I4_i4: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_LD1_asisdlsep_I4_i4(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 4U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_I4_i4_Q(insn);
+	in.size = a64_LD1_asisdlsep_I4_i4_size(insn);
+	in.t = a64_LD1_asisdlsep_I4_i4_Rt(insn);
+	in.n = a64_LD1_asisdlsep_I4_i4_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1_asisdlsep_R4_r4: LD1 { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_LD1_asisdlsep_R4_r4(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_multiple_input_type in;
+
+	in.load = TRUE;
+	in.repeat = 4U;
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1_asisdlsep_R4_r4_Q(insn);
+	in.size = a64_LD1_asisdlsep_R4_r4_size(insn);
+	in.t = a64_LD1_asisdlsep_R4_r4_Rt(insn);
+	in.n = a64_LD1_asisdlsep_R4_r4_Rn(insn);
+	in.m = a64_LD1_asisdlsep_R4_r4_Rm(insn);
+	return a64_jit_simd_ls_multiple(e, &in);
+}
+
+/* LD1R_asisdlso_R1: LD1R { <Vt>.<T> ... }, [<Xn|SP>] */
+static A64JitResult translate_LD1R_asisdlso_R1(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_replicate_input_type in;
+
+	in.selem = 1U;
+	in.wback = FALSE;
+	in.Q = a64_LD1R_asisdlso_R1_Q(insn);
+	in.size = a64_LD1R_asisdlso_R1_size(insn);
+	in.t = a64_LD1R_asisdlso_R1_Rt(insn);
+	in.n = a64_LD1R_asisdlso_R1_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_replicate(e, &in);
+}
+
+/* LD1R_asisdlsop_R1_i: LD1R { <Vt>.<T> ... }, [<Xn|SP>], <imm> */
+static A64JitResult translate_LD1R_asisdlsop_R1_i(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_replicate_input_type in;
+
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1R_asisdlsop_R1_i_Q(insn);
+	in.size = a64_LD1R_asisdlsop_R1_i_size(insn);
+	in.t = a64_LD1R_asisdlsop_R1_i_Rt(insn);
+	in.n = a64_LD1R_asisdlsop_R1_i_Rn(insn);
+	in.m = A64_REG_ZR;
+	return a64_jit_simd_ls_replicate(e, &in);
+}
+
+/* LD1R_asisdlsop_RX1_r: LD1R { <Vt>.<T> ... }, [<Xn|SP>], <Xm> */
+static A64JitResult translate_LD1R_asisdlsop_RX1_r(A64JitEmitter *e, uint32 insn)
+{
+	a64_simd_ls_replicate_input_type in;
+
+	in.selem = 1U;
+	in.wback = TRUE;
+	in.Q = a64_LD1R_asisdlsop_RX1_r_Q(insn);
+	in.size = a64_LD1R_asisdlsop_RX1_r_size(insn);
+	in.t = a64_LD1R_asisdlsop_RX1_r_Rt(insn);
+	in.n = a64_LD1R_asisdlsop_RX1_r_Rn(insn);
+	in.m = a64_LD1R_asisdlsop_RX1_r_Rm(insn);
+	return a64_jit_simd_ls_replicate(e, &in);
+}
+
 const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ADD_32_addsub_imm] = translate_ADD_32_addsub_imm,
 	[A64_ADDS_32S_addsub_imm] = translate_ADDS_32S_addsub_imm,
@@ -3523,7 +6340,7 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_FMSUB_S_floatdp3] = a64_jit_call,
 	[A64_FNMADD_S_floatdp3] = a64_jit_call,
 	[A64_FNMSUB_S_floatdp3] = a64_jit_call,
-	[A64_FMOV_S_floatdp1] = a64_jit_call,
+	[A64_FMOV_S_floatdp1] = translate_FMOV_S_floatdp1,
 	[A64_FABS_S_floatdp1] = a64_jit_call,
 	[A64_FNEG_S_floatdp1] = a64_jit_call,
 	[A64_FSQRT_S_floatdp1] = a64_jit_call,
@@ -3541,7 +6358,7 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_FCCMP_S_floatccmp] = a64_jit_call,
 	[A64_FCCMPE_S_floatccmp] = a64_jit_call,
 	[A64_FCSEL_S_floatsel] = a64_jit_call,
-	[A64_FMOV_S_floatimm] = a64_jit_call,
+	[A64_FMOV_S_floatimm] = translate_FMOV_S_floatimm,
 	[A64_FCVTNS_32S_float2int] = a64_jit_call,
 	[A64_FCVTPS_32S_float2int] = a64_jit_call,
 	[A64_FCVTMS_32S_float2int] = a64_jit_call,
@@ -3587,7 +6404,7 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_FMSUB_D_floatdp3] = a64_jit_call,
 	[A64_FNMADD_D_floatdp3] = a64_jit_call,
 	[A64_FNMSUB_D_floatdp3] = a64_jit_call,
-	[A64_FMOV_D_floatdp1] = a64_jit_call,
+	[A64_FMOV_D_floatdp1] = translate_FMOV_D_floatdp1,
 	[A64_FABS_D_floatdp1] = a64_jit_call,
 	[A64_FNEG_D_floatdp1] = a64_jit_call,
 	[A64_FSQRT_D_floatdp1] = a64_jit_call,
@@ -3605,7 +6422,7 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_FCCMP_D_floatccmp] = a64_jit_call,
 	[A64_FCCMPE_D_floatccmp] = a64_jit_call,
 	[A64_FCSEL_D_floatsel] = a64_jit_call,
-	[A64_FMOV_D_floatimm] = a64_jit_call,
+	[A64_FMOV_D_floatimm] = translate_FMOV_D_floatimm,
 	[A64_FCVTNS_32D_float2int] = a64_jit_call,
 	[A64_FCVTPS_32D_float2int] = a64_jit_call,
 	[A64_FCVTMS_32D_float2int] = a64_jit_call,
@@ -3644,12 +6461,12 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_FCVT_HD_floatdp1] = a64_jit_call,
 	[A64_FCVT_SH_floatdp1] = a64_jit_call,
 	[A64_FCVT_DH_floatdp1] = a64_jit_call,
-	[A64_FMOV_32S_float2int] = a64_jit_call,
-	[A64_FMOV_S32_float2int] = a64_jit_call,
-	[A64_FMOV_64D_float2int] = a64_jit_call,
-	[A64_FMOV_D64_float2int] = a64_jit_call,
-	[A64_FMOV_64VX_float2int] = a64_jit_call,
-	[A64_FMOV_V64I_float2int] = a64_jit_call,
+	[A64_FMOV_32S_float2int] = translate_FMOV_32S_float2int,
+	[A64_FMOV_S32_float2int] = translate_FMOV_S32_float2int,
+	[A64_FMOV_64D_float2int] = translate_FMOV_64D_float2int,
+	[A64_FMOV_D64_float2int] = translate_FMOV_D64_float2int,
+	[A64_FMOV_64VX_float2int] = translate_FMOV_64VX_float2int,
+	[A64_FMOV_V64I_float2int] = translate_FMOV_V64I_float2int,
 	[A64_SHADD_asimdsame_only] = a64_jit_call,
 	[A64_UHADD_asimdsame_only] = a64_jit_call,
 	[A64_SRHADD_asimdsame_only] = a64_jit_call,
@@ -3664,18 +6481,18 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_SQSUB_asisdsame_only] = a64_jit_call,
 	[A64_UQSUB_asimdsame_only] = a64_jit_call,
 	[A64_UQSUB_asisdsame_only] = a64_jit_call,
-	[A64_CMGT_asimdsame_only] = a64_jit_call,
-	[A64_CMGT_asisdsame_only] = a64_jit_call,
-	[A64_CMHI_asimdsame_only] = a64_jit_call,
-	[A64_CMHI_asisdsame_only] = a64_jit_call,
-	[A64_CMGE_asimdsame_only] = a64_jit_call,
-	[A64_CMGE_asisdsame_only] = a64_jit_call,
-	[A64_CMHS_asimdsame_only] = a64_jit_call,
-	[A64_CMHS_asisdsame_only] = a64_jit_call,
-	[A64_CMEQ_asimdsame_only] = a64_jit_call,
-	[A64_CMEQ_asisdsame_only] = a64_jit_call,
-	[A64_CMTST_asimdsame_only] = a64_jit_call,
-	[A64_CMTST_asisdsame_only] = a64_jit_call,
+	[A64_CMGT_asimdsame_only] = translate_CMGT_asimdsame_only,
+	[A64_CMGT_asisdsame_only] = translate_CMGT_asisdsame_only,
+	[A64_CMHI_asimdsame_only] = translate_CMHI_asimdsame_only,
+	[A64_CMHI_asisdsame_only] = translate_CMHI_asisdsame_only,
+	[A64_CMGE_asimdsame_only] = translate_CMGE_asimdsame_only,
+	[A64_CMGE_asisdsame_only] = translate_CMGE_asisdsame_only,
+	[A64_CMHS_asimdsame_only] = translate_CMHS_asimdsame_only,
+	[A64_CMHS_asisdsame_only] = translate_CMHS_asisdsame_only,
+	[A64_CMEQ_asimdsame_only] = translate_CMEQ_asimdsame_only,
+	[A64_CMEQ_asisdsame_only] = translate_CMEQ_asisdsame_only,
+	[A64_CMTST_asimdsame_only] = translate_CMTST_asimdsame_only,
+	[A64_CMTST_asisdsame_only] = translate_CMTST_asisdsame_only,
 	[A64_SSHL_asimdsame_only] = a64_jit_call,
 	[A64_SSHL_asisdsame_only] = a64_jit_call,
 	[A64_USHL_asimdsame_only] = a64_jit_call,
@@ -3700,10 +6517,10 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_UABD_asimdsame_only] = a64_jit_call,
 	[A64_SABA_asimdsame_only] = a64_jit_call,
 	[A64_UABA_asimdsame_only] = a64_jit_call,
-	[A64_ADD_asimdsame_only] = a64_jit_call,
-	[A64_ADD_asisdsame_only] = a64_jit_call,
-	[A64_SUB_asimdsame_only] = a64_jit_call,
-	[A64_SUB_asisdsame_only] = a64_jit_call,
+	[A64_ADD_asimdsame_only] = translate_ADD_asimdsame_only,
+	[A64_ADD_asisdsame_only] = translate_ADD_asisdsame_only,
+	[A64_SUB_asimdsame_only] = translate_SUB_asimdsame_only,
+	[A64_SUB_asisdsame_only] = translate_SUB_asisdsame_only,
 	[A64_MLA_asimdsame_only] = a64_jit_call,
 	[A64_MLS_asimdsame_only] = a64_jit_call,
 	[A64_MUL_asimdsame_only] = a64_jit_call,
@@ -3724,14 +6541,14 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_SQDMULH_asisdelem_R] = a64_jit_call,
 	[A64_SQRDMULH_asimdelem_R] = a64_jit_call,
 	[A64_SQRDMULH_asisdelem_R] = a64_jit_call,
-	[A64_AND_asimdsame_only] = a64_jit_call,
-	[A64_BIC_asimdsame_only] = a64_jit_call,
-	[A64_ORR_asimdsame_only] = a64_jit_call,
-	[A64_ORN_asimdsame_only] = a64_jit_call,
-	[A64_EOR_asimdsame_only] = a64_jit_call,
-	[A64_BSL_asimdsame_only] = a64_jit_call,
-	[A64_BIT_asimdsame_only] = a64_jit_call,
-	[A64_BIF_asimdsame_only] = a64_jit_call,
+	[A64_AND_asimdsame_only] = translate_AND_asimdsame_only,
+	[A64_BIC_asimdsame_only] = translate_BIC_asimdsame_only,
+	[A64_ORR_asimdsame_only] = translate_ORR_asimdsame_only,
+	[A64_ORN_asimdsame_only] = translate_ORN_asimdsame_only,
+	[A64_EOR_asimdsame_only] = translate_EOR_asimdsame_only,
+	[A64_BSL_asimdsame_only] = translate_BSL_asimdsame_only,
+	[A64_BIT_asimdsame_only] = translate_BIT_asimdsame_only,
+	[A64_BIF_asimdsame_only] = translate_BIF_asimdsame_only,
 	[A64_SUQADD_asimdmisc_R] = a64_jit_call,
 	[A64_SUQADD_asisdmisc_R] = a64_jit_call,
 	[A64_USQADD_asimdmisc_R] = a64_jit_call,
@@ -3749,27 +6566,27 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_CNT_asimdmisc_R] = a64_jit_call,
 	[A64_NOT_asimdmisc_R] = a64_jit_call,
 	[A64_RBIT_asimdmisc_R] = a64_jit_call,
-	[A64_CMGT_asimdmisc_Z] = a64_jit_call,
-	[A64_CMGT_asisdmisc_Z] = a64_jit_call,
-	[A64_CMGE_asimdmisc_Z] = a64_jit_call,
-	[A64_CMGE_asisdmisc_Z] = a64_jit_call,
-	[A64_CMEQ_asimdmisc_Z] = a64_jit_call,
-	[A64_CMEQ_asisdmisc_Z] = a64_jit_call,
-	[A64_CMLE_asimdmisc_Z] = a64_jit_call,
-	[A64_CMLE_asisdmisc_Z] = a64_jit_call,
-	[A64_CMLT_asimdmisc_Z] = a64_jit_call,
-	[A64_CMLT_asisdmisc_Z] = a64_jit_call,
+	[A64_CMGT_asimdmisc_Z] = translate_CMGT_asimdmisc_Z,
+	[A64_CMGT_asisdmisc_Z] = translate_CMGT_asisdmisc_Z,
+	[A64_CMGE_asimdmisc_Z] = translate_CMGE_asimdmisc_Z,
+	[A64_CMGE_asisdmisc_Z] = translate_CMGE_asisdmisc_Z,
+	[A64_CMEQ_asimdmisc_Z] = translate_CMEQ_asimdmisc_Z,
+	[A64_CMEQ_asisdmisc_Z] = translate_CMEQ_asisdmisc_Z,
+	[A64_CMLE_asimdmisc_Z] = translate_CMLE_asimdmisc_Z,
+	[A64_CMLE_asisdmisc_Z] = translate_CMLE_asisdmisc_Z,
+	[A64_CMLT_asimdmisc_Z] = translate_CMLT_asimdmisc_Z,
+	[A64_CMLT_asisdmisc_Z] = translate_CMLT_asisdmisc_Z,
 	[A64_REV16_asimdmisc_R] = a64_jit_call,
 	[A64_REV32_asimdmisc_R] = a64_jit_call,
 	[A64_REV64_asimdmisc_R] = a64_jit_call,
 	[A64_SSHR_asimdshf_R] = a64_jit_call,
 	[A64_SSHR_asisdshf_R] = a64_jit_call,
-	[A64_USHR_asimdshf_R] = a64_jit_call,
-	[A64_USHR_asisdshf_R] = a64_jit_call,
+	[A64_USHR_asimdshf_R] = translate_USHR_asimdshf_R,
+	[A64_USHR_asisdshf_R] = translate_USHR_asisdshf_R,
 	[A64_SSRA_asimdshf_R] = a64_jit_call,
 	[A64_SSRA_asisdshf_R] = a64_jit_call,
-	[A64_USRA_asimdshf_R] = a64_jit_call,
-	[A64_USRA_asisdshf_R] = a64_jit_call,
+	[A64_USRA_asimdshf_R] = translate_USRA_asimdshf_R,
+	[A64_USRA_asisdshf_R] = translate_USRA_asisdshf_R,
 	[A64_SRSHR_asimdshf_R] = a64_jit_call,
 	[A64_SRSHR_asisdshf_R] = a64_jit_call,
 	[A64_URSHR_asimdshf_R] = a64_jit_call,
@@ -3778,12 +6595,12 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_SRSRA_asisdshf_R] = a64_jit_call,
 	[A64_URSRA_asimdshf_R] = a64_jit_call,
 	[A64_URSRA_asisdshf_R] = a64_jit_call,
-	[A64_SHL_asimdshf_R] = a64_jit_call,
-	[A64_SHL_asisdshf_R] = a64_jit_call,
-	[A64_SRI_asimdshf_R] = a64_jit_call,
-	[A64_SRI_asisdshf_R] = a64_jit_call,
-	[A64_SLI_asimdshf_R] = a64_jit_call,
-	[A64_SLI_asisdshf_R] = a64_jit_call,
+	[A64_SHL_asimdshf_R] = translate_SHL_asimdshf_R,
+	[A64_SHL_asisdshf_R] = translate_SHL_asisdshf_R,
+	[A64_SRI_asimdshf_R] = translate_SRI_asimdshf_R,
+	[A64_SRI_asisdshf_R] = translate_SRI_asisdshf_R,
+	[A64_SLI_asimdshf_R] = translate_SLI_asimdshf_R,
+	[A64_SLI_asisdshf_R] = translate_SLI_asisdshf_R,
 	[A64_SQSHL_asimdshf_R] = a64_jit_call,
 	[A64_SQSHL_asisdshf_R] = a64_jit_call,
 	[A64_UQSHL_asimdshf_R] = a64_jit_call,
@@ -3980,22 +6797,22 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_FCVTXN_asimdmisc_N] = a64_jit_call,
 	[A64_FCVTXN_asisdmisc_N] = a64_jit_call,
 	[A64_FCVTL_asimdmisc_L] = a64_jit_call,
-	[A64_DUP_asisdone_only] = a64_jit_call,
-	[A64_DUP_asimdins_DV_v] = a64_jit_call,
-	[A64_DUP_asimdins_DR_r] = a64_jit_call,
-	[A64_INS_asimdins_IR_r] = a64_jit_call,
-	[A64_INS_asimdins_IV_v] = a64_jit_call,
-	[A64_SMOV_asimdins_W_w] = a64_jit_call,
-	[A64_SMOV_asimdins_X_x] = a64_jit_call,
-	[A64_UMOV_asimdins_W_w] = a64_jit_call,
-	[A64_UMOV_asimdins_X_x] = a64_jit_call,
+	[A64_DUP_asisdone_only] = translate_DUP_asisdone_only,
+	[A64_DUP_asimdins_DV_v] = translate_DUP_asimdins_DV_v,
+	[A64_DUP_asimdins_DR_r] = translate_DUP_asimdins_DR_r,
+	[A64_INS_asimdins_IR_r] = translate_INS_asimdins_IR_r,
+	[A64_INS_asimdins_IV_v] = translate_INS_asimdins_IV_v,
+	[A64_SMOV_asimdins_W_w] = translate_SMOV_asimdins_W_w,
+	[A64_SMOV_asimdins_X_x] = translate_SMOV_asimdins_X_x,
+	[A64_UMOV_asimdins_W_w] = translate_UMOV_asimdins_W_w,
+	[A64_UMOV_asimdins_X_x] = translate_UMOV_asimdins_X_x,
 	[A64_UZP1_asimdperm_only] = a64_jit_call,
 	[A64_UZP2_asimdperm_only] = a64_jit_call,
 	[A64_TRN1_asimdperm_only] = a64_jit_call,
 	[A64_TRN2_asimdperm_only] = a64_jit_call,
 	[A64_ZIP1_asimdperm_only] = a64_jit_call,
 	[A64_ZIP2_asimdperm_only] = a64_jit_call,
-	[A64_EXT_asimdext_only] = a64_jit_call,
+	[A64_EXT_asimdext_only] = translate_EXT_asimdext_only,
 	[A64_TBL_asimdtbl_L1_1] = a64_jit_call,
 	[A64_TBX_asimdtbl_L1_1] = a64_jit_call,
 	[A64_TBL_asimdtbl_L2_2] = a64_jit_call,
@@ -4004,103 +6821,103 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_TBX_asimdtbl_L3_3] = a64_jit_call,
 	[A64_TBL_asimdtbl_L4_4] = a64_jit_call,
 	[A64_TBX_asimdtbl_L4_4] = a64_jit_call,
-	[A64_MOVI_asimdimm_L_sl] = a64_jit_call,
-	[A64_MOVI_asimdimm_L_hl] = a64_jit_call,
-	[A64_MOVI_asimdimm_M_sm] = a64_jit_call,
-	[A64_MOVI_asimdimm_N_b] = a64_jit_call,
-	[A64_MOVI_asimdimm_D_ds] = a64_jit_call,
-	[A64_MOVI_asimdimm_D2_d] = a64_jit_call,
-	[A64_FMOV_asimdimm_S_s] = a64_jit_call,
-	[A64_FMOV_asimdimm_D2_d] = a64_jit_call,
-	[A64_MVNI_asimdimm_L_sl] = a64_jit_call,
-	[A64_MVNI_asimdimm_L_hl] = a64_jit_call,
-	[A64_MVNI_asimdimm_M_sm] = a64_jit_call,
-	[A64_ORR_asimdimm_L_sl] = a64_jit_call,
-	[A64_ORR_asimdimm_L_hl] = a64_jit_call,
-	[A64_BIC_asimdimm_L_sl] = a64_jit_call,
-	[A64_BIC_asimdimm_L_hl] = a64_jit_call,
-	[A64_STR_B_ldst_pos] = a64_jit_call,
-	[A64_STR_B_ldst_immpre] = a64_jit_call,
-	[A64_STR_B_ldst_immpost] = a64_jit_call,
-	[A64_STUR_B_ldst_unscaled] = a64_jit_call,
-	[A64_STR_B_ldst_regoff] = a64_jit_call,
-	[A64_STR_BL_ldst_regoff] = a64_jit_call,
-	[A64_LDR_B_ldst_pos] = a64_jit_call,
-	[A64_LDR_B_ldst_immpre] = a64_jit_call,
-	[A64_LDR_B_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_B_ldst_unscaled] = a64_jit_call,
-	[A64_LDR_B_ldst_regoff] = a64_jit_call,
-	[A64_LDR_BL_ldst_regoff] = a64_jit_call,
-	[A64_STR_H_ldst_pos] = a64_jit_call,
-	[A64_STR_H_ldst_immpre] = a64_jit_call,
-	[A64_STR_H_ldst_immpost] = a64_jit_call,
-	[A64_STUR_H_ldst_unscaled] = a64_jit_call,
-	[A64_STR_H_ldst_regoff] = a64_jit_call,
-	[A64_LDR_H_ldst_pos] = a64_jit_call,
-	[A64_LDR_H_ldst_immpre] = a64_jit_call,
-	[A64_LDR_H_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_H_ldst_unscaled] = a64_jit_call,
-	[A64_LDR_H_ldst_regoff] = a64_jit_call,
-	[A64_STR_S_ldst_pos] = a64_jit_call,
-	[A64_STR_S_ldst_immpre] = a64_jit_call,
-	[A64_STR_S_ldst_immpost] = a64_jit_call,
-	[A64_STUR_S_ldst_unscaled] = a64_jit_call,
-	[A64_STR_S_ldst_regoff] = a64_jit_call,
-	[A64_LDR_S_ldst_pos] = a64_jit_call,
-	[A64_LDR_S_ldst_immpre] = a64_jit_call,
-	[A64_LDR_S_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_S_ldst_unscaled] = a64_jit_call,
-	[A64_LDR_S_ldst_regoff] = a64_jit_call,
-	[A64_STR_D_ldst_pos] = a64_jit_call,
-	[A64_STR_D_ldst_immpre] = a64_jit_call,
-	[A64_STR_D_ldst_immpost] = a64_jit_call,
-	[A64_STUR_D_ldst_unscaled] = a64_jit_call,
-	[A64_STR_D_ldst_regoff] = a64_jit_call,
-	[A64_LDR_D_ldst_pos] = a64_jit_call,
-	[A64_LDR_D_ldst_immpre] = a64_jit_call,
-	[A64_LDR_D_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_D_ldst_unscaled] = a64_jit_call,
-	[A64_LDR_D_ldst_regoff] = a64_jit_call,
-	[A64_STR_Q_ldst_pos] = a64_jit_call,
-	[A64_STR_Q_ldst_immpre] = a64_jit_call,
-	[A64_STR_Q_ldst_immpost] = a64_jit_call,
-	[A64_STUR_Q_ldst_unscaled] = a64_jit_call,
-	[A64_STR_Q_ldst_regoff] = a64_jit_call,
-	[A64_LDR_Q_ldst_pos] = a64_jit_call,
-	[A64_LDR_Q_ldst_immpre] = a64_jit_call,
-	[A64_LDR_Q_ldst_immpost] = a64_jit_call,
-	[A64_LDUR_Q_ldst_unscaled] = a64_jit_call,
-	[A64_LDR_Q_ldst_regoff] = a64_jit_call,
-	[A64_LDR_S_loadlit] = a64_jit_call,
-	[A64_STP_S_ldstpair_off] = a64_jit_call,
-	[A64_STP_S_ldstpair_pre] = a64_jit_call,
-	[A64_STP_S_ldstpair_post] = a64_jit_call,
-	[A64_STNP_S_ldstnapair_offs] = a64_jit_call,
-	[A64_LDP_S_ldstpair_off] = a64_jit_call,
-	[A64_LDP_S_ldstpair_pre] = a64_jit_call,
-	[A64_LDP_S_ldstpair_post] = a64_jit_call,
-	[A64_LDNP_S_ldstnapair_offs] = a64_jit_call,
-	[A64_LDR_D_loadlit] = a64_jit_call,
-	[A64_STP_D_ldstpair_off] = a64_jit_call,
-	[A64_STP_D_ldstpair_pre] = a64_jit_call,
-	[A64_STP_D_ldstpair_post] = a64_jit_call,
-	[A64_STNP_D_ldstnapair_offs] = a64_jit_call,
-	[A64_LDP_D_ldstpair_off] = a64_jit_call,
-	[A64_LDP_D_ldstpair_pre] = a64_jit_call,
-	[A64_LDP_D_ldstpair_post] = a64_jit_call,
-	[A64_LDNP_D_ldstnapair_offs] = a64_jit_call,
-	[A64_LDR_Q_loadlit] = a64_jit_call,
-	[A64_STP_Q_ldstpair_off] = a64_jit_call,
-	[A64_STP_Q_ldstpair_pre] = a64_jit_call,
-	[A64_STP_Q_ldstpair_post] = a64_jit_call,
-	[A64_STNP_Q_ldstnapair_offs] = a64_jit_call,
-	[A64_LDP_Q_ldstpair_off] = a64_jit_call,
-	[A64_LDP_Q_ldstpair_pre] = a64_jit_call,
-	[A64_LDP_Q_ldstpair_post] = a64_jit_call,
-	[A64_LDNP_Q_ldstnapair_offs] = a64_jit_call,
-	[A64_ST1_asisdlse_R1_1v] = a64_jit_call,
-	[A64_ST1_asisdlsep_I1_i1] = a64_jit_call,
-	[A64_ST1_asisdlsep_R1_r1] = a64_jit_call,
+	[A64_MOVI_asimdimm_L_sl] = translate_MOVI_asimdimm_L_sl,
+	[A64_MOVI_asimdimm_L_hl] = translate_MOVI_asimdimm_L_hl,
+	[A64_MOVI_asimdimm_M_sm] = translate_MOVI_asimdimm_M_sm,
+	[A64_MOVI_asimdimm_N_b] = translate_MOVI_asimdimm_N_b,
+	[A64_MOVI_asimdimm_D_ds] = translate_MOVI_asimdimm_D_ds,
+	[A64_MOVI_asimdimm_D2_d] = translate_MOVI_asimdimm_D2_d,
+	[A64_FMOV_asimdimm_S_s] = translate_FMOV_asimdimm_S_s,
+	[A64_FMOV_asimdimm_D2_d] = translate_FMOV_asimdimm_D2_d,
+	[A64_MVNI_asimdimm_L_sl] = translate_MVNI_asimdimm_L_sl,
+	[A64_MVNI_asimdimm_L_hl] = translate_MVNI_asimdimm_L_hl,
+	[A64_MVNI_asimdimm_M_sm] = translate_MVNI_asimdimm_M_sm,
+	[A64_ORR_asimdimm_L_sl] = translate_ORR_asimdimm_L_sl,
+	[A64_ORR_asimdimm_L_hl] = translate_ORR_asimdimm_L_hl,
+	[A64_BIC_asimdimm_L_sl] = translate_BIC_asimdimm_L_sl,
+	[A64_BIC_asimdimm_L_hl] = translate_BIC_asimdimm_L_hl,
+	[A64_STR_B_ldst_pos] = translate_STR_B_ldst_pos,
+	[A64_STR_B_ldst_immpre] = translate_STR_B_ldst_immpre,
+	[A64_STR_B_ldst_immpost] = translate_STR_B_ldst_immpost,
+	[A64_STUR_B_ldst_unscaled] = translate_STUR_B_ldst_unscaled,
+	[A64_STR_B_ldst_regoff] = translate_STR_B_ldst_regoff,
+	[A64_STR_BL_ldst_regoff] = translate_STR_BL_ldst_regoff,
+	[A64_LDR_B_ldst_pos] = translate_LDR_B_ldst_pos,
+	[A64_LDR_B_ldst_immpre] = translate_LDR_B_ldst_immpre,
+	[A64_LDR_B_ldst_immpost] = translate_LDR_B_ldst_immpost,
+	[A64_LDUR_B_ldst_unscaled] = translate_LDUR_B_ldst_unscaled,
+	[A64_LDR_B_ldst_regoff] = translate_LDR_B_ldst_regoff,
+	[A64_LDR_BL_ldst_regoff] = translate_LDR_BL_ldst_regoff,
+	[A64_STR_H_ldst_pos] = translate_STR_H_ldst_pos,
+	[A64_STR_H_ldst_immpre] = translate_STR_H_ldst_immpre,
+	[A64_STR_H_ldst_immpost] = translate_STR_H_ldst_immpost,
+	[A64_STUR_H_ldst_unscaled] = translate_STUR_H_ldst_unscaled,
+	[A64_STR_H_ldst_regoff] = translate_STR_H_ldst_regoff,
+	[A64_LDR_H_ldst_pos] = translate_LDR_H_ldst_pos,
+	[A64_LDR_H_ldst_immpre] = translate_LDR_H_ldst_immpre,
+	[A64_LDR_H_ldst_immpost] = translate_LDR_H_ldst_immpost,
+	[A64_LDUR_H_ldst_unscaled] = translate_LDUR_H_ldst_unscaled,
+	[A64_LDR_H_ldst_regoff] = translate_LDR_H_ldst_regoff,
+	[A64_STR_S_ldst_pos] = translate_STR_S_ldst_pos,
+	[A64_STR_S_ldst_immpre] = translate_STR_S_ldst_immpre,
+	[A64_STR_S_ldst_immpost] = translate_STR_S_ldst_immpost,
+	[A64_STUR_S_ldst_unscaled] = translate_STUR_S_ldst_unscaled,
+	[A64_STR_S_ldst_regoff] = translate_STR_S_ldst_regoff,
+	[A64_LDR_S_ldst_pos] = translate_LDR_S_ldst_pos,
+	[A64_LDR_S_ldst_immpre] = translate_LDR_S_ldst_immpre,
+	[A64_LDR_S_ldst_immpost] = translate_LDR_S_ldst_immpost,
+	[A64_LDUR_S_ldst_unscaled] = translate_LDUR_S_ldst_unscaled,
+	[A64_LDR_S_ldst_regoff] = translate_LDR_S_ldst_regoff,
+	[A64_STR_D_ldst_pos] = translate_STR_D_ldst_pos,
+	[A64_STR_D_ldst_immpre] = translate_STR_D_ldst_immpre,
+	[A64_STR_D_ldst_immpost] = translate_STR_D_ldst_immpost,
+	[A64_STUR_D_ldst_unscaled] = translate_STUR_D_ldst_unscaled,
+	[A64_STR_D_ldst_regoff] = translate_STR_D_ldst_regoff,
+	[A64_LDR_D_ldst_pos] = translate_LDR_D_ldst_pos,
+	[A64_LDR_D_ldst_immpre] = translate_LDR_D_ldst_immpre,
+	[A64_LDR_D_ldst_immpost] = translate_LDR_D_ldst_immpost,
+	[A64_LDUR_D_ldst_unscaled] = translate_LDUR_D_ldst_unscaled,
+	[A64_LDR_D_ldst_regoff] = translate_LDR_D_ldst_regoff,
+	[A64_STR_Q_ldst_pos] = translate_STR_Q_ldst_pos,
+	[A64_STR_Q_ldst_immpre] = translate_STR_Q_ldst_immpre,
+	[A64_STR_Q_ldst_immpost] = translate_STR_Q_ldst_immpost,
+	[A64_STUR_Q_ldst_unscaled] = translate_STUR_Q_ldst_unscaled,
+	[A64_STR_Q_ldst_regoff] = translate_STR_Q_ldst_regoff,
+	[A64_LDR_Q_ldst_pos] = translate_LDR_Q_ldst_pos,
+	[A64_LDR_Q_ldst_immpre] = translate_LDR_Q_ldst_immpre,
+	[A64_LDR_Q_ldst_immpost] = translate_LDR_Q_ldst_immpost,
+	[A64_LDUR_Q_ldst_unscaled] = translate_LDUR_Q_ldst_unscaled,
+	[A64_LDR_Q_ldst_regoff] = translate_LDR_Q_ldst_regoff,
+	[A64_LDR_S_loadlit] = translate_LDR_S_loadlit,
+	[A64_STP_S_ldstpair_off] = translate_STP_S_ldstpair_off,
+	[A64_STP_S_ldstpair_pre] = translate_STP_S_ldstpair_pre,
+	[A64_STP_S_ldstpair_post] = translate_STP_S_ldstpair_post,
+	[A64_STNP_S_ldstnapair_offs] = translate_STNP_S_ldstnapair_offs,
+	[A64_LDP_S_ldstpair_off] = translate_LDP_S_ldstpair_off,
+	[A64_LDP_S_ldstpair_pre] = translate_LDP_S_ldstpair_pre,
+	[A64_LDP_S_ldstpair_post] = translate_LDP_S_ldstpair_post,
+	[A64_LDNP_S_ldstnapair_offs] = translate_LDNP_S_ldstnapair_offs,
+	[A64_LDR_D_loadlit] = translate_LDR_D_loadlit,
+	[A64_STP_D_ldstpair_off] = translate_STP_D_ldstpair_off,
+	[A64_STP_D_ldstpair_pre] = translate_STP_D_ldstpair_pre,
+	[A64_STP_D_ldstpair_post] = translate_STP_D_ldstpair_post,
+	[A64_STNP_D_ldstnapair_offs] = translate_STNP_D_ldstnapair_offs,
+	[A64_LDP_D_ldstpair_off] = translate_LDP_D_ldstpair_off,
+	[A64_LDP_D_ldstpair_pre] = translate_LDP_D_ldstpair_pre,
+	[A64_LDP_D_ldstpair_post] = translate_LDP_D_ldstpair_post,
+	[A64_LDNP_D_ldstnapair_offs] = translate_LDNP_D_ldstnapair_offs,
+	[A64_LDR_Q_loadlit] = translate_LDR_Q_loadlit,
+	[A64_STP_Q_ldstpair_off] = translate_STP_Q_ldstpair_off,
+	[A64_STP_Q_ldstpair_pre] = translate_STP_Q_ldstpair_pre,
+	[A64_STP_Q_ldstpair_post] = translate_STP_Q_ldstpair_post,
+	[A64_STNP_Q_ldstnapair_offs] = translate_STNP_Q_ldstnapair_offs,
+	[A64_LDP_Q_ldstpair_off] = translate_LDP_Q_ldstpair_off,
+	[A64_LDP_Q_ldstpair_pre] = translate_LDP_Q_ldstpair_pre,
+	[A64_LDP_Q_ldstpair_post] = translate_LDP_Q_ldstpair_post,
+	[A64_LDNP_Q_ldstnapair_offs] = translate_LDNP_Q_ldstnapair_offs,
+	[A64_ST1_asisdlse_R1_1v] = translate_ST1_asisdlse_R1_1v,
+	[A64_ST1_asisdlsep_I1_i1] = translate_ST1_asisdlsep_I1_i1,
+	[A64_ST1_asisdlsep_R1_r1] = translate_ST1_asisdlsep_R1_r1,
 	[A64_ST1_asisdlso_B1_1b] = a64_jit_call,
 	[A64_ST1_asisdlsop_B1_i1b] = a64_jit_call,
 	[A64_ST1_asisdlsop_BX1_r1b] = a64_jit_call,
@@ -4113,9 +6930,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ST1_asisdlso_D1_1d] = a64_jit_call,
 	[A64_ST1_asisdlsop_D1_i1d] = a64_jit_call,
 	[A64_ST1_asisdlsop_DX1_r1d] = a64_jit_call,
-	[A64_ST1_asisdlse_R2_2v] = a64_jit_call,
-	[A64_ST1_asisdlsep_I2_i2] = a64_jit_call,
-	[A64_ST1_asisdlsep_R2_r2] = a64_jit_call,
+	[A64_ST1_asisdlse_R2_2v] = translate_ST1_asisdlse_R2_2v,
+	[A64_ST1_asisdlsep_I2_i2] = translate_ST1_asisdlsep_I2_i2,
+	[A64_ST1_asisdlsep_R2_r2] = translate_ST1_asisdlsep_R2_r2,
 	[A64_ST2_asisdlse_R2] = a64_jit_call,
 	[A64_ST2_asisdlsep_I2_i] = a64_jit_call,
 	[A64_ST2_asisdlsep_R2_r] = a64_jit_call,
@@ -4131,9 +6948,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ST2_asisdlso_D2_2d] = a64_jit_call,
 	[A64_ST2_asisdlsop_D2_i2d] = a64_jit_call,
 	[A64_ST2_asisdlsop_DX2_r2d] = a64_jit_call,
-	[A64_ST1_asisdlse_R3_3v] = a64_jit_call,
-	[A64_ST1_asisdlsep_I3_i3] = a64_jit_call,
-	[A64_ST1_asisdlsep_R3_r3] = a64_jit_call,
+	[A64_ST1_asisdlse_R3_3v] = translate_ST1_asisdlse_R3_3v,
+	[A64_ST1_asisdlsep_I3_i3] = translate_ST1_asisdlsep_I3_i3,
+	[A64_ST1_asisdlsep_R3_r3] = translate_ST1_asisdlsep_R3_r3,
 	[A64_ST3_asisdlse_R3] = a64_jit_call,
 	[A64_ST3_asisdlsep_I3_i] = a64_jit_call,
 	[A64_ST3_asisdlsep_R3_r] = a64_jit_call,
@@ -4149,9 +6966,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ST3_asisdlso_D3_3d] = a64_jit_call,
 	[A64_ST3_asisdlsop_D3_i3d] = a64_jit_call,
 	[A64_ST3_asisdlsop_DX3_r3d] = a64_jit_call,
-	[A64_ST1_asisdlse_R4_4v] = a64_jit_call,
-	[A64_ST1_asisdlsep_I4_i4] = a64_jit_call,
-	[A64_ST1_asisdlsep_R4_r4] = a64_jit_call,
+	[A64_ST1_asisdlse_R4_4v] = translate_ST1_asisdlse_R4_4v,
+	[A64_ST1_asisdlsep_I4_i4] = translate_ST1_asisdlsep_I4_i4,
+	[A64_ST1_asisdlsep_R4_r4] = translate_ST1_asisdlsep_R4_r4,
 	[A64_ST4_asisdlse_R4] = a64_jit_call,
 	[A64_ST4_asisdlsep_I4_i] = a64_jit_call,
 	[A64_ST4_asisdlsep_R4_r] = a64_jit_call,
@@ -4167,9 +6984,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_ST4_asisdlso_D4_4d] = a64_jit_call,
 	[A64_ST4_asisdlsop_D4_i4d] = a64_jit_call,
 	[A64_ST4_asisdlsop_DX4_r4d] = a64_jit_call,
-	[A64_LD1_asisdlse_R1_1v] = a64_jit_call,
-	[A64_LD1_asisdlsep_I1_i1] = a64_jit_call,
-	[A64_LD1_asisdlsep_R1_r1] = a64_jit_call,
+	[A64_LD1_asisdlse_R1_1v] = translate_LD1_asisdlse_R1_1v,
+	[A64_LD1_asisdlsep_I1_i1] = translate_LD1_asisdlsep_I1_i1,
+	[A64_LD1_asisdlsep_R1_r1] = translate_LD1_asisdlsep_R1_r1,
 	[A64_LD1_asisdlso_B1_1b] = a64_jit_call,
 	[A64_LD1_asisdlsop_B1_i1b] = a64_jit_call,
 	[A64_LD1_asisdlsop_BX1_r1b] = a64_jit_call,
@@ -4182,9 +6999,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_LD1_asisdlso_D1_1d] = a64_jit_call,
 	[A64_LD1_asisdlsop_D1_i1d] = a64_jit_call,
 	[A64_LD1_asisdlsop_DX1_r1d] = a64_jit_call,
-	[A64_LD1_asisdlse_R2_2v] = a64_jit_call,
-	[A64_LD1_asisdlsep_I2_i2] = a64_jit_call,
-	[A64_LD1_asisdlsep_R2_r2] = a64_jit_call,
+	[A64_LD1_asisdlse_R2_2v] = translate_LD1_asisdlse_R2_2v,
+	[A64_LD1_asisdlsep_I2_i2] = translate_LD1_asisdlsep_I2_i2,
+	[A64_LD1_asisdlsep_R2_r2] = translate_LD1_asisdlsep_R2_r2,
 	[A64_LD2_asisdlse_R2] = a64_jit_call,
 	[A64_LD2_asisdlsep_I2_i] = a64_jit_call,
 	[A64_LD2_asisdlsep_R2_r] = a64_jit_call,
@@ -4200,9 +7017,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_LD2_asisdlso_D2_2d] = a64_jit_call,
 	[A64_LD2_asisdlsop_D2_i2d] = a64_jit_call,
 	[A64_LD2_asisdlsop_DX2_r2d] = a64_jit_call,
-	[A64_LD1_asisdlse_R3_3v] = a64_jit_call,
-	[A64_LD1_asisdlsep_I3_i3] = a64_jit_call,
-	[A64_LD1_asisdlsep_R3_r3] = a64_jit_call,
+	[A64_LD1_asisdlse_R3_3v] = translate_LD1_asisdlse_R3_3v,
+	[A64_LD1_asisdlsep_I3_i3] = translate_LD1_asisdlsep_I3_i3,
+	[A64_LD1_asisdlsep_R3_r3] = translate_LD1_asisdlsep_R3_r3,
 	[A64_LD3_asisdlse_R3] = a64_jit_call,
 	[A64_LD3_asisdlsep_I3_i] = a64_jit_call,
 	[A64_LD3_asisdlsep_R3_r] = a64_jit_call,
@@ -4218,9 +7035,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_LD3_asisdlso_D3_3d] = a64_jit_call,
 	[A64_LD3_asisdlsop_D3_i3d] = a64_jit_call,
 	[A64_LD3_asisdlsop_DX3_r3d] = a64_jit_call,
-	[A64_LD1_asisdlse_R4_4v] = a64_jit_call,
-	[A64_LD1_asisdlsep_I4_i4] = a64_jit_call,
-	[A64_LD1_asisdlsep_R4_r4] = a64_jit_call,
+	[A64_LD1_asisdlse_R4_4v] = translate_LD1_asisdlse_R4_4v,
+	[A64_LD1_asisdlsep_I4_i4] = translate_LD1_asisdlsep_I4_i4,
+	[A64_LD1_asisdlsep_R4_r4] = translate_LD1_asisdlsep_R4_r4,
 	[A64_LD4_asisdlse_R4] = a64_jit_call,
 	[A64_LD4_asisdlsep_I4_i] = a64_jit_call,
 	[A64_LD4_asisdlsep_R4_r] = a64_jit_call,
@@ -4236,9 +7053,9 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_LD4_asisdlso_D4_4d] = a64_jit_call,
 	[A64_LD4_asisdlsop_D4_i4d] = a64_jit_call,
 	[A64_LD4_asisdlsop_DX4_r4d] = a64_jit_call,
-	[A64_LD1R_asisdlso_R1] = a64_jit_call,
-	[A64_LD1R_asisdlsop_R1_i] = a64_jit_call,
-	[A64_LD1R_asisdlsop_RX1_r] = a64_jit_call,
+	[A64_LD1R_asisdlso_R1] = translate_LD1R_asisdlso_R1,
+	[A64_LD1R_asisdlsop_R1_i] = translate_LD1R_asisdlsop_R1_i,
+	[A64_LD1R_asisdlsop_RX1_r] = translate_LD1R_asisdlsop_RX1_r,
 	[A64_LD2R_asisdlso_R2] = a64_jit_call,
 	[A64_LD2R_asisdlsop_R2_i] = a64_jit_call,
 	[A64_LD2R_asisdlsop_RX2_r] = a64_jit_call,
@@ -4248,6 +7065,178 @@ const A64JitTranslator a64_jit_translators[A64_ID_NUM] = {
 	[A64_LD4R_asisdlso_R4] = a64_jit_call,
 	[A64_LD4R_asisdlsop_R4_i] = a64_jit_call,
 	[A64_LD4R_asisdlsop_RX4_r] = a64_jit_call,
+	[A64_LDAPRB_32L_memop] = a64_jit_call,
+	[A64_LDAPRH_32L_memop] = a64_jit_call,
+	[A64_LDAPR_32L_memop] = a64_jit_call,
+	[A64_LDAPR_64L_memop] = a64_jit_call,
+	[A64_CASB_C32_comswap] = a64_jit_call,
+	[A64_LDADDB_32_memop] = a64_jit_call,
+	[A64_LDCLRB_32_memop] = a64_jit_call,
+	[A64_LDEORB_32_memop] = a64_jit_call,
+	[A64_LDSETB_32_memop] = a64_jit_call,
+	[A64_LDSMAXB_32_memop] = a64_jit_call,
+	[A64_LDSMINB_32_memop] = a64_jit_call,
+	[A64_LDUMAXB_32_memop] = a64_jit_call,
+	[A64_LDUMINB_32_memop] = a64_jit_call,
+	[A64_SWPB_32_memop] = a64_jit_call,
+	[A64_CASH_C32_comswap] = a64_jit_call,
+	[A64_LDADDH_32_memop] = a64_jit_call,
+	[A64_LDCLRH_32_memop] = a64_jit_call,
+	[A64_LDEORH_32_memop] = a64_jit_call,
+	[A64_LDSETH_32_memop] = a64_jit_call,
+	[A64_LDSMAXH_32_memop] = a64_jit_call,
+	[A64_LDSMINH_32_memop] = a64_jit_call,
+	[A64_LDUMAXH_32_memop] = a64_jit_call,
+	[A64_LDUMINH_32_memop] = a64_jit_call,
+	[A64_SWPH_32_memop] = a64_jit_call,
+	[A64_CAS_C32_comswap] = a64_jit_call,
+	[A64_LDADD_32_memop] = a64_jit_call,
+	[A64_LDCLR_32_memop] = a64_jit_call,
+	[A64_LDEOR_32_memop] = a64_jit_call,
+	[A64_LDSET_32_memop] = a64_jit_call,
+	[A64_LDSMAX_32_memop] = a64_jit_call,
+	[A64_LDSMIN_32_memop] = a64_jit_call,
+	[A64_LDUMAX_32_memop] = a64_jit_call,
+	[A64_LDUMIN_32_memop] = a64_jit_call,
+	[A64_SWP_32_memop] = a64_jit_call,
+	[A64_CAS_C64_comswap] = a64_jit_call,
+	[A64_LDADD_64_memop] = a64_jit_call,
+	[A64_LDCLR_64_memop] = a64_jit_call,
+	[A64_LDEOR_64_memop] = a64_jit_call,
+	[A64_LDSET_64_memop] = a64_jit_call,
+	[A64_LDSMAX_64_memop] = a64_jit_call,
+	[A64_LDSMIN_64_memop] = a64_jit_call,
+	[A64_LDUMAX_64_memop] = a64_jit_call,
+	[A64_LDUMIN_64_memop] = a64_jit_call,
+	[A64_SWP_64_memop] = a64_jit_call,
+	[A64_CASP_CP32_comswappr] = a64_jit_call,
+	[A64_CASP_CP64_comswappr] = a64_jit_call,
+	[A64_CASLB_C32_comswap] = a64_jit_call,
+	[A64_LDADDLB_32_memop] = a64_jit_call,
+	[A64_LDCLRLB_32_memop] = a64_jit_call,
+	[A64_LDEORLB_32_memop] = a64_jit_call,
+	[A64_LDSETLB_32_memop] = a64_jit_call,
+	[A64_LDSMAXLB_32_memop] = a64_jit_call,
+	[A64_LDSMINLB_32_memop] = a64_jit_call,
+	[A64_LDUMAXLB_32_memop] = a64_jit_call,
+	[A64_LDUMINLB_32_memop] = a64_jit_call,
+	[A64_SWPLB_32_memop] = a64_jit_call,
+	[A64_CASLH_C32_comswap] = a64_jit_call,
+	[A64_LDADDLH_32_memop] = a64_jit_call,
+	[A64_LDCLRLH_32_memop] = a64_jit_call,
+	[A64_LDEORLH_32_memop] = a64_jit_call,
+	[A64_LDSETLH_32_memop] = a64_jit_call,
+	[A64_LDSMAXLH_32_memop] = a64_jit_call,
+	[A64_LDSMINLH_32_memop] = a64_jit_call,
+	[A64_LDUMAXLH_32_memop] = a64_jit_call,
+	[A64_LDUMINLH_32_memop] = a64_jit_call,
+	[A64_SWPLH_32_memop] = a64_jit_call,
+	[A64_CASL_C32_comswap] = a64_jit_call,
+	[A64_LDADDL_32_memop] = a64_jit_call,
+	[A64_LDCLRL_32_memop] = a64_jit_call,
+	[A64_LDEORL_32_memop] = a64_jit_call,
+	[A64_LDSETL_32_memop] = a64_jit_call,
+	[A64_LDSMAXL_32_memop] = a64_jit_call,
+	[A64_LDSMINL_32_memop] = a64_jit_call,
+	[A64_LDUMAXL_32_memop] = a64_jit_call,
+	[A64_LDUMINL_32_memop] = a64_jit_call,
+	[A64_SWPL_32_memop] = a64_jit_call,
+	[A64_CASL_C64_comswap] = a64_jit_call,
+	[A64_LDADDL_64_memop] = a64_jit_call,
+	[A64_LDCLRL_64_memop] = a64_jit_call,
+	[A64_LDEORL_64_memop] = a64_jit_call,
+	[A64_LDSETL_64_memop] = a64_jit_call,
+	[A64_LDSMAXL_64_memop] = a64_jit_call,
+	[A64_LDSMINL_64_memop] = a64_jit_call,
+	[A64_LDUMAXL_64_memop] = a64_jit_call,
+	[A64_LDUMINL_64_memop] = a64_jit_call,
+	[A64_SWPL_64_memop] = a64_jit_call,
+	[A64_CASPL_CP32_comswappr] = a64_jit_call,
+	[A64_CASPL_CP64_comswappr] = a64_jit_call,
+	[A64_CASAB_C32_comswap] = a64_jit_call,
+	[A64_LDADDAB_32_memop] = a64_jit_call,
+	[A64_LDCLRAB_32_memop] = a64_jit_call,
+	[A64_LDEORAB_32_memop] = a64_jit_call,
+	[A64_LDSETAB_32_memop] = a64_jit_call,
+	[A64_LDSMAXAB_32_memop] = a64_jit_call,
+	[A64_LDSMINAB_32_memop] = a64_jit_call,
+	[A64_LDUMAXAB_32_memop] = a64_jit_call,
+	[A64_LDUMINAB_32_memop] = a64_jit_call,
+	[A64_SWPAB_32_memop] = a64_jit_call,
+	[A64_CASAH_C32_comswap] = a64_jit_call,
+	[A64_LDADDAH_32_memop] = a64_jit_call,
+	[A64_LDCLRAH_32_memop] = a64_jit_call,
+	[A64_LDEORAH_32_memop] = a64_jit_call,
+	[A64_LDSETAH_32_memop] = a64_jit_call,
+	[A64_LDSMAXAH_32_memop] = a64_jit_call,
+	[A64_LDSMINAH_32_memop] = a64_jit_call,
+	[A64_LDUMAXAH_32_memop] = a64_jit_call,
+	[A64_LDUMINAH_32_memop] = a64_jit_call,
+	[A64_SWPAH_32_memop] = a64_jit_call,
+	[A64_CASA_C32_comswap] = a64_jit_call,
+	[A64_LDADDA_32_memop] = a64_jit_call,
+	[A64_LDCLRA_32_memop] = a64_jit_call,
+	[A64_LDEORA_32_memop] = a64_jit_call,
+	[A64_LDSETA_32_memop] = a64_jit_call,
+	[A64_LDSMAXA_32_memop] = a64_jit_call,
+	[A64_LDSMINA_32_memop] = a64_jit_call,
+	[A64_LDUMAXA_32_memop] = a64_jit_call,
+	[A64_LDUMINA_32_memop] = a64_jit_call,
+	[A64_SWPA_32_memop] = a64_jit_call,
+	[A64_CASA_C64_comswap] = a64_jit_call,
+	[A64_LDADDA_64_memop] = a64_jit_call,
+	[A64_LDCLRA_64_memop] = a64_jit_call,
+	[A64_LDEORA_64_memop] = a64_jit_call,
+	[A64_LDSETA_64_memop] = a64_jit_call,
+	[A64_LDSMAXA_64_memop] = a64_jit_call,
+	[A64_LDSMINA_64_memop] = a64_jit_call,
+	[A64_LDUMAXA_64_memop] = a64_jit_call,
+	[A64_LDUMINA_64_memop] = a64_jit_call,
+	[A64_SWPA_64_memop] = a64_jit_call,
+	[A64_CASPA_CP32_comswappr] = a64_jit_call,
+	[A64_CASPA_CP64_comswappr] = a64_jit_call,
+	[A64_CASALB_C32_comswap] = a64_jit_call,
+	[A64_LDADDALB_32_memop] = a64_jit_call,
+	[A64_LDCLRALB_32_memop] = a64_jit_call,
+	[A64_LDEORALB_32_memop] = a64_jit_call,
+	[A64_LDSETALB_32_memop] = a64_jit_call,
+	[A64_LDSMAXALB_32_memop] = a64_jit_call,
+	[A64_LDSMINALB_32_memop] = a64_jit_call,
+	[A64_LDUMAXALB_32_memop] = a64_jit_call,
+	[A64_LDUMINALB_32_memop] = a64_jit_call,
+	[A64_SWPALB_32_memop] = a64_jit_call,
+	[A64_CASALH_C32_comswap] = a64_jit_call,
+	[A64_LDADDALH_32_memop] = a64_jit_call,
+	[A64_LDCLRALH_32_memop] = a64_jit_call,
+	[A64_LDEORALH_32_memop] = a64_jit_call,
+	[A64_LDSETALH_32_memop] = a64_jit_call,
+	[A64_LDSMAXALH_32_memop] = a64_jit_call,
+	[A64_LDSMINALH_32_memop] = a64_jit_call,
+	[A64_LDUMAXALH_32_memop] = a64_jit_call,
+	[A64_LDUMINALH_32_memop] = a64_jit_call,
+	[A64_SWPALH_32_memop] = a64_jit_call,
+	[A64_CASAL_C32_comswap] = a64_jit_call,
+	[A64_LDADDAL_32_memop] = a64_jit_call,
+	[A64_LDCLRAL_32_memop] = a64_jit_call,
+	[A64_LDEORAL_32_memop] = a64_jit_call,
+	[A64_LDSETAL_32_memop] = a64_jit_call,
+	[A64_LDSMAXAL_32_memop] = a64_jit_call,
+	[A64_LDSMINAL_32_memop] = a64_jit_call,
+	[A64_LDUMAXAL_32_memop] = a64_jit_call,
+	[A64_LDUMINAL_32_memop] = a64_jit_call,
+	[A64_SWPAL_32_memop] = a64_jit_call,
+	[A64_CASAL_C64_comswap] = a64_jit_call,
+	[A64_LDADDAL_64_memop] = a64_jit_call,
+	[A64_LDCLRAL_64_memop] = a64_jit_call,
+	[A64_LDEORAL_64_memop] = a64_jit_call,
+	[A64_LDSETAL_64_memop] = a64_jit_call,
+	[A64_LDSMAXAL_64_memop] = a64_jit_call,
+	[A64_LDSMINAL_64_memop] = a64_jit_call,
+	[A64_LDUMAXAL_64_memop] = a64_jit_call,
+	[A64_LDUMINAL_64_memop] = a64_jit_call,
+	[A64_SWPAL_64_memop] = a64_jit_call,
+	[A64_CASPAL_CP32_comswappr] = a64_jit_call,
+	[A64_CASPAL_CP64_comswappr] = a64_jit_call,
 	[A64_CSDB_HI_hints] = a64_jit_no_operation,
 	[A64_DMB_BO_barriers] = a64_jit_memory_barrier,
 	[A64_DSB_BO_barriers] = a64_jit_memory_barrier,

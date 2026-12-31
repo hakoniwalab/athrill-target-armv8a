@@ -9,6 +9,7 @@
  * programs run with address translation, at two addresses in turn, and the
  * ones of EL1 and EL0 at both levels. The scenarios are loops that change
  * code, translations and address spaces behind blocks that lead to each other.
+ * SIMD instructions have their own programs with every arrangement and shift.
  * Then the same with A32 and T32 programs at EL0. The test also fails when an
  * instruction that has a translation of its own did not run.
  */
@@ -139,10 +140,15 @@ static uint32 random_below(uint32 limit)
 	return (uint32)(random64() % limit);
 }
 
+static uint32 random_simd_memory(void);
+
 static uint32 random_instruction(void)
 {
 	const Family *family = &families[random_below(FAMILY_NUM)];
 
+	if (random_below(8U) == 0U) {
+		return random_simd_memory();
+	}
 	return family->value | ((uint32)random64() & family->free);
 }
 
@@ -420,6 +426,12 @@ static std_bool run_program(uint32 number, const CpuRegisterType *reset)
 	for (i = 0U; i < 31U; i++) {
 		reg.x[i] = random_register();
 	}
+	for (i = 0U; i < 32U; i++) {
+		reg.v[i].part[0] = random64();
+		reg.v[i].part[1] = random64();
+	}
+	reg.system[A64_SYSREG_CPACR_EL1] = 3U << 20U;
+	reg.system[A64_SYSREG_CPTR_EL2] = 0U;
 	reg.sp = DATA + 0x1000U + (16U * random_below(0x100U));
 	reg.flags.n = (uint8)random_below(2U);
 	reg.flags.z = (uint8)random_below(2U);
@@ -787,6 +799,714 @@ static uint32 run_two_cores(const CpuRegisterType *reset)
 	failures += check(core->reg.x[4] == 1U, "STXP fails when the end of the pair has changed");
 	core_num = 1;
 	return failures;
+}
+
+/* ------------------------------------------------------------------ */
+/* A64 SIMD */
+
+typedef enum {
+	SIMD_LOGICAL, SIMD_INTEGER, SIMD_SHIFT, SIMD_ZERO, SIMD_EXT,
+	SIMD_DUP, SIMD_COPY, SIMD_INS, SIMD_SMOV_W, SIMD_SMOV_X, SIMD_UMOV_W, SIMD_UMOV_X,
+	SIMD_REGISTER, SIMD_FP_IMM, SIMD_IMM_LSL32, SIMD_IMM_LSL16, SIMD_IMM_MSL, SIMD_IMM, SIMD_IMM_FIXED,
+} SimdForm;
+
+static const struct {
+	uint32 id;
+	uint32 base;
+	SimdForm form;
+} simd[] = {
+	{ A64_AND_asimdsame_only, 0x0E201C00U, SIMD_LOGICAL },
+	{ A64_BIC_asimdsame_only, 0x0E601C00U, SIMD_LOGICAL },
+	{ A64_ORR_asimdsame_only, 0x0EA01C00U, SIMD_LOGICAL },
+	{ A64_ORN_asimdsame_only, 0x0EE01C00U, SIMD_LOGICAL },
+	{ A64_EOR_asimdsame_only, 0x2E201C00U, SIMD_LOGICAL },
+	{ A64_BSL_asimdsame_only, 0x2E601C00U, SIMD_LOGICAL },
+	{ A64_BIT_asimdsame_only, 0x2EA01C00U, SIMD_LOGICAL },
+	{ A64_BIF_asimdsame_only, 0x2EE01C00U, SIMD_LOGICAL },
+	{ A64_ADD_asimdsame_only, 0x0E208400U, SIMD_INTEGER },
+	{ A64_SUB_asimdsame_only, 0x2E208400U, SIMD_INTEGER },
+	{ A64_ADD_asisdsame_only, 0x5EE08400U, SIMD_INTEGER },
+	{ A64_SUB_asisdsame_only, 0x7EE08400U, SIMD_INTEGER },
+	{ A64_SHL_asimdshf_R, 0x0F005400U, SIMD_SHIFT },
+	{ A64_SLI_asimdshf_R, 0x2F005400U, SIMD_SHIFT },
+	{ A64_USHR_asimdshf_R, 0x2F000400U, SIMD_SHIFT },
+	{ A64_USRA_asimdshf_R, 0x2F001400U, SIMD_SHIFT },
+	{ A64_SRI_asimdshf_R, 0x2F004400U, SIMD_SHIFT },
+	{ A64_SHL_asisdshf_R, 0x5F005400U, SIMD_SHIFT },
+	{ A64_SLI_asisdshf_R, 0x7F005400U, SIMD_SHIFT },
+	{ A64_USHR_asisdshf_R, 0x7F000400U, SIMD_SHIFT },
+	{ A64_USRA_asisdshf_R, 0x7F001400U, SIMD_SHIFT },
+	{ A64_SRI_asisdshf_R, 0x7F004400U, SIMD_SHIFT },
+	{ A64_EXT_asimdext_only, 0x2E000000U, SIMD_EXT },
+	{ A64_DUP_asisdone_only, 0x5E000400U, SIMD_COPY },
+	{ A64_DUP_asimdins_DV_v, 0x0E000400U, SIMD_DUP },
+	{ A64_DUP_asimdins_DR_r, 0x0E000C00U, SIMD_DUP },
+	{ A64_INS_asimdins_IR_r, 0x4E001C00U, SIMD_COPY },
+	{ A64_INS_asimdins_IV_v, 0x6E000400U, SIMD_INS },
+	{ A64_SMOV_asimdins_W_w, 0x0E002C00U, SIMD_SMOV_W },
+	{ A64_SMOV_asimdins_X_x, 0x4E002C00U, SIMD_SMOV_X },
+	{ A64_UMOV_asimdins_W_w, 0x0E003C00U, SIMD_UMOV_W },
+	{ A64_UMOV_asimdins_X_x, 0x4E083C00U, SIMD_UMOV_X },
+	{ A64_FMOV_32S_float2int, 0x1E260000U, SIMD_REGISTER },
+	{ A64_FMOV_S32_float2int, 0x1E270000U, SIMD_REGISTER },
+	{ A64_FMOV_64D_float2int, 0x9E660000U, SIMD_REGISTER },
+	{ A64_FMOV_D64_float2int, 0x9E670000U, SIMD_REGISTER },
+	{ A64_FMOV_64VX_float2int, 0x9EAE0000U, SIMD_REGISTER },
+	{ A64_FMOV_V64I_float2int, 0x9EAF0000U, SIMD_REGISTER },
+	{ A64_FMOV_S_floatdp1, 0x1E204000U, SIMD_REGISTER },
+	{ A64_FMOV_S_floatimm, 0x1E201000U, SIMD_FP_IMM },
+	{ A64_FMOV_D_floatdp1, 0x1E604000U, SIMD_REGISTER },
+	{ A64_FMOV_D_floatimm, 0x1E601000U, SIMD_FP_IMM },
+	{ A64_MOVI_asimdimm_L_sl, 0x0F000400U, SIMD_IMM_LSL32 },
+	{ A64_MOVI_asimdimm_L_hl, 0x0F008400U, SIMD_IMM_LSL16 },
+	{ A64_MOVI_asimdimm_M_sm, 0x0F00C400U, SIMD_IMM_MSL },
+	{ A64_MOVI_asimdimm_N_b, 0x0F00E400U, SIMD_IMM },
+	{ A64_MOVI_asimdimm_D_ds, 0x2F00E400U, SIMD_IMM_FIXED },
+	{ A64_MOVI_asimdimm_D2_d, 0x6F00E400U, SIMD_IMM_FIXED },
+	{ A64_MVNI_asimdimm_L_sl, 0x2F000400U, SIMD_IMM_LSL32 },
+	{ A64_MVNI_asimdimm_L_hl, 0x2F008400U, SIMD_IMM_LSL16 },
+	{ A64_MVNI_asimdimm_M_sm, 0x2F00C400U, SIMD_IMM_MSL },
+	{ A64_ORR_asimdimm_L_sl, 0x0F001400U, SIMD_IMM_LSL32 },
+	{ A64_ORR_asimdimm_L_hl, 0x0F009400U, SIMD_IMM_LSL16 },
+	{ A64_BIC_asimdimm_L_sl, 0x2F001400U, SIMD_IMM_LSL32 },
+	{ A64_BIC_asimdimm_L_hl, 0x2F009400U, SIMD_IMM_LSL16 },
+	{ A64_FMOV_asimdimm_S_s, 0x0F00F400U, SIMD_IMM },
+	{ A64_FMOV_asimdimm_D2_d, 0x6F00F400U, SIMD_IMM_FIXED },
+	{ A64_CMEQ_asimdsame_only, 0x2E208C00U, SIMD_INTEGER },
+	{ A64_CMEQ_asisdsame_only, 0x7EE08C00U, SIMD_INTEGER },
+	{ A64_CMHS_asimdsame_only, 0x2E203C00U, SIMD_INTEGER },
+	{ A64_CMHS_asisdsame_only, 0x7EE03C00U, SIMD_INTEGER },
+	{ A64_CMHI_asimdsame_only, 0x2E203400U, SIMD_INTEGER },
+	{ A64_CMHI_asisdsame_only, 0x7EE03400U, SIMD_INTEGER },
+	{ A64_CMGE_asimdsame_only, 0x0E203C00U, SIMD_INTEGER },
+	{ A64_CMGE_asisdsame_only, 0x5EE03C00U, SIMD_INTEGER },
+	{ A64_CMGT_asimdsame_only, 0x0E203400U, SIMD_INTEGER },
+	{ A64_CMGT_asisdsame_only, 0x5EE03400U, SIMD_INTEGER },
+	{ A64_CMTST_asimdsame_only, 0x0E208C00U, SIMD_INTEGER },
+	{ A64_CMTST_asisdsame_only, 0x5EE08C00U, SIMD_INTEGER },
+	{ A64_CMEQ_asimdmisc_Z, 0x0E209800U, SIMD_ZERO },
+	{ A64_CMEQ_asisdmisc_Z, 0x5EE09800U, SIMD_ZERO },
+	{ A64_CMGE_asimdmisc_Z, 0x2E208800U, SIMD_ZERO },
+	{ A64_CMGE_asisdmisc_Z, 0x7EE08800U, SIMD_ZERO },
+	{ A64_CMGT_asimdmisc_Z, 0x0E208800U, SIMD_ZERO },
+	{ A64_CMGT_asisdmisc_Z, 0x5EE08800U, SIMD_ZERO },
+	{ A64_CMLE_asimdmisc_Z, 0x2E209800U, SIMD_ZERO },
+	{ A64_CMLE_asisdmisc_Z, 0x7EE09800U, SIMD_ZERO },
+	{ A64_CMLT_asimdmisc_Z, 0x0E20A800U, SIMD_ZERO },
+	{ A64_CMLT_asisdmisc_Z, 0x5EE0A800U, SIMD_ZERO },
+};
+
+/* Visit each arrangement and index with all four alias patterns. For
+ * INS, advance the source index independently of the destination. */
+static uint32 simd_copy_fields(SimdForm form, uint32 number)
+{
+	uint32 sizes = (form == SIMD_SMOV_W) ? 2U : 4U;
+	uint32 size;
+	uint32 index;
+	uint32 fields;
+
+	if ((form == SIMD_SMOV_X) || (form == SIMD_UMOV_W)) {
+		sizes = 3U;
+	}
+	size = (form == SIMD_UMOV_X) ? 3U : number % sizes;
+	index = (number / sizes) % (16U >> size);
+	fields = ((2U * index + 1U) << size) << 16U;
+	if (form == SIMD_INS) {
+		uint32 source = (index + number / (16U * sizes)) % (16U >> size);
+
+		fields |= source << (11U + size);
+	}
+	return fields;
+}
+
+static uint32 simd_instruction(uint32 index, uint32 number)
+{
+	uint32 base = simd[index].base;
+	SimdForm form = simd[index].form;
+	std_bool scalar = (base & (1U << 28U)) != 0U;
+	uint32 arrangements = scalar ? 1U : (form == SIMD_LOGICAL ? 2U : 7U);
+	uint32 step = number / 4U;
+	uint32 arrangement = step % arrangements;
+	uint32 size = scalar ? 3U : arrangement / 2U;
+	uint32 Q = (arrangement & 1U) || (size == 3U);
+	uint32 d = (number % 32U == 0U) ? A64_REG_ZR : random_below(32U);
+	uint32 n = (number & 1U) ? d : random_below(32U);
+	uint32 m = (number & 2U) ? d : random_below(32U);
+	uint32 fields = 0U;
+
+	if (number % 32U == 0U) {
+		n = A64_REG_ZR;
+	}
+	switch (form) {
+	case SIMD_SHIFT: {
+		uint32 bits = 8U << size;
+		uint32 offset = (step / arrangements) % bits;
+
+		fields = (bits + offset) << 16U;
+		break;
+	}
+	case SIMD_INTEGER:
+	case SIMD_ZERO:
+		fields = size << 22U;
+		if (form == SIMD_INTEGER) {
+			fields |= m << 16U;
+		}
+		break;
+	case SIMD_LOGICAL:
+		fields = m << 16U;
+		break;
+	case SIMD_EXT:
+		/* Eight positions for 8B, then sixteen for 16B. */
+		Q = (step % 24U) >= 8U;
+		fields = (m << 16U) | (((step % 24U) - 8U * Q) << 11U);
+		break;
+	case SIMD_DUP:
+		fields = simd_copy_fields(form, step / 2U);
+		Q = (step & 1U) || (((step / 2U) % 4U) == 3U);
+		break;
+	case SIMD_COPY:
+	case SIMD_INS:
+	case SIMD_SMOV_W:
+	case SIMD_SMOV_X:
+	case SIMD_UMOV_W:
+	case SIMD_UMOV_X:
+		fields = simd_copy_fields(form, step);
+		Q = 0U;
+		break;
+	case SIMD_REGISTER:
+		Q = 0U;
+		break;
+	case SIMD_FP_IMM:
+		Q = 0U;
+		fields = (number & 255U) << 13U;
+		n = 0U;
+		break;
+	case SIMD_IMM_LSL32:
+	case SIMD_IMM_LSL16:
+	case SIMD_IMM_MSL:
+	case SIMD_IMM:
+	case SIMD_IMM_FIXED:
+		/* Sweep imm8 for each Q and each permitted shift in cmode. */
+		Q = (form != SIMD_IMM_FIXED) && ((number >> 8U) & 1U);
+		fields = ((number & 0xE0U) << 11U) | ((number & 31U) << 5U);
+		if (form == SIMD_IMM_LSL32) {
+			fields |= ((number >> 9U) & 3U) << 13U;
+		}
+		else if (form == SIMD_IMM_LSL16) {
+			fields |= ((number >> 9U) & 1U) << 13U;
+		}
+		else if (form == SIMD_IMM_MSL) {
+			fields |= ((number >> 9U) & 1U) << 12U;
+		}
+		n = 0U;
+		break;
+	}
+	return base | (Q << 30U) | fields | (n << 5U) | d;
+}
+
+static void simd_registers(CpuRegisterType *reg, uint32 number, uint32 insn, SimdForm form)
+{
+	static const uint64 edges[] = {
+		0U, 1U, ~0ULL, 0x0101010101010101ULL, 0x7F7F7F7F7F7F7F7FULL, 0x8080808080808080ULL,
+		0x7FFF7FFF7FFF7FFFULL, 0x8000800080008000ULL, 0x7FFFFFFF7FFFFFFFULL, 0x8000000080000000ULL,
+		0x7FFFFFFFFFFFFFFFULL, 0x8000000000000000ULL, 0xAAAAAAAAAAAAAAAAULL, 0x5555555555555555ULL,
+	};
+	uint32 i;
+	uint32 j;
+
+	for (i = 0U; i < 32U; i++) {
+		if (i < A64_REG_ZR) {
+			reg->x[i] = random64();
+		}
+		for (j = 0U; j < 2U; j++) {
+			reg->v[i].part[j] = (number % 4U == 0U) ? edges[random_below(sizeof(edges) / sizeof(edges[0]))] : random64();
+		}
+	}
+	if ((form == SIMD_INTEGER) || (form == SIMD_ZERO)) {
+		uint32 bits = 8U << ((insn >> 22U) & 3U);
+		uint64 sign = 1ULL << (bits - 1U);
+		uint64 mask = A64Ones(bits);
+		uint64 lanes[] = { 0U, sign - 1U, sign, mask, 1U };
+		uint32 n = (insn >> 5U) & 31U;
+		uint32 m = (insn >> 16U) & 31U;
+
+		for (j = 0U; j < 2U; j++) {
+			for (i = 0U; i < 64U; i += bits) {
+				uint64 a = lanes[random_below(5U)];
+				uint64 b = lanes[random_below(5U)];
+
+				if (random_below(2U) == 0U) {
+					reg->v[n].part[j] = (reg->v[n].part[j] & ~(mask << i)) | (a << i);
+					if (form == SIMD_INTEGER) {
+						reg->v[m].part[j] = (reg->v[m].part[j] & ~(mask << i)) | (b << i);
+					}
+				}
+				if ((form == SIMD_INTEGER) && (random_below(4U) == 0U)) {
+					reg->v[m].part[j] = (reg->v[m].part[j] & ~(mask << i)) | (reg->v[n].part[j] & (mask << i));
+				}
+			}
+		}
+	}
+	reg->system[A64_SYSREG_FPSR] = random64();
+}
+
+/* An executor call (or an interpreter fallback) sets next_pc. The two
+ * native instructions in this block only set reg.pc on leaving it. */
+static const Outcome *simd_compare(const CpuRegisterType *reg, uint32 id, uint32 insn, uint64 warm, uint32 clocks)
+{
+	static Outcome expected;
+	static Outcome actual;
+	TargetCoreType *core = &virtual_cpu.cores[0].core;
+	/* ADD; SIMD; BRK, with an extra ADD for a store into the block. */
+	const uint32 code[] = { 0x91000400U, insn, (clocks == 2U) ? 0xD4200000U : 0x91000400U, 0xD4200000U };
+	uint64 executed = 0U;
+	uint64 value;
+
+	if (a64_decode(insn) != id) {
+		fprintf(stderr, "%08x did not decode as %s\n", insn, a64_decode_names[id]);
+		return NULL;
+	}
+	write_code(CODE, code, (clocks + 1U) * sizeof(uint32));
+	set_up(reg);
+	record(&expected, interpret(clocks));
+	set_up(reg);
+	if ((warm != 0U) && (armv8a_memory_read(core, warm, 1U, A64AccessType_NORMAL, &value) != STD_E_OK)) {
+		fprintf(stderr, "could not prime the TLB at %llx\n", (unsigned long long)warm);
+		return NULL;
+	}
+	core->next_pc = ~0ULL;
+	record(&actual, cpu_supply_clocks(0U, clocks, &test_clock, &executed));
+	if ((executed != clocks) || (actual.err != STD_E_OK) || (memcmp(&expected, &actual, sizeof(expected)) != 0)) {
+		fprintf(stderr, "%s %08x at EL%u (interpreter/JIT)\n", a64_decode_names[id], insn, reg->pstate.el);
+		print_difference(&expected, &actual);
+		return NULL;
+	}
+	return &actual;
+}
+
+static std_bool simd_case(const CpuRegisterType *reg, uint32 id, uint32 insn, uint32 trap_el, uint64 warm)
+{
+	const Outcome *actual = simd_compare(reg, id, insn, warm, 2U);
+	TargetCoreType *core = &virtual_cpu.cores[0].core;
+
+	if (actual == NULL) {
+		return FALSE;
+	}
+	if (trap_el == 0U) {
+		if (core->next_pc != ~0ULL) {
+			fprintf(stderr, "%s %08x ran an executor\n", a64_decode_names[id], insn);
+			return FALSE;
+		}
+	}
+	else {
+		uint32 elr = (trap_el == 1U) ? A64_SYSREG_ELR_EL1 : A64_SYSREG_ELR_EL2;
+		uint32 esr = (trap_el == 1U) ? A64_SYSREG_ESR_EL1 : A64_SYSREG_ESR_EL2;
+		uint32 ec = (reg->system[A64_SYSREG_HCR_EL2] & A64_HCR_TGE) ? A64_EC_UNKNOWN : A64_EC_FP_ACCESS;
+
+		if ((actual->reg.pstate.el != trap_el) || (actual->reg.system[elr] != CODE + 4U)
+			|| ((actual->reg.system[esr] >> 26U) != ec) || (memcmp(actual->reg.v, reg->v, sizeof(reg->v)) != 0)) {
+			fprintf(stderr, "%s %08x: expected exception at %x to EL%u\n", a64_decode_names[id], insn, CODE + 4U, trap_el);
+			return FALSE;
+		}
+	}
+	return TRUE;
+}
+
+/* Change the controls under the same block, including FPEN=01 which
+ * admits EL1 alone, and a trap routed by TGE ahead of CPTR_EL2.TFP. */
+static std_bool simd_access(CpuRegisterType reg, uint32 id, uint32 insn, uint64 warm)
+{
+	uint32 el;
+	uint32 fpen;
+
+	for (el = 0U; el <= 2U; el++) {
+		reg.pstate.el = (uint8)el;
+		reg.pstate.sp = (el == 0U) ? 0U : 1U;
+		reg.system[A64_SYSREG_HCR_EL2] = 0U;
+		reg.system[A64_SYSREG_CPTR_EL2] = 0U;
+		for (fpen = 0U; fpen <= 3U; fpen++) {
+			std_bool enabled = (el == 2U) || (fpen == 3U) || ((el == 1U) && (fpen == 1U));
+
+			reg.system[A64_SYSREG_CPACR_EL1] = fpen << 20U;
+			if (!simd_case(&reg, id, insn, enabled ? 0U : 1U, warm)) {
+				return FALSE;
+			}
+		}
+		reg.system[A64_SYSREG_CPTR_EL2] = A64_CPTR_TFP;
+		if (!simd_case(&reg, id, insn, 2U, warm)) {
+			return FALSE;
+		}
+		if (el < 2U) {
+			reg.system[A64_SYSREG_CPACR_EL1] = 0U;
+			reg.system[A64_SYSREG_HCR_EL2] = A64_HCR_TGE;
+			if (!simd_case(&reg, id, insn, 2U, warm)) {
+				return FALSE;
+			}
+		}
+	}
+	return TRUE;
+}
+
+/* The fixed fields of each memory id. For structures, count is the
+ * number of registers and the element width comes from the instruction. */
+typedef enum {
+	SIMD_POS, SIMD_PRE, SIMD_POST, SIMD_UNSCALED, SIMD_REG, SIMD_BL, SIMD_LIT,
+	SIMD_PAIR, SIMD_PAIR_PRE, SIMD_PAIR_POST, SIMD_MULTIPLE, SIMD_REPLICATE,
+} SimdMemoryForm;
+
+typedef struct {
+	uint32 id;
+	uint32 base;
+	SimdMemoryForm form;
+	uint32 bytes;
+	uint32 count;
+} SimdMemory;
+
+#define SIMD_SINGLE(op, unscaled, type, bits, width) \
+	{ A64_##op##_##type##_ldst_pos, 0x3D000000U | bits, SIMD_POS, width, 1U }, \
+	{ A64_##op##_##type##_ldst_immpre, 0x3C000C00U | bits, SIMD_PRE, width, 1U }, \
+	{ A64_##op##_##type##_ldst_immpost, 0x3C000400U | bits, SIMD_POST, width, 1U }, \
+	{ A64_##unscaled##_##type##_ldst_unscaled, 0x3C000000U | bits, SIMD_UNSCALED, width, 1U }, \
+	{ A64_##op##_##type##_ldst_regoff, 0x3C200800U | bits, SIMD_REG, width, 1U }
+
+#define SIMD_PAIRS(op, non_temporal, type, bits, width) \
+	{ A64_##op##_##type##_ldstpair_off, 0x2D000000U | bits, SIMD_PAIR, width, 2U }, \
+	{ A64_##op##_##type##_ldstpair_pre, 0x2D800000U | bits, SIMD_PAIR_PRE, width, 2U }, \
+	{ A64_##op##_##type##_ldstpair_post, 0x2C800000U | bits, SIMD_PAIR_POST, width, 2U }, \
+	{ A64_##non_temporal##_##type##_ldstnapair_offs, 0x2C000000U | bits, SIMD_PAIR, width, 2U }
+
+#define SIMD_STRUCTURES(op, n, bits) \
+	{ A64_##op##_asisdlse_R##n##_##n##v, 0x0C000000U | bits, SIMD_MULTIPLE, 0U, n }, \
+	{ A64_##op##_asisdlsep_I##n##_i##n, 0x0C9F0000U | bits, SIMD_MULTIPLE, 0U, n }, \
+	{ A64_##op##_asisdlsep_R##n##_r##n, 0x0C800000U | bits, SIMD_MULTIPLE, 0U, n }
+
+static const SimdMemory simd_memory[] = {
+	SIMD_SINGLE(STR, STUR, B, 0x00000000U, 1U),
+	SIMD_SINGLE(STR, STUR, H, 0x40000000U, 2U),
+	SIMD_SINGLE(STR, STUR, S, 0x80000000U, 4U),
+	SIMD_SINGLE(STR, STUR, D, 0xC0000000U, 8U),
+	SIMD_SINGLE(STR, STUR, Q, 0x00800000U, 16U),
+	SIMD_SINGLE(LDR, LDUR, B, 0x00400000U, 1U),
+	SIMD_SINGLE(LDR, LDUR, H, 0x40400000U, 2U),
+	SIMD_SINGLE(LDR, LDUR, S, 0x80400000U, 4U),
+	SIMD_SINGLE(LDR, LDUR, D, 0xC0400000U, 8U),
+	SIMD_SINGLE(LDR, LDUR, Q, 0x00C00000U, 16U),
+	{ A64_STR_BL_ldst_regoff, 0x3C206800U, SIMD_BL, 1U, 1U },
+	{ A64_LDR_BL_ldst_regoff, 0x3C606800U, SIMD_BL, 1U, 1U },
+	{ A64_LDR_S_loadlit, 0x1C000000U, SIMD_LIT, 4U, 1U },
+	{ A64_LDR_D_loadlit, 0x5C000000U, SIMD_LIT, 8U, 1U },
+	{ A64_LDR_Q_loadlit, 0x9C000000U, SIMD_LIT, 16U, 1U },
+	SIMD_PAIRS(STP, STNP, S, 0x00000000U, 4U),
+	SIMD_PAIRS(STP, STNP, D, 0x40000000U, 8U),
+	SIMD_PAIRS(STP, STNP, Q, 0x80000000U, 16U),
+	SIMD_PAIRS(LDP, LDNP, S, 0x00400000U, 4U),
+	SIMD_PAIRS(LDP, LDNP, D, 0x40400000U, 8U),
+	SIMD_PAIRS(LDP, LDNP, Q, 0x80400000U, 16U),
+	SIMD_STRUCTURES(ST1, 1, 0x7000U),
+	SIMD_STRUCTURES(ST1, 2, 0xA000U),
+	SIMD_STRUCTURES(ST1, 3, 0x6000U),
+	SIMD_STRUCTURES(ST1, 4, 0x2000U),
+	SIMD_STRUCTURES(LD1, 1, 0x407000U),
+	SIMD_STRUCTURES(LD1, 2, 0x40A000U),
+	SIMD_STRUCTURES(LD1, 3, 0x406000U),
+	SIMD_STRUCTURES(LD1, 4, 0x402000U),
+	{ A64_LD1R_asisdlso_R1, 0x0D40C000U, SIMD_REPLICATE, 0U, 1U },
+	{ A64_LD1R_asisdlsop_R1_i, 0x0DDFC000U, SIMD_REPLICATE, 0U, 1U },
+	{ A64_LD1R_asisdlsop_RX1_r, 0x0DC0C000U, SIMD_REPLICATE, 0U, 1U },
+};
+#define SIMD_MEMORY_NUM (sizeof(simd_memory) / sizeof(simd_memory[0]))
+
+static uint32 simd_memory_instruction(const SimdMemory *op, uint32 number)
+{
+	uint32 t = (number % 8U == 0U) ? 31U : random_below(32U);
+	uint32 n = 1U + random_below(30U);	/* X0 changes in the leading ADD */
+	uint32 m = 1U + random_below(31U);
+	uint32 fields = (n << 5U) | t;
+	uint32 option = 2U | (number & 1U) | ((number & 2U) << 1U);
+
+	switch (op->form) {
+	case SIMD_POS:
+		fields |= random_below(4096U) << 10U;
+		break;
+	case SIMD_PRE:
+	case SIMD_POST:
+	case SIMD_UNSCALED:
+		fields |= random_below(512U) << 12U;
+		break;
+	case SIMD_BL:
+	case SIMD_REG:
+		if (op->form == SIMD_BL) {
+			option = 3U;
+		}
+		else if ((op->bytes == 1U) && (option == 3U)) {
+			option = 7U;
+		}
+		fields |= (m << 16U) | (option << 13U) | ((number & 4U) << 10U);
+		break;
+	case SIMD_LIT:
+		fields = (random_below(512U) << 5U) | t;
+		break;
+	case SIMD_PAIR:
+	case SIMD_PAIR_PRE:
+	case SIMD_PAIR_POST:
+		fields |= (random_below(128U) << 15U) | (((number % 8U == 1U) ? t : m) << 10U);
+		break;
+	case SIMD_MULTIPLE:
+	case SIMD_REPLICATE:
+		fields |= ((number & 1U) << 30U) | ((number & 6U) << 9U);
+		if ((op->base & 0x009F0000U) == 0x00800000U) {	/* post-index by Xm */
+			m = (number % 8U == 1U) ? n : random_below(31U);
+			fields |= m << 16U;
+		}
+		break;
+	}
+	return op->base | fields;
+}
+
+static uint32 random_simd_memory(void)
+{
+	return simd_memory_instruction(&simd_memory[random_below(SIMD_MEMORY_NUM)], (uint32)random64());
+}
+
+/* Use SP directly, retaining the post-index, arrangement and data registers. */
+static uint32 simd_sp_instruction(const SimdMemory *op, uint32 insn)
+{
+	if (op->form == SIMD_LIT) {
+		return insn;
+	}
+	insn |= 31U << 5U;
+	switch (op->form) {
+	case SIMD_REG:
+	case SIMD_BL:
+		return insn | (31U << 16U);
+	case SIMD_POS:
+		return insn & ~(4095U << 10U);
+	case SIMD_PRE:
+	case SIMD_UNSCALED:
+		return insn & ~(511U << 12U);
+	case SIMD_PAIR:
+	case SIMD_PAIR_PRE:
+		return insn & ~(127U << 15U);
+	default:
+		return insn;
+	}
+}
+
+/* Arrange the base and index to hit a chosen address, even with a
+ * negative displacement. For a post-index the base itself is used. */
+static uint32 simd_address(const SimdMemory *op, CpuRegisterType *reg, uint32 insn, uint64 address)
+{
+	uint32 n = (insn >> 5U) & 31U;
+	uint32 m = (insn >> 16U) & 31U;
+	uint64 offset = 0U;
+
+	switch (op->form) {
+	case SIMD_LIT:
+		return op->base | (((uint32)(address - (CODE + 4U)) & 0x1FFFFCU) << 3U) | (insn & 31U);
+	case SIMD_POS:
+		offset = ((insn >> 10U) & 4095U) * op->bytes;
+		break;
+	case SIMD_UNSCALED:
+	case SIMD_PRE:
+		offset = A64SignExtend((insn >> 12U) & 511U, 9U, 64U);
+		break;
+	case SIMD_PAIR:
+	case SIMD_PAIR_PRE:
+		offset = A64SignExtend((insn >> 15U) & 127U, 7U, 64U) * op->bytes;
+		break;
+	case SIMD_BL:
+	case SIMD_REG:
+		if (m != 31U) {
+			A64ExtendType type = (A64ExtendType)((insn >> 13U) & 7U);
+			uint32 shift = (insn & 0x1000U) ? A64HighestSetBit(op->bytes) : 0U;
+
+			reg->x[m] = (random64() & ~0xFFFFFFFFULL) | (uint32)(random_below(512U) - 256U);
+			offset = A64ExtendReg(64U, reg->x[m], type, shift);
+		}
+		break;
+	default:
+		break;
+	}
+	if (n == 31U) {
+		reg->sp = address - offset;
+	}
+	else {
+		reg->x[n] = address - offset;
+	}
+	return insn;
+}
+
+/* Prime just the first page. A crossing must leave to the executor before
+ * any part runs, even when the first part has a usable tag. */
+static std_bool simd_memory_case(const SimdMemory *op, CpuRegisterType *reg, uint32 number, std_bool patch)
+{
+	TargetCoreType *core = &virtual_cpu.cores[0].core;
+	uint32 insn = simd_memory_instruction(op, number);
+	uint32 size = op->bytes;
+	uint32 span = size * op->count;
+	uint32 edge = (number / 8U) % 16U;
+	uint64 address = DATA + random_below(ARMV8A_PAGE_SIZE);
+	std_bool warm = TRUE;
+	std_bool native;
+	const Outcome *actual;
+
+	if (op->form == SIMD_MULTIPLE || op->form == SIMD_REPLICATE) {
+		size = 1U << ((insn >> 10U) & 3U);
+		span = (op->form == SIMD_REPLICATE) ? size : (8U << ((insn >> 30U) & 1U)) * op->count;
+	}
+	if (size == 16U) {
+		size = 8U;
+	}
+	simd_registers(reg, number, insn, SIMD_REGISTER);
+	reg->system[A64_SYSREG_SCTLR_EL2] = A64_SCTLR_M;
+	if (patch) {
+		/* Replace the next ADD X0, X0, #1 with ADD X1, X0, #1. */
+		address = CODE + 8U;
+		reg->v[insn & 31U].part[0] = 0x91000401U;
+	}
+	else if (edge == 0U) {
+		address = DATA + ARMV8A_PAGE_SIZE - span;
+	}
+	else if (edge == 1U || edge == 2U || edge == 3U) {
+		/* Cross into an absent, read-only or writable page. */
+		uint32 next = (edge == 1U) ? 0x9000U : (edge == 2U) ? 0x7000U : DATA + ARMV8A_PAGE_SIZE;
+
+		address = next - (span > size ? span / 2U : size);
+	}
+	else if (edge == 4U) {
+		address = 0x9000U - 1U;
+	}
+	else if (edge == 5U || edge == 6U) {
+		address |= 1U;
+		if (edge == 6U) {
+			reg->system[A64_SYSREG_SCTLR_EL2] |= 2U;	/* A */
+		}
+	}
+	else if (edge == 7U) {
+		warm = FALSE;
+	}
+	else if (edge == 8U) {
+		address = DEVICE;
+		warm = FALSE;
+	}
+	else if (edge == 9U && op->form != SIMD_LIT) {
+		insn = simd_sp_instruction(op, insn);
+		address |= 1U;
+		reg->system[A64_SYSREG_SCTLR_EL2] |= ARMV8A_SCTLR_SA;
+	}
+	else if ((edge == 10U || edge == 11U) && op->form != SIMD_LIT) {
+		insn = simd_sp_instruction(op, insn);
+		address &= ~15ULL;
+		if (edge == 11U) {
+			address += 8U;	/* aligned data, misaligned SP, SA clear */
+		}
+	}
+	else {
+		address &= ~(uint64)(size - 1U);
+	}
+	if (op->form == SIMD_LIT) {
+		address &= ~3ULL;
+	}
+	/* For a register offset, keep the index distinct from the base.
+	 * A structure's post-index may deliberately use the base itself. */
+	if ((op->form == SIMD_REG || op->form == SIMD_BL) && ((insn >> 5U) & 31U) == ((insn >> 16U) & 31U)) {
+		insn |= 31U << 16U;
+	}
+	insn = simd_address(op, reg, insn, address);
+	native = warm && !patch && ((address & (size - 1U)) == 0U) && ((address & ARMV8A_PAGE_MASK) + span <= ARMV8A_PAGE_SIZE)
+		&& (((insn & 0x3E0U) != 0x3E0U) || (op->form == SIMD_LIT) || ((reg->sp & 15U) == 0U));
+	actual = simd_compare(reg, op->id, insn, warm ? address : 0U, patch ? 3U : 2U);
+	if (actual == NULL || (core->next_pc == ~0ULL) != native) {
+		fprintf(stderr, "%s %08x case %u at %llx, expected %s\n", a64_decode_names[op->id], insn, number,
+			(unsigned long long)address, native ? "host code" : "executor");
+		return FALSE;
+	}
+	return TRUE;
+}
+
+static uint32 run_simd_memory(CpuRegisterType reg)
+{
+	uint32 i;
+	uint32 stores = 0U;
+
+	reg.system[A64_SYSREG_MAIR_EL2] = 0xFFU;
+	reg.system[A64_SYSREG_TCR_EL2] = 25U;
+	reg.system[A64_SYSREG_TTBR0_EL2] = TABLES;
+	/* Allow a store into the running block and leave a hole after page eight. */
+	write_descriptor(2U, CODE >> ARMV8A_PAGE_SHIFT, CODE | 0x300U | A64_DESC_AF | A64_DESC_AP1 | A64_DESC_TABLE | A64_DESC_VALID);
+	write_descriptor(2U, 9U, 0U);
+	for (i = 0U; i < SIMD_MEMORY_NUM; i++) {
+		const SimdMemory *op = &simd_memory[i];
+		uint32 count;
+		uint32 insn;
+
+		for (count = 0U; count < 2048U; count++) {
+			if (!simd_memory_case(op, &reg, count, FALSE)) {
+				return 1U;
+			}
+		}
+		if ((op->base & 0x00400000U) == 0U && op->form != SIMD_LIT) {
+			if (!simd_memory_case(op, &reg, 7U, TRUE)) {
+				return 1U;
+			}
+			stores++;
+		}
+		/* Exercise the live access controls with a usable TLB entry. */
+		reg.system[A64_SYSREG_SCTLR_EL2] = 0U;
+		insn = simd_sp_instruction(op, simd_memory_instruction(op, 0U));
+		insn = simd_address(op, &reg, insn, DATA);
+		if (!simd_access(reg, op->id, insn, DATA)) {
+			return 1U;
+		}
+		/* A disabled FP unit wins over an unaligned SP. */
+		reg.sp = DATA + 1U;
+		reg.system[A64_SYSREG_SCTLR_EL2] = ARMV8A_SCTLR_SA;
+		reg.system[A64_SYSREG_CPTR_EL2] = A64_CPTR_TFP;
+		if (!simd_case(&reg, op->id, insn, 2U, 0U)) {
+			return 1U;
+		}
+		reg.system[A64_SYSREG_CPTR_EL2] = 0U;
+	}
+	fprintf(stderr, "%u SIMD memory cases across %u ids, plus access checks and %u code stores\n",
+		(uint32)SIMD_MEMORY_NUM * 2048U, i, stores);
+	return 0U;
+}
+
+static uint32 run_simd(const CpuRegisterType *reset)
+{
+	uint64 seed = random_state;
+	CpuRegisterType reg = *reset;
+	uint32 total = 0U;
+	uint32 i;
+
+	random_state = 1U;
+	reg.pc = CODE;
+	reg.system[A64_SYSREG_VBAR_EL1] = VECTORS;
+	reg.system[A64_SYSREG_VBAR_EL2] = VECTORS;
+	reg.system[A64_SYSREG_CPACR_EL1] = 3U << 20U;
+	reg.system[A64_SYSREG_CPTR_EL2] = 0U;
+	for (i = 0U; i < sizeof(simd) / sizeof(simd[0]); i++) {
+		uint32 count;
+		uint32 insn = 0U;
+
+		for (count = 0U; count < 2048U; count++) {
+			insn = simd_instruction(i, count);
+			simd_registers(&reg, count, insn, simd[i].form);
+			if (!simd_case(&reg, simd[i].id, insn, 0U, 0U)) {
+				return 1U;
+			}
+		}
+		if (!simd_access(reg, simd[i].id, insn, 0U)) {
+			return 1U;
+		}
+		total += count;
+	}
+	if (run_simd_memory(reg) != 0U) {
+		return 1U;
+	}
+	random_state = seed;
+	fprintf(stderr, "%u native SIMD cases across %u ids, plus access checks\n", total, i);
+	return 0U;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1196,6 +1916,8 @@ int main(int argc, char **argv)
 	reset = virtual_cpu.cores[0].core.reg;
 	failures = run_two_cores(&reset);
 	failures += run_scenarios(&reset);
+	failures += run_simd(&reset);
+	make_tables();
 	for (i = 0U; (i < programs) && (failures < REPORTS_MAX); i++) {
 		if (!run_program(i, &reset)) {
 			failures++;

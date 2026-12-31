@@ -58,19 +58,42 @@ def copy_with_holes(data, target):
         file.truncate(file.tell())
 
 
-class BootPartition:
-    """The files of the first FAT partition, by their names without regard to capitals"""
+def normal_partition(text):
+    """Read the ordinary boot choice, never the [tryboot] trial slot."""
+    active = True
+    selected = None
+    for line in text.splitlines():
+        line = line.partition("#")[0].strip().lower()
+        if line.startswith("["):
+            active = line == "[all]"
+        elif active:
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == "boot_partition":
+                selected = value.strip()
+    if selected is None:
+        return None
+    if selected not in ("1", "2", "3", "4"):
+        raise CardError(f"bad boot_partition in autoboot.txt: {selected!r}")
+    return int(selected)
 
-    def __init__(self, path, writable=False):
+
+class BootPartition:
+    """The first FAT partition, optionally following the normal slot in autoboot.txt."""
+
+    def __init__(self, path, writable=False, autoboot=False):
         self.file = open(path, "r+b" if writable else "rb")
         try:
             self._read_layout()
+            if autoboot and self.exists("autoboot.txt"):
+                number = normal_partition(self.read_text("autoboot.txt"))
+                if number is not None and number != self.number:
+                    self._read_layout(number)
         except Exception:
             self.file.close()
             raise
 
-    def _read_layout(self):
-        self.start = self._find_partition()
+    def _read_layout(self, number=None):
+        self.start = self._find_partition(number)
         head = self._read(0, SECTOR)
         (self.sector, per_cluster, reserved, self.fats, root_entries, small, _, fat_size,
          _, _, _, large) = struct.unpack("<HBHBHHBHHHII", head[11:36])
@@ -99,14 +122,19 @@ class BootPartition:
     def __exit__(self, *_):
         self.close()
 
-    def _find_partition(self):
+    def _find_partition(self, number=None):
         self.start = 0
         table = self._read(0, SECTOR)
         if table[510:512] == b"\x55\xaa":
-            for at in range(446, 510, 16):
+            for index, at in enumerate(range(446, 510, 16), 1):
+                if number is not None and number != index:
+                    continue
                 kind, (first, _) = table[at + 4], struct.unpack("<II", table[at + 8:at + 16])
                 if kind in FAT_TYPES and first:
+                    self.number = index
                     return first * SECTOR
+        if number is not None:
+            raise CardError(f"autoboot.txt selects partition {number}, which is not a primary FAT partition")
         raise CardError("it is not the image of a whole Raspberry Pi card: there is no boot partition")
 
     def _read(self, at, size):

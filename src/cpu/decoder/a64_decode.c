@@ -105,6 +105,14 @@ const char *const a64_decode_names[A64_ID_NUM] = {
 	"CBNZ_64_compbranch",
 	"TBZ_only_testbranch",
 	"TBNZ_only_testbranch",
+	"CASP_CP32_comswappr",
+	"CASPL_CP32_comswappr",
+	"CASPA_CP32_comswappr",
+	"CASPAL_CP32_comswappr",
+	"CASP_CP64_comswappr",
+	"CASPL_CP64_comswappr",
+	"CASPA_CP64_comswappr",
+	"CASPAL_CP64_comswappr",
 	"ST4_asisdlse_R4",
 	"ST1_asisdlse_R4_4v",
 	"ST3_asisdlse_R3",
@@ -287,6 +295,22 @@ const char *const a64_decode_names[A64_ID_NUM] = {
 	"LDAR_LR32_ldstord",
 	"STLR_SL64_ldstord",
 	"LDAR_LR64_ldstord",
+	"CASB_C32_comswap",
+	"CASLB_C32_comswap",
+	"CASAB_C32_comswap",
+	"CASALB_C32_comswap",
+	"CASH_C32_comswap",
+	"CASLH_C32_comswap",
+	"CASAH_C32_comswap",
+	"CASALH_C32_comswap",
+	"CAS_C32_comswap",
+	"CASL_C32_comswap",
+	"CASA_C32_comswap",
+	"CASAL_C32_comswap",
+	"CAS_C64_comswap",
+	"CASL_C64_comswap",
+	"CASA_C64_comswap",
+	"CASAL_C64_comswap",
 	"LDR_32_loadlit",
 	"LDR_S_loadlit",
 	"LDR_64_loadlit",
@@ -420,6 +444,154 @@ const char *const a64_decode_names[A64_ID_NUM] = {
 	"LDR_64_ldst_immpre",
 	"STR_D_ldst_immpre",
 	"LDR_D_ldst_immpre",
+	"LDADDB_32_memop",
+	"LDCLRB_32_memop",
+	"LDEORB_32_memop",
+	"LDSETB_32_memop",
+	"LDSMAXB_32_memop",
+	"LDSMINB_32_memop",
+	"LDUMAXB_32_memop",
+	"LDUMINB_32_memop",
+	"SWPB_32_memop",
+	"LDADDLB_32_memop",
+	"LDCLRLB_32_memop",
+	"LDEORLB_32_memop",
+	"LDSETLB_32_memop",
+	"LDSMAXLB_32_memop",
+	"LDSMINLB_32_memop",
+	"LDUMAXLB_32_memop",
+	"LDUMINLB_32_memop",
+	"SWPLB_32_memop",
+	"LDADDAB_32_memop",
+	"LDCLRAB_32_memop",
+	"LDEORAB_32_memop",
+	"LDSETAB_32_memop",
+	"LDSMAXAB_32_memop",
+	"LDSMINAB_32_memop",
+	"LDUMAXAB_32_memop",
+	"LDUMINAB_32_memop",
+	"SWPAB_32_memop",
+	"LDAPRB_32L_memop",
+	"LDADDALB_32_memop",
+	"LDCLRALB_32_memop",
+	"LDEORALB_32_memop",
+	"LDSETALB_32_memop",
+	"LDSMAXALB_32_memop",
+	"LDSMINALB_32_memop",
+	"LDUMAXALB_32_memop",
+	"LDUMINALB_32_memop",
+	"SWPALB_32_memop",
+	"LDADDH_32_memop",
+	"LDCLRH_32_memop",
+	"LDEORH_32_memop",
+	"LDSETH_32_memop",
+	"LDSMAXH_32_memop",
+	"LDSMINH_32_memop",
+	"LDUMAXH_32_memop",
+	"LDUMINH_32_memop",
+	"SWPH_32_memop",
+	"LDADDLH_32_memop",
+	"LDCLRLH_32_memop",
+	"LDEORLH_32_memop",
+	"LDSETLH_32_memop",
+	"LDSMAXLH_32_memop",
+	"LDSMINLH_32_memop",
+	"LDUMAXLH_32_memop",
+	"LDUMINLH_32_memop",
+	"SWPLH_32_memop",
+	"LDADDAH_32_memop",
+	"LDCLRAH_32_memop",
+	"LDEORAH_32_memop",
+	"LDSETAH_32_memop",
+	"LDSMAXAH_32_memop",
+	"LDSMINAH_32_memop",
+	"LDUMAXAH_32_memop",
+	"LDUMINAH_32_memop",
+	"SWPAH_32_memop",
+	"LDAPRH_32L_memop",
+	"LDADDALH_32_memop",
+	"LDCLRALH_32_memop",
+	"LDEORALH_32_memop",
+	"LDSETALH_32_memop",
+	"LDSMAXALH_32_memop",
+	"LDSMINALH_32_memop",
+	"LDUMAXALH_32_memop",
+	"LDUMINALH_32_memop",
+	"SWPALH_32_memop",
+	"LDADD_32_memop",
+	"LDCLR_32_memop",
+	"LDEOR_32_memop",
+	"LDSET_32_memop",
+	"LDSMAX_32_memop",
+	"LDSMIN_32_memop",
+	"LDUMAX_32_memop",
+	"LDUMIN_32_memop",
+	"SWP_32_memop",
+	"LDADDL_32_memop",
+	"LDCLRL_32_memop",
+	"LDEORL_32_memop",
+	"LDSETL_32_memop",
+	"LDSMAXL_32_memop",
+	"LDSMINL_32_memop",
+	"LDUMAXL_32_memop",
+	"LDUMINL_32_memop",
+	"SWPL_32_memop",
+	"LDADDA_32_memop",
+	"LDCLRA_32_memop",
+	"LDEORA_32_memop",
+	"LDSETA_32_memop",
+	"LDSMAXA_32_memop",
+	"LDSMINA_32_memop",
+	"LDUMAXA_32_memop",
+	"LDUMINA_32_memop",
+	"SWPA_32_memop",
+	"LDAPR_32L_memop",
+	"LDADDAL_32_memop",
+	"LDCLRAL_32_memop",
+	"LDEORAL_32_memop",
+	"LDSETAL_32_memop",
+	"LDSMAXAL_32_memop",
+	"LDSMINAL_32_memop",
+	"LDUMAXAL_32_memop",
+	"LDUMINAL_32_memop",
+	"SWPAL_32_memop",
+	"LDADD_64_memop",
+	"LDCLR_64_memop",
+	"LDEOR_64_memop",
+	"LDSET_64_memop",
+	"LDSMAX_64_memop",
+	"LDSMIN_64_memop",
+	"LDUMAX_64_memop",
+	"LDUMIN_64_memop",
+	"SWP_64_memop",
+	"LDADDL_64_memop",
+	"LDCLRL_64_memop",
+	"LDEORL_64_memop",
+	"LDSETL_64_memop",
+	"LDSMAXL_64_memop",
+	"LDSMINL_64_memop",
+	"LDUMAXL_64_memop",
+	"LDUMINL_64_memop",
+	"SWPL_64_memop",
+	"LDADDA_64_memop",
+	"LDCLRA_64_memop",
+	"LDEORA_64_memop",
+	"LDSETA_64_memop",
+	"LDSMAXA_64_memop",
+	"LDSMINA_64_memop",
+	"LDUMAXA_64_memop",
+	"LDUMINA_64_memop",
+	"SWPA_64_memop",
+	"LDAPR_64L_memop",
+	"LDADDAL_64_memop",
+	"LDCLRAL_64_memop",
+	"LDEORAL_64_memop",
+	"LDSETAL_64_memop",
+	"LDSMAXAL_64_memop",
+	"LDSMINAL_64_memop",
+	"LDUMAXAL_64_memop",
+	"LDUMINAL_64_memop",
+	"SWPAL_64_memop",
 	"STRB_32B_ldst_regoff",
 	"STRB_32BL_ldst_regoff",
 	"LDRB_32B_ldst_regoff",
@@ -1517,6 +1689,35 @@ static A64DecodeId decode_control(uint32_t insn)
 	return A64_UNDEFINED;
 }
 
+static A64DecodeId decode_comswappr(uint32_t insn)
+{
+	if (((insn & 0xFFE0FC00U) == 0x08207C00U)) {
+		return A64_CASP_CP32_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x0820FC00U)) {
+		return A64_CASPL_CP32_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x08607C00U)) {
+		return A64_CASPA_CP32_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x0860FC00U)) {
+		return A64_CASPAL_CP32_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x48207C00U)) {
+		return A64_CASP_CP64_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x4820FC00U)) {
+		return A64_CASPL_CP64_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x48607C00U)) {
+		return A64_CASPA_CP64_comswappr;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x4860FC00U)) {
+		return A64_CASPAL_CP64_comswappr;
+	}
+	return A64_UNDEFINED;
+}
+
 static A64DecodeId decode_asisdlse(uint32_t insn)
 {
 	if (((insn & 0xBFFFF000U) == 0x0C000000U)) {
@@ -2098,6 +2299,59 @@ static A64DecodeId decode_ldstord(uint32_t insn)
 	return A64_UNDEFINED;
 }
 
+static A64DecodeId decode_comswap(uint32_t insn)
+{
+	if (((insn & 0xFFE0FC00U) == 0x08A07C00U)) {
+		return A64_CASB_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x08A0FC00U)) {
+		return A64_CASLB_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x08E07C00U)) {
+		return A64_CASAB_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x08E0FC00U)) {
+		return A64_CASALB_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x48A07C00U)) {
+		return A64_CASH_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x48A0FC00U)) {
+		return A64_CASLH_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x48E07C00U)) {
+		return A64_CASAH_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x48E0FC00U)) {
+		return A64_CASALH_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x88A07C00U)) {
+		return A64_CAS_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x88A0FC00U)) {
+		return A64_CASL_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x88E07C00U)) {
+		return A64_CASA_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x88E0FC00U)) {
+		return A64_CASAL_C32_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xC8A07C00U)) {
+		return A64_CAS_C64_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xC8A0FC00U)) {
+		return A64_CASL_C64_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xC8E07C00U)) {
+		return A64_CASA_C64_comswap;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xC8E0FC00U)) {
+		return A64_CASAL_C64_comswap;
+	}
+	return A64_UNDEFINED;
+}
+
 static A64DecodeId decode_loadlit(uint32_t insn)
 {
 	if (((insn & 0xFF000000U) == 0x18000000U)) {
@@ -2542,6 +2796,455 @@ static A64DecodeId decode_ldst_immpre(uint32_t insn)
 	return A64_UNDEFINED;
 }
 
+static A64DecodeId decode_memop(uint32_t insn)
+{
+	if (((insn & 0xFFE0FC00U) == 0x38200000U)) {
+		return A64_LDADDB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38201000U)) {
+		return A64_LDCLRB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38202000U)) {
+		return A64_LDEORB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38203000U)) {
+		return A64_LDSETB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38204000U)) {
+		return A64_LDSMAXB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38205000U)) {
+		return A64_LDSMINB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38206000U)) {
+		return A64_LDUMAXB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38207000U)) {
+		return A64_LDUMINB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38208000U)) {
+		return A64_SWPB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38600000U)) {
+		return A64_LDADDLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38601000U)) {
+		return A64_LDCLRLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38602000U)) {
+		return A64_LDEORLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38603000U)) {
+		return A64_LDSETLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38604000U)) {
+		return A64_LDSMAXLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38605000U)) {
+		return A64_LDSMINLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38606000U)) {
+		return A64_LDUMAXLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38607000U)) {
+		return A64_LDUMINLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38608000U)) {
+		return A64_SWPLB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A00000U)) {
+		return A64_LDADDAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A01000U)) {
+		return A64_LDCLRAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A02000U)) {
+		return A64_LDEORAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A03000U)) {
+		return A64_LDSETAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A04000U)) {
+		return A64_LDSMAXAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A05000U)) {
+		return A64_LDSMINAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A06000U)) {
+		return A64_LDUMAXAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A07000U)) {
+		return A64_LDUMINAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A08000U)) {
+		return A64_SWPAB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38A0C000U)) {
+		return A64_LDAPRB_32L_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E00000U)) {
+		return A64_LDADDALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E01000U)) {
+		return A64_LDCLRALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E02000U)) {
+		return A64_LDEORALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E03000U)) {
+		return A64_LDSETALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E04000U)) {
+		return A64_LDSMAXALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E05000U)) {
+		return A64_LDSMINALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E06000U)) {
+		return A64_LDUMAXALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E07000U)) {
+		return A64_LDUMINALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x38E08000U)) {
+		return A64_SWPALB_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78200000U)) {
+		return A64_LDADDH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78201000U)) {
+		return A64_LDCLRH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78202000U)) {
+		return A64_LDEORH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78203000U)) {
+		return A64_LDSETH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78204000U)) {
+		return A64_LDSMAXH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78205000U)) {
+		return A64_LDSMINH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78206000U)) {
+		return A64_LDUMAXH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78207000U)) {
+		return A64_LDUMINH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78208000U)) {
+		return A64_SWPH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78600000U)) {
+		return A64_LDADDLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78601000U)) {
+		return A64_LDCLRLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78602000U)) {
+		return A64_LDEORLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78603000U)) {
+		return A64_LDSETLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78604000U)) {
+		return A64_LDSMAXLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78605000U)) {
+		return A64_LDSMINLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78606000U)) {
+		return A64_LDUMAXLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78607000U)) {
+		return A64_LDUMINLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78608000U)) {
+		return A64_SWPLH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A00000U)) {
+		return A64_LDADDAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A01000U)) {
+		return A64_LDCLRAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A02000U)) {
+		return A64_LDEORAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A03000U)) {
+		return A64_LDSETAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A04000U)) {
+		return A64_LDSMAXAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A05000U)) {
+		return A64_LDSMINAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A06000U)) {
+		return A64_LDUMAXAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A07000U)) {
+		return A64_LDUMINAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A08000U)) {
+		return A64_SWPAH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78A0C000U)) {
+		return A64_LDAPRH_32L_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E00000U)) {
+		return A64_LDADDALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E01000U)) {
+		return A64_LDCLRALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E02000U)) {
+		return A64_LDEORALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E03000U)) {
+		return A64_LDSETALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E04000U)) {
+		return A64_LDSMAXALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E05000U)) {
+		return A64_LDSMINALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E06000U)) {
+		return A64_LDUMAXALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E07000U)) {
+		return A64_LDUMINALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0x78E08000U)) {
+		return A64_SWPALH_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8200000U)) {
+		return A64_LDADD_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8201000U)) {
+		return A64_LDCLR_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8202000U)) {
+		return A64_LDEOR_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8203000U)) {
+		return A64_LDSET_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8204000U)) {
+		return A64_LDSMAX_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8205000U)) {
+		return A64_LDSMIN_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8206000U)) {
+		return A64_LDUMAX_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8207000U)) {
+		return A64_LDUMIN_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8208000U)) {
+		return A64_SWP_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8600000U)) {
+		return A64_LDADDL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8601000U)) {
+		return A64_LDCLRL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8602000U)) {
+		return A64_LDEORL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8603000U)) {
+		return A64_LDSETL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8604000U)) {
+		return A64_LDSMAXL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8605000U)) {
+		return A64_LDSMINL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8606000U)) {
+		return A64_LDUMAXL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8607000U)) {
+		return A64_LDUMINL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8608000U)) {
+		return A64_SWPL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A00000U)) {
+		return A64_LDADDA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A01000U)) {
+		return A64_LDCLRA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A02000U)) {
+		return A64_LDEORA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A03000U)) {
+		return A64_LDSETA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A04000U)) {
+		return A64_LDSMAXA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A05000U)) {
+		return A64_LDSMINA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A06000U)) {
+		return A64_LDUMAXA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A07000U)) {
+		return A64_LDUMINA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A08000U)) {
+		return A64_SWPA_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8A0C000U)) {
+		return A64_LDAPR_32L_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E00000U)) {
+		return A64_LDADDAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E01000U)) {
+		return A64_LDCLRAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E02000U)) {
+		return A64_LDEORAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E03000U)) {
+		return A64_LDSETAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E04000U)) {
+		return A64_LDSMAXAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E05000U)) {
+		return A64_LDSMINAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E06000U)) {
+		return A64_LDUMAXAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E07000U)) {
+		return A64_LDUMINAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xB8E08000U)) {
+		return A64_SWPAL_32_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8200000U)) {
+		return A64_LDADD_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8201000U)) {
+		return A64_LDCLR_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8202000U)) {
+		return A64_LDEOR_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8203000U)) {
+		return A64_LDSET_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8204000U)) {
+		return A64_LDSMAX_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8205000U)) {
+		return A64_LDSMIN_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8206000U)) {
+		return A64_LDUMAX_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8207000U)) {
+		return A64_LDUMIN_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8208000U)) {
+		return A64_SWP_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8600000U)) {
+		return A64_LDADDL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8601000U)) {
+		return A64_LDCLRL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8602000U)) {
+		return A64_LDEORL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8603000U)) {
+		return A64_LDSETL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8604000U)) {
+		return A64_LDSMAXL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8605000U)) {
+		return A64_LDSMINL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8606000U)) {
+		return A64_LDUMAXL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8607000U)) {
+		return A64_LDUMINL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8608000U)) {
+		return A64_SWPL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A00000U)) {
+		return A64_LDADDA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A01000U)) {
+		return A64_LDCLRA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A02000U)) {
+		return A64_LDEORA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A03000U)) {
+		return A64_LDSETA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A04000U)) {
+		return A64_LDSMAXA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A05000U)) {
+		return A64_LDSMINA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A06000U)) {
+		return A64_LDUMAXA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A07000U)) {
+		return A64_LDUMINA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A08000U)) {
+		return A64_SWPA_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8A0C000U)) {
+		return A64_LDAPR_64L_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E00000U)) {
+		return A64_LDADDAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E01000U)) {
+		return A64_LDCLRAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E02000U)) {
+		return A64_LDEORAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E03000U)) {
+		return A64_LDSETAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E04000U)) {
+		return A64_LDSMAXAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E05000U)) {
+		return A64_LDSMINAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E06000U)) {
+		return A64_LDUMAXAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E07000U)) {
+		return A64_LDUMINAL_64_memop;
+	}
+	if (((insn & 0xFFE0FC00U) == 0xF8E08000U)) {
+		return A64_SWPAL_64_memop;
+	}
+	return A64_UNDEFINED;
+}
+
 static A64DecodeId decode_ldst_regoff(uint32_t insn)
 {
 	if (((insn & 0xFFE00C00U) == 0x38200800U) && !((insn & 0x0000E000U) == 0x00006000U)) {
@@ -2721,6 +3424,12 @@ static A64DecodeId decode_ldst(uint32_t insn)
 {
 	A64DecodeId id;
 
+	if (((insn & 0xBFA00000U) == 0x08200000U)) {
+		id = decode_comswappr(insn);
+		if (id != A64_UNDEFINED) {
+			return id;
+		}
+	}
 	if (((insn & 0xBFBF0000U) == 0x0C000000U)) {
 		id = decode_asisdlse(insn);
 		if (id != A64_UNDEFINED) {
@@ -2759,6 +3468,12 @@ static A64DecodeId decode_ldst(uint32_t insn)
 	}
 	if (((insn & 0x3FA00000U) == 0x08800000U)) {
 		id = decode_ldstord(insn);
+		if (id != A64_UNDEFINED) {
+			return id;
+		}
+	}
+	if (((insn & 0x3FA00000U) == 0x08A00000U)) {
+		id = decode_comswap(insn);
 		if (id != A64_UNDEFINED) {
 			return id;
 		}
@@ -2813,6 +3528,12 @@ static A64DecodeId decode_ldst(uint32_t insn)
 	}
 	if (((insn & 0x3B200C00U) == 0x38000C00U)) {
 		id = decode_ldst_immpre(insn);
+		if (id != A64_UNDEFINED) {
+			return id;
+		}
+	}
+	if (((insn & 0x3B200C00U) == 0x38200000U)) {
+		id = decode_memop(insn);
 		if (id != A64_UNDEFINED) {
 			return id;
 		}

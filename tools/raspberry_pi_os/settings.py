@@ -104,13 +104,15 @@ class Settings:
     def command_line(self):
         name = self._file(self.values.get("cmdline", "cmdline.txt"))
         text = self.partition.read_text(name) if self.partition.exists(name) else ""
+        # Some cards document the options in comment lines above the command line.
+        words = next((line.split() for line in text.splitlines()
+                      if line.strip() and not line.lstrip().startswith("#")), [])
         if self.bluetooth:
-            words = text.split("\n")[0].split()
             words = [word for word in words if not word.startswith(("console=serial", "console=ttyAMA",
                                                                      "console=ttyS", "earlycon", "earlyprintk"))]
             return " ".join(["console=ttyS0,115200", "earlycon=uart8250,mmio32,0x3f215040", *words])
         console = self.board.console
-        words = [word.replace("console=serial0", f"console={console}") for word in text.split("\n")[0].split()]
+        words = [word.replace("console=serial0", f"console={console}") for word in words]
         if not any(word.startswith(f"console={console}") for word in words):
             words.insert(0, f"console={console},115200")
         return " ".join(words)

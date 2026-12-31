@@ -19,6 +19,7 @@ emulator with an exact virtual clock. With cores taking turns, the same virtual-
 | You want to | Go to |
 | --- | --- |
 | **Start the Raspberry Pi OS of an SD card** | [Raspberry Pi OS from your SD card](docs/raspberry-pi-os.md) (macOS, Linux) |
+| **Start IEx on a Nerves SD card image** | [Nerves on the Zero 2 W and Pi 4](docs/nerves.md) (macOS, Linux) |
 | Try it without building | [Download](#download) |
 | Build `athrill3` and run a first program | [Build and test](#build-and-test) |
 | Save a running machine and go on from there | [Snapshots](docs/snapshot.md) |
@@ -30,7 +31,7 @@ emulator with an exact virtual clock. With cores taking turns, the same virtual-
 | --- | --- |
 | Raspberry Pi Zero 2 W | Raspberry Pi OS Lite (64-bit) from the image of an SD card: four cores, SD card, serial console, GPIO, SPI, I2C, PWM, Ethernet (a W5500 on SPI), Wi-Fi to an open access point, Bluetooth LE between machines, CAN (an MCP2515 on SPI), a screen with keyboard and mouse for a VNC viewer. 32-bit programs (`armhf`) run on the 64-bit system |
 | Raspberry Pi 4 | Raspberry Pi OS Lite (64-bit) from the image of an SD card ([how](docs/raspberry-pi-os.md#raspberry-pi-4)): four cores, SD card, serial console, GPIO, SPI, I2C, PWM and Ethernet by a W5500 on SPI, not the board's own. Also Raspberry Pi's Linux 6.12.123 with BusyBox, built for the tests, with up to four cores and virtio Ethernet. The [Raspberry Pi Mouse driver](docs/testing.md#the-raspberry-pi-mouses-driver) uses GPIO, SPI, I2C and PWM with its board number set to 4 |
-| Raspberry Pi 5 | Raspberry Pi OS Lite (64-bit) with its default kernel of 16 KiB pages, from the image of an SD card ([how](docs/raspberry-pi-os.md#raspberry-pi-5)): four cores, SD card, serial console, and behind PCIe the RP1 with its GPIO, UART 0, I2C 1, SPI 0, PWM 0, DMA, Ethernet and USB with a keyboard and mouse |
+| Raspberry Pi 5 | Raspberry Pi OS Lite (64-bit) with its default kernel of 16 KiB pages, from the image of an SD card ([how](docs/raspberry-pi-os.md#raspberry-pi-5)): four cores, SD card, serial console, and behind PCIe the RP1 with its GPIO, UART 0, I2C 1, SPI 0, PWM 0, DMA, Ethernet and USB with a keyboard and mouse; Wi-Fi to an open access point, Bluetooth LE |
 | QEMU's `virt` | the same Linux, for comparison with QEMU |
 | None, or one of your own from a Devicetree | bare-metal programs and a two-task OS, with A64, A32 and T32 code |
 
@@ -57,8 +58,10 @@ python3 tools/raspberry_pi_os/boot.py --board pi5 --dir raspberry-pi-5 --user me
 - **GPIO:** `gpioset`, `gpioget` and `gpiomon` work with the pins of the RP1.
 - **Ethernet and ssh:** the board's own Ethernet gets its address by DHCP. `ssh -p 2222 me@127.0.0.1` leads to the system.
 - **USB:** `lsusb` shows both controllers, and a keyboard with a mouse at the first one.
+- **Wi-Fi and Bluetooth LE:** `--wifi` and `--bluetooth` switch them on. The system's own driver joins the open network `athrill`.
+  Networks with a password are not supported on any board: remove the password setting in the guest.
 
-Wi-Fi and the display are not there yet. The release `v0.1.1` does not have this
+The display is not there yet. The release `v0.1.1` does not have this
 board: [build](#build-and-test) `athrill3`. See
 [Raspberry Pi 5](docs/raspberry-pi-os.md#raspberry-pi-5).
 
@@ -66,7 +69,8 @@ board: [build](#build-and-test) `athrill3`. See
 
 [The release](https://github.com/hakoniwalab/athrill-target-armv8a/releases) has `athrill3` for macOS 14 or later on
 Apple silicon (`macos-arm64`), Linux x86_64 with glibc 2.39 or later (`linux-x86_64`, Ubuntu 24.04) and Windows 10 or 11
-(`windows-x64`), with the JIT and tick skip built in. In an empty directory (on Windows, in Git Bash):
+(`windows-x64`), with the JIT and tick skip built in. The ready-made programs are those of `v0.1.1`; `v0.2.0` is source
+only: [build](#build-and-test) it. In an empty directory (on Windows, in Git Bash):
 
 ```bash
 NAME=athrill3-armv8a-v0.1.1-macos-arm64		# or -linux-x86_64, -windows-x64
@@ -121,6 +125,8 @@ Run the first program:
 ```bash
 ./build/athrill3 -c1 -m test/hello/memory.txt -t 3000000 test/hello/hello.elf
 ```
+
+`-t` is a limit in clocks: the run ends there with exit status 1, here and in the examples below.
 
 A board comes from a Devicetree, which the device configuration names
 (`DEVICE_CONFIG_DEVICE_TREE <file>.dtb`, the path from the directory Athrill
