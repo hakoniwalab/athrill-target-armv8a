@@ -112,6 +112,19 @@ static void test_processor(TargetCoreType *core, Armv8aProcessor processor)
 	check(core, A64_SYSREG_CCSIDR_EL1, 0U);
 }
 
+/* A device may start within a page: the core looks for memory where the access is, not at the page's start. */
+static void test_device_within_page(TargetCoreType *core)
+{
+	uint64 value;
+
+	window_address = 0U;
+	if ((armv8a_memory_read(core, DEVICE + 0x500U, 4U, A64AccessType_NORMAL, &value) != STD_E_OK)
+		|| (window_address != DEVICE + 0x500U)) {
+		fprintf(stderr, "device within a page: looked for memory at %llx\n", (unsigned long long)window_address);
+		failures++;
+	}
+}
+
 /* A single level 3 table maps two 16 KiB pages. Fetch each of their 4 KiB parts into the TLB. */
 static void test_invalidation(TargetCoreType *core)
 {
@@ -167,6 +180,7 @@ int main(void)
 		}
 	}
 	cpu_reset(0U);
+	test_device_within_page(&virtual_cpu.cores[0].core);
 	test_invalidation(&virtual_cpu.cores[0].core);
 	armv8a_cpu_destroy();
 	return failures ? 1 : 0;

@@ -3,6 +3,7 @@
 
 python3 test/raspberry_pi_os/nerves.py rpi0_2 ../hello_nerves/rpi0_2.img
 python3 test/raspberry_pi_os/nerves.py rpi4 ../hello_nerves/rpi4.img
+python3 test/raspberry_pi_os/nerves.py rpi5 ../hello_nerves/rpi5.img
 
 SPDX-License-Identifier: MIT
 """
@@ -21,7 +22,11 @@ import time
 import tty
 
 BOOT = Path(__file__).resolve().parents[2] / "tools" / "raspberry_pi_os" / "boot.py"
-TARGETS = {"rpi0_2": ("zero2w", "Raspberry Pi Zero 2 W"), "rpi4": ("pi4", "Raspberry Pi 4 Model B")}
+TARGETS = {
+    "rpi0_2": ("zero2w", "Raspberry Pi Zero 2 W"),
+    "rpi4": ("pi4", "Raspberry Pi 4 Model B"),
+    "rpi5": ("pi5", "Raspberry Pi 5"),
+}
 ANSI = re.compile(rb"\x1b(?:\[[0-?]*[ -/]*[@-~]|[78])")
 
 

@@ -1,4 +1,4 @@
-# Nerves on the Raspberry Pi Zero 2 W and Raspberry Pi 4
+# Nerves on the Raspberry Pi Zero 2 W, Pi 4 and Pi 5
 
 Run the firmware from a new Nerves project on Athrill and use IEx from your terminal.
 The launcher reads the kernel, device tree, overlays and root file system from a
@@ -8,6 +8,7 @@ whole SD card image. Each machine writes to a separate copy.
 | --- | --- | --- | --- |
 | `rpi0_2` | `zero2w` | UART (`ttyAMA0`) | Serial terminal |
 | `rpi4` | `pi4` | HDMI (`tty1`) | Serial terminal, or `tty1` with `--screen` |
+| `rpi5` | `pi5` | HDMI (`tty1`) | Debug UART (`ttyAMA10`) in the serial terminal |
 
 ## What is Nerves
 
@@ -26,6 +27,7 @@ See [Observations](#observations) for the versions used in our tests.
 Use the [Nerves installation instructions](https://hexdocs.pm/nerves/installation.html)
 and a host with an SSH public key for the default project. In the directory **beside**
 this checkout, run the following commands. Leave the generated files as they are.
+You only need the two `MIX_TARGET` commands for your board.
 
 ```sh
 mix nerves.new hello_nerves
@@ -34,26 +36,56 @@ MIX_TARGET=rpi0_2 mix deps.get
 MIX_TARGET=rpi0_2 mix firmware.image rpi0_2.img
 MIX_TARGET=rpi4 mix deps.get
 MIX_TARGET=rpi4 mix firmware.image rpi4.img
+MIX_TARGET=rpi5 mix deps.get
+MIX_TARGET=rpi5 mix firmware.image rpi5.img
 cd ../athrill-target-armv8a
 ```
 
 `mix firmware.image` builds the firmware and writes a whole card. The smaller
 `.fw` update bundle cannot be booted directly.
 
+## Prepare Athrill
+
+For the Zero 2 W and Pi 4, you can skip the build.
+[Download the v0.1.1 executable](../README.md#download) and add
+`--athrill /path/to/athrill3` to the launch and test commands below.
+Keep using `boot.py` from this checkout with the downloaded executable.
+
+For the Pi 5, build **this checkout** with the JIT enabled. The Pi 5 Nerves
+image uses Cortex-A76 instructions added to Athrill after the `v0.2.0` tag.
+
+The build needs Git, CMake 3.16 or newer, C and C++ compilers, Python 3.8 or
+newer, `pkg-config` and libyaml (`brew install libyaml` on macOS,
+`apt install libyaml-dev` on Debian or Ubuntu). Run these commands from
+`athrill-target-armv8a`. They clone the four dependencies alongside it and
+select the commits in [versions.txt](../versions.txt).
+
+```bash
+git clone https://github.com/toppers/athrill.git ../athrill
+git clone https://github.com/hakoniwalab/athrill-arm-common.git ../athrill-arm-common
+git clone https://github.com/hakoniwalab/athrill-device.git ../athrill-device
+git clone https://github.com/zherczeg/sljit.git ../sljit
+for repo in athrill athrill-arm-common athrill-device sljit; do
+  git -C "../$repo" checkout "$(awk -v name="$repo" '$1 == name {print $2}' versions.txt)"
+done
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATHRILL_ENABLE_JIT=ON
+cmake --build build -j4
+```
+
 ## Start one machine at a time
 
-[Build Athrill](../README.md#build-and-test) with the JIT, or add
-`--athrill /path/to/athrill3` to the commands below to use a
-[release executable](../README.md#download). Use the launcher from this checkout.
+Run the command for your board from the root of this checkout.
 
 ```sh
 python3 tools/raspberry_pi_os/boot.py --nerves --board zero2w --size 1 --dir ../zero-card ../hello_nerves/rpi0_2.img
 python3 tools/raspberry_pi_os/boot.py --nerves --board pi4 --size 1 --dir ../pi4-card ../hello_nerves/rpi4.img
+python3 tools/raspberry_pi_os/boot.py --nerves --board pi5 --size 1 --dir ../pi5-card ../hello_nerves/rpi5.img
 ```
 
 Wait for `iex(1)>`. The first boot can take several minutes. Try the following
 expressions separately. The first two return `42` and `:world`. The next two
-identify the firmware and the simulated board. Finish with `poweroff`.
+identify the firmware and the simulated board. On the Pi 5, expect
+`"rpi5"` and `"Raspberry Pi 5"`. Finish with `poweroff`.
 
 ```elixir
 6 * 7
@@ -80,6 +112,7 @@ checks the answers and the running application, and powers off.
 ```sh
 python3 test/raspberry_pi_os/nerves.py rpi0_2 ../hello_nerves/rpi0_2.img
 python3 test/raspberry_pi_os/nerves.py rpi4 ../hello_nerves/rpi4.img
+python3 test/raspberry_pi_os/nerves.py rpi5 ../hello_nerves/rpi5.img
 ```
 
 ## What the launcher does
@@ -92,20 +125,49 @@ python3 test/raspberry_pi_os/nerves.py rpi4 ../hello_nerves/rpi4.img
   appends `-- -c ttyAMA0` to the in-memory kernel command line. Linux passes
   `-c ttyAMA0` to `erlinit`. With `--screen`, the launcher leaves the default
   IEx terminal in place and selects USB host mode for the keyboard.
+- On the Pi 5, use the BCM2712 debug UART (`serial10`). The launcher maps
+  the kernel console to `ttyAMA10` and passes `-- -c ttyAMA10` in memory
+  so that `erlinit` starts IEx there. The Pi 5 has no `--screen` support.
 - Skip Raspberry Pi OS user provisioning, the extra W5500 overlay and the host
   router. This check does not exercise networking or SSH.
 
 ## Observations
 
-Tested on Linux x86-64 with the JIT build and the v0.1.1 release executable,
-`nerves_bootstrap` 1.18.0, Nerves 1.15.2, both Nerves systems at 2.2.5,
-Elixir 1.20.4 and Erlang/OTP 29.1.2.
+All three boards reached IEx on Linux x86-64 with the JIT build, `nerves_bootstrap`
+1.18.0, Nerves 1.15.2, Nerves systems 2.2.5, Elixir 1.20.4 and Erlang/OTP 29.1.2.
+The Zero 2 W and Pi 4 were also tested with the v0.1.1 executable.
 
-Both boards reported a VCHIQ initialization error and disabled shell history on
-the first boot. IEx still accepted input. After powering off and starting the
-same card again, both mounted `/dev/mmcblk0p7` read-write at `/root`.
+You can ignore the following messages when checking IEx over the serial console.
 
-- On the Pi 4, the initial F2FS and shell history warnings cleared.
-- On the Zero 2 W, the ext4 and history warnings recurred. In this image
-  `/etc/erlinit.config` tries `/dev/mmcblk0p3` for `/root`, while the firmware
-  metadata selects `/dev/mmcblk0p7`. The launcher leaves both settings intact.
+| Message | Board | What it means |
+| --- | --- | --- |
+| `not on this board` | All three | The launcher disables unsupported devices. The console UART is still available. |
+| `Not found: ElfDwarfLine` | All three | The ELF file created by the launcher has no source line information. |
+| `vc4-kms-v3d is left out` | All three | Athrill does not emulate the GPU. |
+| `failed to set channelbase` and `Could not initialize vchiq platform` | Zero 2 W, Pi 4 | The kernel cannot communicate with the GPU. |
+| `dtoverlay=ramoops has no effect` | Pi 4, Pi 5 | The card has no `ramoops.dtbo` overlay. |
+| `dtparam=audio=on has no effect` | Pi 5 | The device tree has no `audio` parameter. |
+| `GEM doesn't support hardware ptp` | Pi 5 | The Ethernet controller lacks hardware support for the Precision Time Protocol. |
+
+On the first boot, Erlang printed two `ERROR REPORT` messages on all three
+boards, one about `erlang-shell-log.siz` (`enoent`) and one saying
+`Disabling shell history logging`. Nerves re-enabled shell history after
+formatting the data partition. All three boards saved commands from the first
+session.
+
+To check this in IEx, run `Application.get_env(:kernel, :shell_history)`.
+It returned `:enabled` on the first boot. To repeat the check, run `poweroff`
+and boot again with the same `--dir` and no `--fresh`.
+
+- **Pi 4 and Pi 5.** History stayed `:enabled`. Both the history messages and
+  the initial `Can't find valid F2FS filesystem` warnings cleared.
+- **Zero 2 W.** On subsequent boots, `EXT4-fs (mmcblk0p3)` and the history
+  messages recurred. History was `:disabled`. The Up arrow could not recall
+  previous commands, and IEx saved no new commands. Files written to `/root`
+  still survived a reboot.
+
+In the Zero 2 W image, `/etc/erlinit.config` tries to mount `/dev/mmcblk0p3`
+at `/root`. Nerves later mounts `/dev/mmcblk0p7` there, as specified in the
+firmware metadata. The launcher leaves both settings intact. In a separate
+test on Athrill, changing only the `/root` entry in `erlinit.config` to
+`/dev/mmcblk0p7` restored history across reboots.

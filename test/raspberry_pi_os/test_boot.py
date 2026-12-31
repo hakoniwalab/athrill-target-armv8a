@@ -510,6 +510,28 @@ class BootTest(unittest.TestCase):
                 else:
                     self.assertEqual(usb.text("status"), "disabled")
 
+    def test_nerves_pi5(self):
+        model = boot.boards.PI5
+        debug = b"/soc@107c000000/serial@7d001000\0"
+        rp1 = b"/axi/pcie@1000120000/rp1/serial@30000\0"
+        root = tree("", {"#address-cells": cells(2), "#size-cells": cells(2)},
+            tree("aliases", {"serial0": rp1, "serial10": debug}),
+            tree("axi", {"#address-cells": cells(2)}, tree("pcie@1000120000", {},
+                tree("rp1", {}, tree("serial@30000", {"status": b"disabled\0"})))),
+            tree("soc@107c000000", {}, tree("serial@7d001000", {"status": b"okay\0"})))
+        args = b"# slot A\nconsole=tty1 console=serial0,115200 root=/dev/mmcblk0p5 quiet\n"
+        make_image(self.image, True, [("kernel8.img", kernel()), (model.devicetree, blob(root)), ("cmdline.txt", args)])
+        _, segments, output = self.program(model=model, nerves=True)
+        system = Devicetree(segments[0x100000])
+        self.assertEqual(system.node("/chosen").text("bootargs"),
+                         "console=tty1 console=ttyAMA10,115200 root=/dev/mmcblk0p5 quiet -- -c ttyAMA10")
+        self.assertIn("IEx on ttyAMA10", output)
+        self.assertEqual(system.node("serial0").text("status"), "disabled")
+        root.child("aliases").properties["serial10"] = rp1
+        make_image(self.image, True, [("kernel8.img", kernel()), (model.devicetree, blob(root))])
+        with self.assertRaisesRegex(boot.BootError, "serial10.*ttyAMA10"):
+            self.program(model=model, nerves=True)
+
     def test_nerves_no_pl011(self):
         dt = Devicetree(base_blob())
         dt.node("/aliases").set_text("serial0", "/soc/serial@7e215040")
@@ -523,7 +545,7 @@ class BootTest(unittest.TestCase):
         self.assertEqual(options.screen, 5901)
         self.assertTrue(options.no_network)
         for args in (["--wifi"], ["--user", "me"], ["--screen"], ["--wifi-port", "4242"],
-                     ["--bluetooth"], ["--can"], ["--cable-port", "4242"]):
+                     ["--bluetooth"], ["--can"], ["--cable-port", "4242"], ["--board", "pi5", "--screen"]):
             with mock.patch.object(sys, "argv", ["boot.py", "--nerves", *args]), \
                     contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
                 boot.parse()

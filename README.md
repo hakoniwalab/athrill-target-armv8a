@@ -19,7 +19,7 @@ emulator with an exact virtual clock. With cores taking turns, the same virtual-
 | You want to | Go to |
 | --- | --- |
 | **Start the Raspberry Pi OS of an SD card** | [Raspberry Pi OS from your SD card](docs/raspberry-pi-os.md) (macOS, Linux) |
-| **Start IEx on a Nerves SD card image** | [Nerves on the Zero 2 W and Pi 4](docs/nerves.md) (macOS, Linux) |
+| **Start IEx on a Nerves SD card image** | [Nerves on the Zero 2 W, Pi 4 and Pi 5](docs/nerves.md) (macOS, Linux) |
 | Try it without building | [Download](#download) |
 | Build `athrill3` and run a first program | [Build and test](#build-and-test) |
 | Save a running machine and go on from there | [Snapshots](docs/snapshot.md) |

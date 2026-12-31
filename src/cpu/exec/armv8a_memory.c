@@ -16,8 +16,10 @@
 /* ------------------------------------------------------------------ */
 /* Physical memory */
 
-/* The host's memory from a physical address on; NULL when not all of it is in one region of ROM or RAM */
-static uint8 *host_memory(TargetCoreType *core, uint64 physical, uint32 size, std_bool *writable)
+/* Look up the address accessed, then check that the entire requested range is
+ * in that region of ROM or RAM. A device can start partway through a page
+ * (e.g. the Pi 5 GPIO at 0x107d508500), with no mapping at the page base. */
+static uint8 *host_memory(TargetCoreType *core, uint64 physical, uint64 first, uint32 size, std_bool *writable)
 {
 	Armv8aMemoryWindow *window = &core->memory_window;
 	AthrillAddrType start;
@@ -32,17 +34,17 @@ static uint8 *host_memory(TargetCoreType *core, uint64 physical, uint32 size, st
 		window->end = start + length;
 		window->valid = TRUE;
 	}
-	if (size > (window->end - physical)) {
+	if ((first < window->start) || (first >= window->end) || (size > (window->end - first))) {
 		return NULL;
 	}
 	*writable = window->writable;
-	return window->data + (physical - window->start);
+	return window->data + (first - window->start);
 }
 
 Std_ReturnType A64PhysicalRead64(TargetCoreType *core, uint64 address, uint64 *value)
 {
 	std_bool writable;
-	const uint8 *data = host_memory(core, address, 8U, &writable);
+	const uint8 *data = host_memory(core, address, address, 8U, &writable);
 	uint32 low;
 	uint32 high;
 
@@ -125,7 +127,7 @@ static void fill(TargetCoreType *core, uint32 el, uint64 address, const A64Trans
 	entry->execute_tag = ((allowed & A64_ALLOWED(A64Permission_EXECUTE)) != 0U) ? page : armv8a_tlb_none(page);
 	entry->physical = translation->address & ~(uint64)ARMV8A_PAGE_MASK;
 	entry->mask = translation->mask;
-	data = host_memory(core, entry->physical, ARMV8A_PAGE_SIZE, &writable);
+	data = host_memory(core, translation->address, entry->physical, ARMV8A_PAGE_SIZE, &writable);
 	entry->host = (uint64)(uintptr_t)data - page;
 	entry->page = page | ARMV8A_TLB_VALID;
 	entry->page |= flag_when((allowed & A64_ALLOWED(A64Permission_READ)) != 0U, ARMV8A_TLB_READ);
@@ -450,7 +452,7 @@ static Std_ReturnType atomic_prepare(TargetCoreType *core, uint64 address, uint3
 	}
 	else {
 		/* A region of RAM or ROM may cover only part of the page. */
-		part->data = host_memory(core, part->physical, size, writable);
+		part->data = host_memory(core, part->physical, part->physical, size, writable);
 		if (part->data == NULL) {
 			return a64_data_abort(core, address, A64_FSC_UNSUPPORTED_ATOMIC, FALSE);
 		}
@@ -575,7 +577,7 @@ static Armv8aDecodePage *decode_page(TargetCoreType *core, uint64 physical)
 	if ((page != NULL) && (page->base == physical)) {
 		return page;
 	}
-	code = host_memory(core, physical, ARMV8A_PAGE_SIZE, &writable);
+	code = host_memory(core, physical, physical, ARMV8A_PAGE_SIZE, &writable);
 	if (code == NULL) {
 		return NULL;
 	}

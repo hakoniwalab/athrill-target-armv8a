@@ -387,9 +387,14 @@ def make_program(partition, screen=False, can=False, serial_init=None, seed=None
         added += (CAN_OVERLAY,)
     apply_overlays(tree, partition, settings, added)
     if nerves:
-        uart = tree.node("/soc/serial@7e201000")
-        if not uart or tree.node("serial0") is not uart or uart.text("status") not in ("", "ok", "okay"):
-            raise BootError("--nerves needs serial0 routed to the PL011 UART (ttyAMA0)")
+        # On Pi 5, serial0 is on RP1. The debug connector uses the BCM2712's UART10.
+        if model is boards.PI5:
+            alias, path = "serial10", "/soc@107c000000/serial@7d001000"
+        else:
+            alias, path = "serial0", "/soc/serial@7e201000"
+        uart = tree.node(path)
+        if not enabled(uart) or tree.node(alias) is not uart:
+            raise BootError(f"--nerves needs {alias} routed to the PL011 UART ({model.console})")
     configure_wifi(tree, settings, wifi, model)
     if wifi:
         wifi_address(tree, partition, board, seed, model)
@@ -410,8 +415,8 @@ def make_program(partition, screen=False, can=False, serial_init=None, seed=None
                 if node.name.split("@")[0] == name:
                     node.set_text("status", "disabled")
     command_line = settings.command_line
-    if nerves and model == boards.PI4 and not screen:
-        # Linux passes arguments after -- to erlinit. Its rpi4 default is tty1.
+    if nerves and model in (boards.PI4, boards.PI5) and not screen:
+        # Linux passes arguments after -- to erlinit. Both rpi4 and rpi5 default to tty1.
         if "--" not in command_line.split():
             command_line += " --"
         command_line += f" -c {model.console}"

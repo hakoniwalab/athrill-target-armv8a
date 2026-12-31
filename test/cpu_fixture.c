@@ -13,6 +13,7 @@ uint64 device_writes;
 uint64 device_clock;
 std_bool aarch32_enabled;
 uint32 end_reason;
+uint64 window_address;
 
 /* A machine beside others: the process goes on. */
 void armv8a_device_tree_end(uint32 reason)
@@ -98,6 +99,7 @@ Std_ReturnType mpu_get_memory_window(CoreIdType id, AthrillAddrType address, Ath
 	AthrillAddrType *size, uint8 **data, std_bool *writable)
 {
 	(void)id;
+	window_address = address;
 	if (address >= RAM_SIZE) {
 		return STD_E_NOENT;
 	}

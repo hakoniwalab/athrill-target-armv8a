@@ -14,5 +14,6 @@ extern uint64 device_writes;
 extern uint64 device_clock;
 extern std_bool aarch32_enabled;
 extern uint32 end_reason;
+extern uint64 window_address;	/* where the core last looked for memory */
 
 #endif
