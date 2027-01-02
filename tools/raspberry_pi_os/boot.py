@@ -30,8 +30,12 @@ from settings import Settings
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-NETWORK = os.path.join(os.path.dirname(ROOT), "athrill-device", "tools", "ethernet_user.py")
 PROGRAM = "athrill3.exe" if sys.platform == "win32" else "athrill3"
+if os.path.isfile(os.path.join(ROOT, PROGRAM)):	# an unpacked release, with all in one folder
+    PROGRAM, NETWORK = os.path.join(ROOT, PROGRAM), os.path.join(ROOT, "tools", "ethernet_user.py")
+else:
+    PROGRAM = os.path.join(ROOT, "build", PROGRAM)
+    NETWORK = os.path.join(os.path.dirname(ROOT), "athrill-device", "tools", "ethernet_user.py")
 
 GIB = 1 << 30
 CPU_MHZ = 300
@@ -647,7 +651,7 @@ def parse():
     parser.add_argument("--fresh", action="store_true", help="makes a new copy; what was done on the old one is lost")
     parser.add_argument("--user", help="for an image without a user: its name; the password is asked, and ssh is on")
     parser.add_argument("--size", type=int, default=8, metavar="GB", help="a smaller card gets as large as this (%(default)s)")
-    parser.add_argument("--athrill", default=os.path.join(ROOT, "build", PROGRAM), help="the program (%(default)s)")
+    parser.add_argument("--athrill", default=PROGRAM, help="the program (%(default)s)")
     parser.add_argument("--ssh-port", type=int, default=2222, help="the port of 127.0.0.1 that leads to ssh (%(default)s)")
     parser.add_argument("--screen", type=int, nargs="?", const=5901, metavar="PORT",
                         help="a display for a VNC viewer at this port of 127.0.0.1 (%(const)s), with keyboard and mouse")

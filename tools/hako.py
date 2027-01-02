@@ -18,7 +18,7 @@ from typing import Any, Mapping
 
 
 COMPONENT_ID = "athrill-target-armv8a"
-COMPONENT_VERSION = "0.2.0"
+COMPONENT_VERSION = "0.3.0"
 # The athrill3 of athrill-target-stm32 goes to the same bin directory.
 INSTALLED_NAME = "athrill3-armv8a"
 VALID_BUILD_TYPES = {"Debug", "Release", "RelWithDebInfo", "MinSizeRel"}

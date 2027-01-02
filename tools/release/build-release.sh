@@ -6,7 +6,7 @@
 # script checks each one out at its versions.txt commit (cloning it if it is
 # missing), builds athrill3 with the JIT and tick skip, runs CTest, and writes
 # <workspace>/dist/athrill3-armv8a-<release>-<platform>.tar.gz with BUILD-INFO.txt,
-# a first program (hello/) and the licences. macOS arm64 (macOS 14 or later), Linux x86_64,
+# a first program (hello/), the launcher of Raspberry Pi OS (tools/) and the licences. macOS arm64 (macOS 14 or later), Linux x86_64,
 # or Windows x64 (run from Git Bash).
 # Needs: cmake, git, Python 3, and a C/C++ compiler. Windows: Zig and Ninja on
 # PATH instead of the compiler.
@@ -85,6 +85,14 @@ cp "$B/athrill3$EXE" "$P/"
 mkdir "$P/hello"
 cp "$T/test/hello/hello.elf" "$T/test/hello/memory.txt" "$P/hello/"
 cp "$T/LICENSE" "$P/LICENSE"
+# the launcher of Raspberry Pi OS, at the paths of this repository
+mkdir -p "$P/tools/raspberry_pi_os"
+cp "$T"/tools/raspberry_pi_os/*.py "$T"/tools/raspberry_pi_os/start* "$P/tools/raspberry_pi_os/"
+cp "$T/tools/generate_test_dtb.py" "$W/athrill-device/tools/ethernet_user.py" "$P/tools/"
+for board in $(sed -n 's/^ *directory="\(.*\)",.*/\1/p' "$T/tools/raspberry_pi_os/boards.py"); do
+	mkdir -p "$P/test/$board"
+	cp "$T/test/$board/board.dtb" "$T/test/$board/memory.txt" "$P/test/$board/"
+done
 # A missing notice stops the release here.
 set -- "libyaml=$W/libyaml/License"
 if [ "$PLATFORM" = windows-x64 ]; then	# what Zig links into a program

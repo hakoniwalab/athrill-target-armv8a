@@ -20,7 +20,8 @@ emulator with an exact virtual clock. With cores taking turns, the same virtual-
 | --- | --- |
 | **Start the Raspberry Pi OS of an SD card** | [Raspberry Pi OS from your SD card](docs/raspberry-pi-os.md) (macOS, Linux) |
 | **Start IEx on a Nerves SD card image** | [Nerves on the Zero 2 W, Pi 4 and Pi 5](docs/nerves.md) (macOS, Linux) |
-| Try it without building | [Download](#download) |
+| **Try a Raspberry Pi 5 without building** | [Your Raspberry Pi 5 on your computer](docs/try-raspberry-pi-5.md) (macOS, Linux, WSL2) |
+| Download a ready-made `athrill3` | [Download](#download) |
 | Build `athrill3` and run a first program | [Build from source](docs/build.md), [First program](#build-and-test) |
 | Save a running machine and go on from there | [Snapshots](docs/snapshot.md) |
 | Know how it works, and how it is checked | [docs/design.md](docs/design.md), [docs/testing.md](docs/testing.md) |
@@ -61,20 +62,19 @@ python3 tools/raspberry_pi_os/boot.py --board pi5 --dir raspberry-pi-5 --user me
 - **Wi-Fi and Bluetooth LE:** `--wifi` and `--bluetooth` switch them on. The system's own driver joins the open network `athrill`.
   Networks with a password are not supported on any board: remove the password setting in the guest.
 
-The display is not there yet. The release `v0.1.1` does not have this
-board: [build](#build-and-test) `athrill3`. See
+The display is not there yet. To try it without building, follow
+[Your Raspberry Pi 5 on your computer](docs/try-raspberry-pi-5.md). See also
 [Raspberry Pi 5](docs/raspberry-pi-os.md#raspberry-pi-5).
 
 ## Download
 
 [The release](https://github.com/hakoniwalab/athrill-target-armv8a/releases) has `athrill3` for macOS 14 or later on
 Apple silicon (`macos-arm64`), Linux x86_64 with glibc 2.39 or later (`linux-x86_64`, Ubuntu 24.04) and Windows 10 or 11
-(`windows-x64`), with the JIT and tick skip built in. The ready-made programs are those of `v0.1.1`; `v0.2.0` is source
-only: [build](#build-and-test) it. In an empty directory (on Windows, in Git Bash):
+(`windows-x64`), with the JIT and tick skip built in. In an empty directory (on Windows, in Git Bash):
 
 ```bash
-NAME=athrill3-armv8a-v0.1.1-macos-arm64		# or -linux-x86_64, -windows-x64
-URL=https://github.com/hakoniwalab/athrill-target-armv8a/releases/download/v0.1.1
+NAME=athrill3-armv8a-v0.3.0-macos-arm64		# or -linux-x86_64, -windows-x64
+URL=https://github.com/hakoniwalab/athrill-target-armv8a/releases/download/v0.3.0
 curl -LO "$URL/$NAME.tar.gz"
 curl -LO "$URL/SHA256SUMS"
 grep "$NAME" SHA256SUMS | shasum -a 256 -c	# Linux and Windows: sha256sum -c
@@ -85,10 +85,8 @@ cd "$NAME"
 
 `-t` is a limit in clocks: the run ends there with exit status 1. `BUILD-INFO.txt` has the commits and options of the build.
 
-For a Raspberry Pi OS card (macOS, Linux), check out this repository at `v0.1.1`, with
-[athrill-device](https://github.com/hakoniwalab/athrill-device) at the commit of [versions.txt](versions.txt) next to it
-for the network, and give the launcher the program:
-`python3 tools/raspberry_pi_os/boot.py my-card.img --athrill <the unpacked folder>/athrill3`.
+The launcher of Raspberry Pi OS is in the archive (macOS, Linux). In the unpacked folder:
+`python3 tools/raspberry_pi_os/boot.py my-card.img`.
 
 ## Build and test
 
