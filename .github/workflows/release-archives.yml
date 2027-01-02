@@ -62,6 +62,12 @@ jobs:
           ./athrill3 -c1 -m hello/memory.txt -t 3000000 hello/hello.elf > ../hello.txt || true
           cat ../hello.txt
           grep -qF 'fibonacci(20) = 6765' ../hello.txt
+          # the launcher finds its parts in the archive: without a card it asks for an image
+          for board in zero2w pi4 pi5; do
+            (python tools/raspberry_pi_os/boot.py --board $board --dir ../no-card || true) | tee ../launcher.txt
+            grep -q 'ERROR: ' ../launcher.txt
+            ! grep -qE 'athrill3|ethernet_user' ../launcher.txt
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}
